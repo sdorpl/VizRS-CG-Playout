@@ -40,7 +40,7 @@ function check(cond, msg) {
   const vizrsSeen = [];
   const T0 = Date.now(); // ramówka atrapy stała w czasie, jak EPG prawdziwego CG Playout
   const CG = {
-    hold: false, anytime: true, library: null, operators: [], windows: [], windowPosts: [],
+    hold: false, anytime: true, library: null, operators: [], windows: [], windowPosts: [], marks: [],
     layers: [{ layer: 10, page: '1001', name: 'Belka tytułowa', scene: 'belka', since: T0 - 30000 }], asrun: [{ t: T0 - 60000, kind: 'item_start', title: 'Wiadomosci' }],
     graphics: { rules: { on_clip: 'TAKE 4001 headline={title}', on_ad: '', ad_match: { path: '/reklamy/', title: '' }, on_end: '', end_seconds: 60, shows: [], channels: { 24: { on_end: '', shows: [{ show_title: 'x', on_clip: 'TAKE 9' }] } },
       secondary: [{ name: 'E2E belki', target: { show_title: '^Wiadomo' }, events: [{ page: '1001', anchor: 'start', offset_s: 10, duration_s: 8 }], approved: null }] }, source: 'config', store: true },
@@ -74,7 +74,7 @@ function check(cond, msg) {
       if (u === '/health') return send(200, { sessions: 1, overlay: ['24'], ingest: { channels: ['24'] }, captures: [{ channel: '24', size: '1280x720', fps: 25, mode: 'frames', drawn_by: 'native', status: 'capturing' }] });
       if (u === '/etv/pages?channel=24') return send(200, { pages: [{ number: 1001, name: 'Belka tytułowa', playout: { at: -60, out: 5, ref: 'programme' } }, { number: 3001, name: 'Wracamy po reklamie' }, { number: 4001, name: 'Pasek' }] });
       if (u === '/api/live/state') return send(200, {
-        ingest: true, now, features: ['layers', 'take', 'asrun', 'logs', 'on_live', 'input_on_live', 'live_watermark', 'input_select', 'youtube_cookies', 'events', 'approval', ...(CG.noWindows ? [] : ['windows']), ...(CG.keepFeature ? ['windows_keep'] : [])],
+        ingest: true, now, features: ['layers', 'take', 'asrun', 'logs', 'on_live', 'input_on_live', 'live_watermark', 'input_select', 'youtube_cookies', 'events', 'approval', ...(CG.noWindows ? [] : ['windows']), ...(CG.keepFeature ? ['windows_keep'] : []), ...(CG.noPanelSteps ? [] : ['shows_panel_steps'])],
         channels: [{ number: '24', name: 'INFO24', source: { live: true, audio: true, video: 'h264', seconds: 75 }, on_air: !CG.hold && CG.anytime, hold: CG.hold, takeover: !CG.hold && CG.anytime, anytime: CG.anytime, layers: CG.layers,
           now: { title: 'Wiadomosci', start: T0 - 60000, stop: T0 + 60000, live: false }, next_live: { title: 'Poranek na żywo', start: T0 + 3600000, stop: T0 + 7200000, live: true },
           input: CG.input || null,
@@ -88,15 +88,29 @@ function check(cond, msg) {
         version: '0.9.0-test', etv: { configured: true, ok: true, error: null }, settings: { library: null, store: true, graphics_off: !!CG.graphicsOff },
         guide: { 24: [{ title: 'Wiadomosci', start: T0 - 60000, stop: T0 + 60000, live: false }, { title: 'Poranek na żywo', start: T0 + 3600000, stop: T0 + 7200000, live: true }] },
       });
-      if (u === '/api/live/shows' && q.method === 'GET') return send(200, { shows: CG.shows, error: null, channels: [{ number: '24', name: 'INFO24' }], guide_known: true, max: 50,
+      // K28: znacznik panelu `etv_steps: "panel"` – CG zapisuje tylko plik, kroki w legacy robi panel przez most
+      const viaPanel = body.etv_steps === 'panel';
+      if ('etv_steps' in body) CG.marks.push(`${q.method} ${u} ${body.etv_steps}`);
+      const q24 = (title) => (CG.library == null ? null : `type:remote_stream AND library_id:${CG.library} AND sort_title:"${title.toLowerCase()}"`);
+      const etvOf = (show, extra = {}) => ({ library: CG.library, collection_name: 'LIVE · ' + show.title, collection_query: q24(show.title), collection_id: show.collection_id ?? null, shared: false, ...extra });
+      if (u === '/api/live/shows' && q.method === 'GET') return send(200, { shows: CG.shows.map((x) => ({ ...x, collection_query: q24(x.title) })), error: null, channels: [{ number: '24', name: 'INFO24' }], guide_known: true, max: 50,
         etv: { configured: true, ok: true, error: null }, settings: { library: CG.library, store: true } });
       if (u === '/api/live/settings' && q.method === 'PUT') { CG.library = body.library; return send(200, { library: CG.library, store: true }); }
       // skan biblioteki audycji (po „Dodaj folder /config/vizrs-live”)
+      if (u === '/api/live/shows/scan' && q.method === 'POST' && viaPanel) {
+        // jak CG Playout: odczyt kolekcji z legacy (tu przez most panelu) i numery kolekcji zapamiętane przy audycjach
+        return api('GetAllSmartCollections').then((res) => {
+          const all = res.result || [];
+          for (const x of CG.shows) { const c = all.find((y) => y.Name === x.collection_name); x.collection_id = c ? c.Id : null; x.collection = !!c; }
+          send(200, { show: null, steps: CG.shows.map((x) => ({ step: 'collection', ok: x.collection, detail: x.collection_name })) });
+        }, (e) => send(500, { error: e.message }));
+      }
       if (u === '/api/live/shows/scan' && q.method === 'POST') { CG.scans = (CG.scans || 0) + 1; return send(200, { steps: [{ step: 'scan', ok: true, detail: 'skan biblioteki 7 zlecony' }] }); }
       if (u === '/api/live/shows' && q.method === 'POST') {
         if (!/[\p{L}\d]/u.test(body.title || '')) return send(400, { error: 'tytuł: 1–200 znaków, choć jedna litera albo cyfra' });
-        const show = { id: `${body.channel}-${body.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, channel: body.channel, title: body.title, duration: body.duration, plot: body.plot, content_rating: body.content_rating ?? '', collection: true, collection_id: CG.collectionId ?? null, collection_name: 'LIVE · ' + body.title, next: null, file_ok: true, airings: 0 };
+        const show = { id: `${body.channel}-${body.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, channel: body.channel, title: body.title, duration: body.duration, plot: body.plot, content_rating: body.content_rating ?? '', collection: !viaPanel, collection_id: null, collection_name: 'LIVE · ' + body.title, next: null, file_ok: true, airings: 0 };
         CG.shows.push(show);
+        if (viaPanel) return send(200, { show, steps: [{ step: 'file', ok: true, detail: 'vizrs-live/x.yml' }], etv: etvOf(show) });
         return send(200, { show, steps: [{ step: 'file', ok: true, detail: 'vizrs-live/x.yml' }, { step: 'collection', ok: true, detail: '' }] });
       }
       let m;
@@ -104,9 +118,15 @@ function check(cond, msg) {
         const show = CG.shows.find((x) => x.id === m[1]);
         if (!show) return send(404, { error: 'nie ma takiej audycji' });
         Object.assign(show, { title: body.title, duration: body.duration, plot: body.plot, content_rating: body.content_rating ?? '', collection_name: 'LIVE · ' + body.title });
+        if (viaPanel) return send(200, { show, steps: [{ step: 'file', ok: true, detail: `vizrs-live/${show.id}.yml` }], etv: etvOf(show) });
         return send(200, { show, steps: [{ step: 'file', ok: true, detail: `vizrs-live/${show.id}.yml` }, { step: 'collection', ok: true, detail: '' }] });
       }
-      if ((m = u.match(/^\/api\/live\/shows\/([\w.-]+)$/)) && q.method === 'DELETE') { CG.shows = CG.shows.filter((x) => x.id !== m[1]); return send(200, { ok: true }); }
+      if ((m = u.match(/^\/api\/live\/shows\/([\w.-]+)$/)) && q.method === 'DELETE') {
+        const gone = CG.shows.find((x) => x.id === m[1]);
+        CG.shows = CG.shows.filter((x) => x.id !== m[1]);
+        if (viaPanel && gone) return send(200, { show: null, steps: [{ step: 'file', ok: true, detail: `vizrs-live/${gone.id}.yml usunięty` }], etv: etvOf(gone) });
+        return send(200, { ok: true });
+      }
       // K23: okna nagłej emisji – walidacja jak w CG Playout (src/windows.rs) w skrócie
       if (u === '/api/live/channels/24/windows' && q.method === 'POST') {
         CG.windowPosts.push(body);
@@ -123,7 +143,6 @@ function check(cond, msg) {
         CG.windows = CG.windows.filter((w) => w.id !== m[1]);
         return CG.windows.length < before ? send(200, { ok: true }) : send(404, { error: 'nie ma takiego okna' });
       }
-      if (u === '/api/live/channels/24/rebuild' && q.method === 'POST') { CG.rebuilt = (CG.rebuilt || 0) + 1; return send(200, { ok: true }); }
       if ((m = u.match(/^\/api\/live\/channels\/24\/(hold|release)$/))) { CG.hold = m[1] === 'hold'; return send(200, { ok: true }); }
       // K13: TAKE / CONTINUE / OUT; K14: dziennik emisji (kontrakt DOKUMENTACJA §11)
       if ((m = u.match(/^\/api\/live\/channels\/24\/(take|continue|out)$/)) && q.method === 'POST') {
@@ -1789,20 +1808,21 @@ function check(cond, msg) {
   await page.click('[data-cg-when] button:has-text("Sprawdź przypisania")');
   await page.waitForSelector('[data-cg-when] button:has-text("Sprawdź przypisania ponownie")', { timeout: 30000 }).catch(() => {});
   check(await page.isVisible('[data-cg-when] button:has-text("Sprawdź przypisania ponownie")'), 'grafika: przypisania elementów w ramówce sprawdzone (harmonogramy, bloki, deco)');
-  // kolekcja audycji LIVE (nazwa z CG /api/live/shows) – prowadzi ją CG Playout, panel nie pozwala jej zmienić
+  // kolekcja audycji LIVE (nazwa z CG /api/live/shows) – prowadzi ją ekran Audycje LIVE, panel nie pozwala jej zmienić
   const liveSc = (await api('CreateSmartCollection', { Name: 'LIVE · Poranek na żywo', Query: 'type:remote_stream' })).result;
   const liveScId = liveSc?.Id ?? liveSc?.SmartCollectionId;
   await page.goto(`${BASE}/#kolekcje`);
   await page.waitForSelector('main[data-view="kolekcje"]');
   await rerender(() => page.click('.page-tabs button:has-text("Inteligentne")'));
   await rerender(() => page.click('main table tr:has-text("LIVE · Poranek na żywo")'));
-  check(await page.isVisible('[data-cg-managed]') && !(await page.isVisible('main .panel header button:has-text("Usuń")')),
-    'kolekcje: kolekcja audycji LIVE oznaczona „CG Playout”, bez Zapisz/Usuń');
+  check(await page.isVisible('[data-cg-managed]') && !(await page.isVisible('main .panel header button:has-text("Usuń")'))
+    && /audycja LIVE/.test(await page.textContent('main table tr:has-text("LIVE · Poranek na żywo")')),
+    'kolekcje: kolekcja audycji LIVE oznaczona „audycja LIVE”, bez Zapisz/Usuń');
   await rerender(() => page.click('button:has-text("+ Nowa inteligentna")'));
   await page.fill('#sc-Name', 'LIVE · ręczna');
   await page.fill('#sc-Query', 'type:remote_stream');
   await page.click('button:has-text("Załóż kolekcję")');
-  check(/zarezerwowane/.test(await page.textContent('#toast')), 'kolekcje: nazwa „LIVE · …” zarezerwowana dla CG Playout');
+  check(/zarezerwowane/.test(await page.textContent('#toast')), 'kolekcje: nazwa „LIVE · …” zarezerwowana dla audycji LIVE');
   if (liveScId) await api('DeleteSmartCollection', { SmartCollectionId: liveScId });
   await page.goto(`${BASE}/#grafika`);
   await page.waitForSelector('main[data-view="grafika"] [data-cg-sessions]');
@@ -1975,11 +1995,11 @@ function check(cond, msg) {
   check(/NA ANTENIE/.test(await page.textContent('main')), 'sloty: kanał 24 z sygnałem studia NA ANTENIE');
   check(/live – ramówka wstrzymana/.test(await page.textContent('[data-live-channel="24"] [data-live-graphics]')), 'sloty: przejęcie – grafika live zamiast ramówki');
   {
-    const nb = builds.length, rb = CG.rebuilt || 0;
+    const nb = builds.length;
     await page.click('[data-live-channel="24"] button:has-text("Przebuduj ramówkę")');
     await page.waitForFunction(() => /postęp serii zostaje/.test(document.getElementById('toast').textContent));
-    check(builds.length === nb + 1 && builds[nb].Mode === 'Refresh' && Number.isInteger(builds[nb].PlayoutId) && (CG.rebuilt || 0) === rb,
-      'K22: „Przebuduj ramówkę” na karcie kanału = Refresh przez most, bez Resetu CG Playout');
+    check(builds.length === nb + 1 && builds[nb].Mode === 'Refresh' && Number.isInteger(builds[nb].PlayoutId),
+      'K22: „Przebuduj ramówkę” na karcie kanału = Refresh przez most (Resetu CG Playout nie ma od K28)');
     await page.waitForSelector('main[data-view="live"] [data-live-channel="24"]');
   }
   // K23: nagła emisja – okno przejęcia kanału w CG Playout (dodanie, lista, usunięcie)
@@ -2238,10 +2258,12 @@ function check(cond, msg) {
   await page.fill('#ls-title', '***');
   await rerender(() => page.click('#dlg-buttons button:has-text("Utwórz")'));
   check(/tytuł/.test(await page.textContent('#toast')) && (await page.getAttribute('#toast', 'class')).includes('bad'), 'sloty: błąd walidacji CG Playout pokazany operatorowi');
-  // okno audycji: EPG + emisje. Kolekcję audycji zakłada w legacy CG Playout – tu przez API; harmonogram kanału 24
-  // („INFO24 dzień” z seed, jedyny harmonogram playoutu) wraca do stanu sprzed testu
-  const liveColl = (await api('CreateSmartCollection', { Name: 'LIVE · Debata E2E', Query: 'type:remote_stream AND title:"Debata E2E"' })).result?.Id;
-  CG.collectionId = liveColl;
+  // okno audycji: EPG + emisje. K28: kolekcję audycji zakłada w legacy panel przez most (CG z `shows_panel_steps` zapisuje
+  // tylko plik); harmonogram kanału 24 („INFO24 dzień” z seed, jedyny harmonogram playoutu) wraca do stanu sprzed testu
+  let liveColl = null;
+  const liveSmart = async () => (await api('GetAllSmartCollections')).result.filter((c) => c.Name === 'LIVE · Debata E2E');
+  const etvCmds = [];
+  page.on('request', (r) => { const m = /\/api\/cmd\/(QueueLibraryScanByLibraryId|CreateSmartCollection|UpdateSmartCollection|DeleteSmartCollection)$/.exec(r.url()); if (m) etvCmds.push(m[1]); });
   const ps24 = (await api('GetAllProgramSchedules')).result.find((x) => x.Name === 'INFO24 dzień')?.Id;
   const items24 = async () => (await api('GetProgramScheduleItems', { Id: ps24 })).result.sort((a, b) => a.Index - b.Index);
   const liveItems = async () => (await items24()).filter((it) => it.SmartCollection?.Id === liveColl).sort((a, b) => a.StartTime.localeCompare(b.StartTime));
@@ -2267,7 +2289,13 @@ function check(cond, msg) {
   await page.click('#dlg-buttons button:has-text("Utwórz")');
   await page.waitForSelector('#overlay:not([hidden]) [data-wizard]');
   const wiz = await page.textContent('[data-wizard]');
-  check(/Audycja zapisana/.test(wiz) && /Godzina emisji w harmonogramie.*INFO24 dzień.*07:15, 20:00/.test(wiz) && /Ramówka kanału przebudowana.*legacy przebudował ramówkę sam/.test(wiz) && !CG.rebuilt && builds.length === buildsBefore,
+  const made = await liveSmart();
+  liveColl = made[0]?.Id ?? null;
+  check(made.length === 1 && made[0].Query === 'type:remote_stream AND library_id:7 AND sort_title:"debata e2e"' && CG.shows.find((x) => x.title === 'Debata E2E')?.collection_id === liveColl
+    && CG.marks.includes('POST /api/live/shows panel') && CG.marks.includes('POST /api/live/shows/scan panel') && etvCmds.includes('QueueLibraryScanByLibraryId') && etvCmds.includes('CreateSmartCollection')
+    && /Biblioteka „Na żywo” – skan.*skan biblioteki 7 zlecony/.test(wiz) && /Kolekcja w ErsatzTV.*LIVE · Debata E2E \(ID \d+\)/.test(wiz),
+    `K28: kolekcja audycji założona przez most w legacy, skan biblioteki przez most, CG zna numer kolekcji (${made.map((c) => c.Query)} · ${CG.marks})`);
+  check(/Audycja zapisana/.test(wiz) && /Godzina emisji w harmonogramie.*INFO24 dzień.*07:15, 20:00/.test(wiz) && /Ramówka kanału przebudowana.*legacy przebudował ramówkę sam/.test(wiz) && builds.length === buildsBefore,
     `audycje: dwie emisje zapisane przy zakładaniu, ramówkę przebudował legacy (Refresh) bez Resetu CG (${wiz})`);
   const builtAt = builds.length;
   check(CG.shows.some((x) => x.title === 'Debata E2E' && x.content_rating === '12'), 'audycje: kategoria wiekowa zapisana w CG Playout');
@@ -2290,7 +2318,7 @@ function check(cond, msg) {
   await page.click('#dlg-buttons button:has-text("Zapisz")');
   await page.waitForSelector('#overlay:not([hidden]) [data-wizard]');
   li = await liveItems();
-  check(li.length === 1 && /^21:15/.test(li[0].StartTime) && (await items24()).length === before24 + 1 && !CG.rebuilt && builds.length === builtAt + 1 && builds[builtAt].Mode === 'Refresh'
+  check(li.length === 1 && /^21:15/.test(li[0].StartTime) && (await items24()).length === before24 + 1 && builds.length === builtAt + 1 && builds[builtAt].Mode === 'Refresh'
     && CG.shows.some((x) => x.title === 'Debata E2E' && x.content_rating === '16'), 'audycje: emisja przeniesiona, powtórka usunięta, kategoria zmieniona');
   await page.click('#dlg-buttons button:has-text("Gotowe")');
   // bez zmian = bez zapisu i bez przebudowy; potem usunięcie ostatniej emisji
@@ -2298,7 +2326,7 @@ function check(cond, msg) {
   await page.waitForSelector('input[aria-label="Godzina emisji 1"]');
   await page.click('#dlg-buttons button:has-text("Zapisz")');
   await page.waitForFunction(() => /Bez zmian/.test(document.getElementById('toast').textContent));
-  check(!CG.rebuilt && builds.length === builtAt + 1, 'audycje: zapis bez zmian nie przebudowuje ramówki');
+  check(builds.length === builtAt + 1 && !etvCmds.includes('UpdateSmartCollection'), 'audycje: zapis bez zmian nie przebudowuje ramówki');
   await page.click('tr:has(td:has-text("Debata E2E")) button:has-text("Edytuj…")');
   await page.waitForSelector('input[aria-label="Godzina emisji 1"]');
   await page.click('[data-airings] tbody tr:first-child button:has-text("✕")');
@@ -2306,14 +2334,27 @@ function check(cond, msg) {
   await page.waitForSelector('#overlay:not([hidden]) [data-wizard]');
   await page.click('#dlg-buttons button:has-text("Gotowe")');
   check((await liveItems()).length === 0 && (await items24()).length === before24, 'audycje: emisje usunięte – harmonogram jak przed testem');
-  await api('DeleteSmartCollection', { SmartCollectionId: liveColl });
-  CG.collectionId = null;
   await page.waitForSelector('td:has-text("Debata E2E")');
   check(CG.shows.some((x) => x.title === 'Debata E2E' && x.duration === '00:30:00' && x.channel === '24'), 'sloty: audycja LIVE założona w CG Playout');
   await shot('r12-audycje');
   await page.click('tr:has(td:has-text("Debata E2E")) button:has-text("🗑")');
-  await rerender(() => page.click('#dlg-buttons button:has-text("Usuń")'));
+  await page.click('#dlg-buttons button:has-text("Usuń")');
+  await page.waitForSelector('#overlay:not([hidden]) [data-wizard]');
+  const delWiz = await page.textContent('[data-wizard]');
+  await page.click('#dlg-buttons button:has-text("Gotowe")');
   check(!CG.shows.some((x) => x.title === 'Debata E2E'), 'sloty: audycja LIVE usunięta (z potwierdzeniem)');
+  check(!(await liveSmart()).length && CG.marks.includes(`DELETE /api/live/shows/24-debata-e2e panel`) && etvCmds.includes('DeleteSmartCollection') && /Kolekcja w ErsatzTV.*usunięta/.test(delWiz),
+    `K28: usunięcie audycji – kolekcja usunięta z legacy przez most (${delWiz})`);
+  // K28: starszy CG Playout (bez `shows_panel_steps`) – „⟳ Odśwież z ErsatzTV” woła skan CG jak dotąd, bez znacznika i bez mostu
+  CG.noPanelSteps = true;
+  await page.reload();
+  await page.waitForSelector('main[data-view="audycje"] button:has-text("⟳ Odśwież z ErsatzTV")');
+  const scansBefore = CG.scans || 0, marksBefore = CG.marks.length, cmdsBefore = etvCmds.length;
+  await rerender(() => page.click('button:has-text("⟳ Odśwież z ErsatzTV")'));
+  check((CG.scans || 0) === scansBefore + 1 && CG.marks.length === marksBefore && etvCmds.length === cmdsBefore, 'K28: CG bez cechy – skan i kolekcje robi CG Playout (zgodność wsteczna)');
+  CG.noPanelSteps = false;
+  // kolekcja „LIVE · Poranek na żywo” mogła powstać przy „Dodaj folder” (Odśwież przez most) – sprzątanie stosu testowego
+  for (const c of (await api('GetAllSmartCollections')).result.filter((x) => x.Name === 'LIVE · Poranek na żywo')) await api('DeleteSmartCollection', { SmartCollectionId: c.Id });
   check(cgSeen.length > 0 && cgSeen.every((x) => x.endsWith('token')), 'CG Playout: każde żądanie z tokenem z serwera panelu, bez Origin przeglądarki');
   check(!(await page.content()).includes(CG_TOKEN), 'CG Playout: token nie trafia do przeglądarki');
   const cgBad = (await fetch(`${BASE}/api/cg/live/settings`, { method: 'DELETE', headers: { 'X-VizRS-Live': '1' }, body: '{}' })).status;

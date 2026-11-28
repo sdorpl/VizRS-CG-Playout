@@ -245,7 +245,8 @@ pub fn cg_path(method: &str, rest: &str) -> Option<String> {
         ("POST", ["live", "shows", "scan"]) => "/api/live/shows/scan".into(),
         ("PUT" | "DELETE", ["live", "shows", id]) => format!("/api/live/shows/{id}"),
         ("PUT", ["live", "channels", ch]) => format!("/api/live/channels/{ch}"),
-        ("POST", ["live", "channels", ch, a @ ("hold" | "release" | "rebuild")]) => {
+        // K28: bez `rebuild` (Reset CG Playout) – przebudowa kanału to Refresh przez most (K22)
+        ("POST", ["live", "channels", ch, a @ ("hold" | "release")]) => {
             format!("/api/live/channels/{ch}/{a}")
         }
         // K23: okna nagłej emisji kanału (lista, nowe, usunięcie) – granica danych w CG Playout (src/windows.rs)
@@ -338,7 +339,8 @@ pub(crate) fn cg_proxy(
     let Some(path) = cg_path(method, rest) else {
         return Response::error(404, "nieznany adres CG Playout");
     };
-    let body = if method == "GET" || method == "DELETE" {
+    // DELETE niesie treść tylko do audycji LIVE: znacznik `etv_steps` (K28); reszta jak dotąd bez treści
+    let body = if method == "GET" || (method == "DELETE" && !rest.starts_with("live/shows/")) {
         &[][..]
     } else {
         body

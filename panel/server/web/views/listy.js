@@ -69,8 +69,9 @@ export async function countQuery(q) {
   return Object.values(r || {}).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0);
 }
 
-// Kolekcje audycji LIVE zakłada, zmienia i usuwa VizRS CG Playout (`LIVE · <tytuł>`, przy zapisie audycji
-// i przy „Skanuj”): ręczna zmiana zostałaby nadpisana, a usunięcie odcięłoby audycję od ramówki.
+// Kolekcje audycji LIVE (`LIVE · <tytuł>`) zakłada, zmienia i usuwa ekran Audycje LIVE przy zapisie audycji i przy
+// „⟳ Odśwież z ErsatzTV” (K28: przez most; starszy CG Playout – sam): ręczna zmiana zostałaby nadpisana, a usunięcie
+// odcięłoby audycję od ramówki. Nazwa `LIVE · …` jest zarezerwowana.
 const LIVE_PREFIX = 'LIVE · ';
 /** Nazwy kolekcji audycji LIVE z CG Playout (null = CG niepodłączony albo nie odpowiada – wtedy po przedrostku). */
 async function liveCollections() {
@@ -97,14 +98,14 @@ const smart = crudView({
     return { rows, live: await liveCollections() };
   },
   id: (s) => s.Id,
-  cols: (ctx) => [[(s) => (managedByCg(s, ctx) ? h('span', null, s.Name, ' ', pill('CG Playout', 'info')) : s.Name), 'Nazwa'],
+  cols: (ctx) => [[(s) => (managedByCg(s, ctx) ? h('span', null, s.Name, ' ', pill('audycja LIVE', 'info')) : s.Name), 'Nazwa'],
     [(s) => h('span', { class: 'mono' }, s.Query), 'Zapytanie', { class: 'w' }], [(s) => s.Count ?? '?', 'Wyników', { class: 'num' }]],
   locked: (s, ctx) => (managedByCg(s, ctx)
-    ? h('div', { class: 'note', 'data-cg-managed': '' }, 'Tę kolekcję prowadzi VizRS CG Playout dla audycji LIVE: zakłada ją, zmienia nazwę i zapytanie przy zmianie audycji i usuwa razem z audycją. Ręczna zmiana zostałaby nadpisana – zmieniaj audycję na ekranie ',
+    ? h('div', { class: 'note', 'data-cg-managed': '' }, 'To kolekcja audycji LIVE: zakłada ją, zmienia nazwę i zapytanie przy zmianie audycji i usuwa razem z audycją ekran Audycje LIVE. Ręczna zmiana zostałaby nadpisana – zmieniaj audycję na ekranie ',
       h('a', { href: '#audycje' }, 'Audycje LIVE'), '.')
     : null),
   beforeSave: (ctx, d) => {
-    if (d.Name.trim().startsWith(LIVE_PREFIX)) throw new Error(`Nazwy „${LIVE_PREFIX}…” są zarezerwowane dla kolekcji audycji LIVE, które zakłada VizRS CG Playout – wybierz inną nazwę.`);
+    if (d.Name.trim().startsWith(LIVE_PREFIX)) throw new Error(`Nazwy „${LIVE_PREFIX}…” są zarezerwowane dla kolekcji audycji LIVE, które zakłada ekran Audycje LIVE – wybierz inną nazwę.`);
   },
   editor: (s) => {
     const f = form('CreateSmartCollection', [

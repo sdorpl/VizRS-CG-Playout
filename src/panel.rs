@@ -8,12 +8,16 @@
 //   POST   /api/live/channels/<n>/hold    keep the studio off the channel
 //   POST   /api/live/channels/<n>/release let it on again
 //   PUT    /api/live/channels/<n>         {"anytime": bool|null, "input": id|null}
-//   POST   /api/live/channels/<n>/rebuild reset of the channel's playout in ErsatzTV
 //   GET    /api/live/shows                live programmes with their state in ErsatzTV
 //   POST   /api/live/shows                a new one: file, library scan, smart collection
 //   PUT    /api/live/shows/<id>           change (the file and the item in ErsatzTV stay)
 //   DELETE /api/live/shows/<id>           remove: file and collection
 //   POST   /api/live/shows/scan           scan the library, make missing collections
+//                                         With `"etv_steps": "panel"` (K28, feature
+//                                         `shows_panel_steps`) the four above write only the
+//                                         file: VizRS Live makes the steps in ErsatzTV through
+//                                         its bridge from what `etv` of the reply says, and
+//                                         the scan only reads the collections back.
 //   GET    /api/live/graphics             graphics rules in force (src/graphics.rs)
 //   POST   /api/live/graphics/off · /on   all graphics off the air at once · back (control.json)
 //   PUT    /api/live/graphics             replace them: graphics.json, from the next clip
@@ -363,6 +367,29 @@ fn show_of(body: &Value, file: &str) -> Result<LiveShow, String> {
     };
     live_shows::validate(&show)?;
     Ok(show)
+}
+
+/// Who makes the steps of a live programme in ErsatzTV (`etv_steps`, K28): the sidecar
+/// (no field or `"cg"` – what an older VizRS Live sends) or VizRS Live through its bridge
+/// (`"panel"`); then the sidecar writes only the programme's file.
+fn panel_steps(body: &Value) -> Result<bool, String> {
+    match body.get("etv_steps") {
+        None | Some(Value::Null) => Ok(false),
+        Some(Value::String(s)) if s == "cg" => Ok(false),
+        Some(Value::String(s)) if s == "panel" => Ok(true),
+        Some(_) => Err("etv_steps: \"panel\" albo \"cg\"".into()),
+    }
+}
+
+/// The programme's smart collection as last read from ErsatzTV: the one it keeps when
+/// ErsatzTV has it, else one of its name (made by VizRS Live), else the kept id unchecked.
+fn resolve_collection(collections: Option<&[Collection]>, show: &LiveShow) -> Option<u64> {
+    let Some(list) = collections else { return show.collection };
+    let name = etv_api::collection_name(&show.title);
+    show.collection
+        .filter(|id| list.iter().any(|c| c.id == *id))
+        .or_else(|| list.iter().find(|c| c.name == name).map(|c| c.id))
+        .or(show.collection)
 }
 
 fn sort_channels(channels: &mut [String]) {
@@ -1198,16 +1225,6 @@ impl Panel {
             ("DELETE", ["channels", channel, "windows", id]) => self.delete_window(channel, id, &mut stream, ingest, &who),
             ("GET", ["asrun"]) => self.asrun(request, &mut stream),
             ("GET", ["logs"]) => self.logs(request, &mut stream),
-            ("POST", ["channels", channel, "rebuild"]) => {
-                let result = self.etv.reset_playout(channel);
-                if result.is_ok() {
-                    self.record(ingest, &who, channel, "przebudowa ramówki (reset playoutu ErsatzTV)");
-                }
-                match result {
-                    Ok(()) => reply(&mut stream, 200, &json::object([("ok", true.into())])),
-                    Err(e) => fail(&mut stream, 502, &e.to_string()),
-                }
-            }
             ("POST", ["graphics", action @ ("off" | "on")]) => self.graphics_switch(*action == "off", &mut stream, ingest, &who),
             ("GET", ["graphics"]) => reply(&mut stream, 200, &self.graphics.to_json()),
             ("PUT", ["graphics"]) => self.put_graphics(&body, &mut stream, ingest, &who),
@@ -1220,10 +1237,10 @@ impl Panel {
             ("PUT", ["youtube-cookies"]) => self.put_cookies(&body, &mut stream, ingest, &who),
             ("DELETE", ["youtube-cookies"]) => self.delete_cookies(&mut stream, ingest, &who),
             ("GET", ["shows"]) => reply(&mut stream, 200, &self.shows_state()),
-            ("POST", ["shows", "scan"]) => self.scan(&mut stream, ingest, &who),
+            ("POST", ["shows", "scan"]) => self.scan(&body, &mut stream, ingest, &who),
             ("POST", ["shows"]) => self.create(&body, &mut stream, ingest, &who),
             ("PUT", ["shows", id]) => self.update(id, &body, &mut stream, ingest, &who),
-            ("DELETE", ["shows", id]) => self.delete(id, &mut stream, ingest, &who),
+            ("DELETE", ["shows", id]) => self.delete(id, &body, &mut stream, ingest, &who),
             _ => fail(&mut stream, 404, "nie ma takiego adresu API"),
         }
     }
@@ -1314,6 +1331,7 @@ impl Panel {
             Value::from("approval"),
             Value::from("windows"),
             Value::from("windows_keep"),
+            Value::from("shows_panel_steps"),
         ];
         if !self.config.alert_webhook.is_empty() {
             features.push("webhook".into());
@@ -1428,9 +1446,11 @@ impl Panel {
             Err(e) => (Vec::new(), Some(e.to_string())),
         };
         let folder = live_shows::folder(&self.etv_config);
+        let library = lock(&self.settings).library;
         let cache = lock(&self.cache);
         let items = shows.iter().map(|show| {
-            let collection = match (&cache.collections, show.collection) {
+            let known = resolve_collection(cache.collections.as_deref(), show);
+            let collection = match (&cache.collections, known) {
                 (_, None) => Value::Bool(false),
                 (Some(list), Some(id)) => list.iter().any(|c| c.id == id).into(),
                 (None, Some(_)) => Value::Null,
@@ -1447,8 +1467,9 @@ impl Panel {
                 ("file", format!("vizrs-live/{}", live_shows::file_name(show)).into()),
                 ("file_ok", (self.etv_config.is_empty() || folder.join(live_shows::file_name(show)).exists()).into()),
                 ("collection", collection),
-                ("collection_id", show.collection.map_or(Value::Null, Value::from)),
+                ("collection_id", known.map_or(Value::Null, Value::from)),
                 ("collection_name", etv_api::collection_name(&show.title).into()),
+                ("collection_query", library.map_or(Value::Null, |l| etv_api::show_query(l, &show.title).into())),
                 ("next", airings.first().map_or(Value::Null, |p| programme_json(p, true))),
                 ("airings", (airings.len() as u64).into()),
             ])
@@ -1762,6 +1783,37 @@ impl Panel {
         Step::of("collection", result, |id| format!("{name} (ID {id})"))
     }
 
+    /// What VizRS Live needs for the steps in ErsatzTV it makes itself (K28): the library to
+    /// scan, the collection's name and query, the collection the sidecar knows (checked by
+    /// the panel against ErsatzTV) and whether another programme shares it (then it stays).
+    fn panel_etv(&self, show: &LiveShow, collection: Option<u64>, shared: bool) -> Value {
+        let library = lock(&self.settings).library;
+        json::object([
+            ("library", library.map_or(Value::Null, Value::from)),
+            ("collection_name", etv_api::collection_name(&show.title).into()),
+            ("collection_query", library.map_or(Value::Null, |l| etv_api::show_query(l, &show.title).into())),
+            ("collection_id", collection.map_or(Value::Null, Value::from)),
+            ("shared", shared.into()),
+        ])
+    }
+
+    /// The reply when VizRS Live makes the steps in ErsatzTV: only the file step is done.
+    fn done_for_panel(&self, stream: &mut TcpStream, show: &LiveShow, steps: &[Step], etv: Value, keep: bool) -> io::Result<()> {
+        let show_json = keep.then(|| {
+            json::object([
+                ("id", live_shows::id(show).into()),
+                ("channel", show.channel.as_str().into()),
+                ("title", show.title.as_str().into()),
+                ("collection_name", etv_api::collection_name(&show.title).into()),
+            ])
+        });
+        reply(stream, 200, &json::object([("show", show_json.unwrap_or(Value::Null)), ("steps", Step::json(steps)), ("etv", etv)]))
+    }
+
+    fn known_collection(&self, show: &LiveShow) -> Option<u64> {
+        resolve_collection(lock(&self.cache).collections.as_deref(), show)
+    }
+
     fn done(&self, stream: &mut TcpStream, show: Option<&LiveShow>, steps: &[Step]) -> io::Result<()> {
         // The table shows what ErsatzTV has now.
         self.refresh();
@@ -1784,8 +1836,8 @@ impl Panel {
         if let Some(done) = self.needs_store(stream) {
             return done;
         }
-        let mut show = match show_of(body, "") {
-            Ok(show) => show,
+        let (mut show, panel) = match show_of(body, "").and_then(|show| Ok((show, panel_steps(body)?))) {
+            Ok(both) => both,
             Err(e) => return fail(stream, 400, &e),
         };
         show.file = live_shows::id(&show);
@@ -1809,6 +1861,10 @@ impl Panel {
         }
         steps.push(Step { name: "file", ok: true, detail: format!("vizrs-live/{}", live_shows::file_name(&show)) });
         self.record(ingest, who, &show.channel, &format!("dodana audycja „{}”", show.title));
+        if panel {
+            let etv = self.panel_etv(&show, self.known_collection(&show), false);
+            return self.done_for_panel(stream, &show, &steps, etv, true);
+        }
         steps.push(self.scan_step());
         steps.push(self.ensure_collection(&mut show));
         self.remember_collection(&show);
@@ -1836,6 +1892,10 @@ impl Panel {
         if let Some(done) = self.needs_store(stream) {
             return done;
         }
+        let panel = match panel_steps(body) {
+            Ok(panel) => panel,
+            Err(e) => return fail(stream, 400, &e),
+        };
         let mut steps = Vec::new();
         let show = {
             let _store = live_shows::lock();
@@ -1860,6 +1920,10 @@ impl Panel {
         };
         steps.push(Step { name: "file", ok: true, detail: format!("vizrs-live/{}", live_shows::file_name(&show)) });
         self.record(ingest, who, &show.channel, &format!("zmieniona audycja „{}”", show.title));
+        if panel {
+            let etv = self.panel_etv(&show, self.known_collection(&show), false);
+            return self.done_for_panel(stream, &show, &steps, etv, true);
+        }
         steps.push(self.scan_step());
         let mut show = show;
         steps.push(self.ensure_collection(&mut show));
@@ -1867,11 +1931,16 @@ impl Panel {
         self.done(stream, Some(&show), &steps)
     }
 
-    fn delete(&self, id: &str, stream: &mut TcpStream, ingest: &Ingest, who: &str) -> io::Result<()> {
+    fn delete(&self, id: &str, body: &Value, stream: &mut TcpStream, ingest: &Ingest, who: &str) -> io::Result<()> {
         if let Some(done) = self.needs_store(stream) {
             return done;
         }
+        let panel = match panel_steps(body) {
+            Ok(panel) => panel,
+            Err(e) => return fail(stream, 400, &e),
+        };
         let mut steps = Vec::new();
+        let shared;
         let show = {
             let _store = live_shows::lock();
             let mut shows = match self.shows() {
@@ -1882,6 +1951,8 @@ impl Panel {
                 return fail(stream, 404, "nie ma takiej audycji");
             };
             let show = shows.remove(at);
+            // Programmes of one title (on other channels) share the collection: it stays for them.
+            shared = shows.iter().any(|s| etv_api::collection_name(&s.title) == etv_api::collection_name(&show.title));
             if let Err(e) = live_shows::save(&self.etv_config, &shows) {
                 return fail(stream, 500, &format!("zapis audycji: {e}"));
             }
@@ -1894,14 +1965,32 @@ impl Panel {
             show
         };
         self.record(ingest, who, &show.channel, &format!("usunięta audycja „{}”", show.title));
+        if panel {
+            let collection = if shared { None } else { self.known_collection(&show) };
+            let etv = self.panel_etv(&show, collection, shared);
+            return self.done_for_panel(stream, &show, &steps, etv, false);
+        }
         steps.push(self.scan_step());
-        if let Some(collection) = show.collection {
-            steps.push(Step::of("collection", self.etv.delete_collection(collection), |()| format!("kolekcja {collection} usunięta")));
+        match show.collection {
+            Some(_) if shared => steps.push(Step {
+                name: "collection",
+                ok: true,
+                detail: format!("{} zostaje: ma ją inna audycja o tym tytule", etv_api::collection_name(&show.title)),
+            }),
+            Some(collection) => {
+                steps.push(Step::of("collection", self.etv.delete_collection(collection), |()| format!("kolekcja {collection} usunięta")))
+            }
+            None => {}
         }
         self.done(stream, None, &steps)
     }
 
-    fn scan(&self, stream: &mut TcpStream, ingest: &Ingest, who: &str) -> io::Result<()> {
+    fn scan(&self, body: &Value, stream: &mut TcpStream, ingest: &Ingest, who: &str) -> io::Result<()> {
+        match panel_steps(body) {
+            Ok(true) => return self.read_collections(stream),
+            Ok(false) => {}
+            Err(e) => return fail(stream, 400, &e),
+        }
         let mut steps = vec![self.scan_step()];
         let shows = self.shows().unwrap_or_default();
         if lock(&self.settings).library.is_some() {
@@ -1915,6 +2004,52 @@ impl Panel {
         }
         self.record(ingest, who, "", "odświeżenie audycji w ErsatzTV (skan, kolekcje)");
         self.done(stream, None, &steps)
+    }
+
+    /// `POST /api/live/shows/scan` `{"etv_steps": "panel"}` (K28): after VizRS Live made the
+    /// collections through its bridge, ErsatzTV is read again (nothing written there) and the
+    /// programmes keep the ids of their collections, found by name, in `shows.json`.
+    fn read_collections(&self, stream: &mut TcpStream) -> io::Result<()> {
+        self.refresh();
+        let (collections, error) = {
+            let cache = lock(&self.cache);
+            (cache.collections.clone(), cache.error.clone())
+        };
+        let Some(list) = collections else {
+            let why = if self.etv.configured() { error.unwrap_or_default() } else { "CG Playout bez VIZRS_ETV_URL".into() };
+            let steps = [Step { name: "collection", ok: false, detail: format!("kolekcji nie da się odczytać z ErsatzTV: {why}") }];
+            return reply(stream, 200, &json::object([("show", Value::Null), ("steps", Step::json(&steps))]));
+        };
+        let mut steps = Vec::new();
+        {
+            let _store = live_shows::lock();
+            let mut shows = match self.shows() {
+                Ok(shows) => shows,
+                Err(e) => return fail(stream, 500, &e.to_string()),
+            };
+            let mut changed = false;
+            for show in shows.iter_mut() {
+                let name = etv_api::collection_name(&show.title);
+                let found = show
+                    .collection
+                    .filter(|id| list.iter().any(|c| c.id == *id && c.name == name))
+                    .or_else(|| list.iter().find(|c| c.name == name).map(|c| c.id));
+                if show.collection != found {
+                    show.collection = found;
+                    changed = true;
+                }
+                steps.push(match found {
+                    Some(id) => Step { name: "collection", ok: true, detail: format!("{name} (ID {id})") },
+                    None => Step { name: "collection", ok: false, detail: format!("{name}: brak w ErsatzTV") },
+                });
+            }
+            if changed && !self.etv_config.is_empty() {
+                if let Err(e) = live_shows::save(&self.etv_config, &shows) {
+                    crate::warn!("live programmes: {e}");
+                }
+            }
+        }
+        reply(stream, 200, &json::object([("show", Value::Null), ("steps", Step::json(&steps))]))
     }
 }
 
@@ -1940,6 +2075,37 @@ mod tests {
         assert!(!same_site(&request(&[("Host", "cg:7700"), ("Origin", "http://evil.example")])));
         assert!(!same_site(&request(&[("Host", "cg:7700"), ("Sec-Fetch-Site", "cross-site")])));
         assert!(!same_site(&request(&[("Host", "cg:7700"), ("Origin", "null")])));
+    }
+
+    #[test]
+    fn who_makes_the_steps_in_ersatztv() {
+        let body = |text: &str| json::parse(text).unwrap();
+        assert_eq!(panel_steps(&body("{}")), Ok(false), "an older VizRS Live sends nothing");
+        assert_eq!(panel_steps(&body(r#"{"etv_steps":null}"#)), Ok(false));
+        assert_eq!(panel_steps(&body(r#"{"etv_steps":"cg"}"#)), Ok(false));
+        assert_eq!(panel_steps(&body(r#"{"etv_steps":"panel"}"#)), Ok(true));
+        assert!(panel_steps(&body(r#"{"etv_steps":"PANEL"}"#)).is_err());
+        assert!(panel_steps(&body(r#"{"etv_steps":true}"#)).is_err());
+    }
+
+    #[test]
+    fn collections_of_programmes() {
+        let show = |collection| LiveShow {
+            channel: "4".into(),
+            title: "Rozmowa".into(),
+            seconds: 60.0,
+            plot: String::new(),
+            rating: String::new(),
+            file: String::new(),
+            collection,
+        };
+        let c = |id, name: &str| Collection { id, name: name.into(), query: String::new() };
+        let list = [c(3, "LIVE · Inna"), c(5, "LIVE · Rozmowa")];
+        assert_eq!(resolve_collection(Some(&list), &show(Some(3))), Some(3), "the kept one first");
+        assert_eq!(resolve_collection(Some(&list), &show(None)), Some(5), "one VizRS Live made, by name");
+        assert_eq!(resolve_collection(Some(&list), &show(Some(9))), Some(5));
+        assert_eq!(resolve_collection(Some(&[]), &show(Some(9))), Some(9), "gone: the kept id, shown as missing");
+        assert_eq!(resolve_collection(None, &show(Some(9))), Some(9), "ErsatzTV not read yet");
     }
 
     #[test]

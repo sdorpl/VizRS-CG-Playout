@@ -14,12 +14,12 @@ Ostatnie wydania (szczegóły w CHANGELOG):
 - 26.11.34–26.11.35 – grafika na pozycji bez elementu także przy `ingest_anytime`, yt-dlp 2026.11.23 dla wejścia YouTube;
 - 26.11.36 – nagła emisja live: przebudowa Refresh zamiast Reset (K22), okno przejęcia kanału z datą (K23), „zachowaj odcinek” (K24).
 
-**PLAN-mcr** ([plany/PLAN-mcr.md](plany/PLAN-mcr.md)): K1–K24 zrobione i wydane (K22–K24 – nagła emisja live, w 26.11.36; K24 drogą W1); sloty na żywo i nagła emisja z prawdziwym OBS sprawdzone ręcznie przez użytkownika (2026-11-28), test Plexa usunięty (Q1 zamknięte); K25 (kreator szablonu dnia w Harmonogramach) K26 (kreator dla playoutu blokowego – bloki i szablon dnia, przypisanie w kalendarzu) i K27 (ramówka dnia – lista plików na datę jako harmonogram zastępczy z rokiem) zrobione (2026-11-28, niewydane); do zrobienia K28 (D3); propozycje bez decyzji: §8.
+**PLAN-mcr** ([plany/PLAN-mcr.md](plany/PLAN-mcr.md)): K1–K24 zrobione i wydane (K22–K24 – nagła emisja live, w 26.11.36; K24 drogą W1); sloty na żywo i nagła emisja z prawdziwym OBS sprawdzone ręcznie przez użytkownika (2026-11-28), test Plexa usunięty (Q1 zamknięte); K25 (kreator szablonu dnia w Harmonogramach), K26 (kreator dla playoutu blokowego – bloki i szablon dnia, przypisanie w kalendarzu), K27 (ramówka dnia – lista plików na datę jako harmonogram zastępczy z rokiem) i K28 (D3 – kroki audycji LIVE w legacy przez most, CG tylko plik i odczyt, trasa `rebuild` usunięta) zrobione (2026-11-28, niewydane); propozycje bez decyzji: §8.
 
 ## Następne
 
 1. **s1, s2, s3 na 26.11.36** – przy najbliższym przebiegu `stack-refresh` (obrazy `:latest`).
-2. **Dokończenie PLAN-mcr** (decyzja 2026-11-28 „dokończ cały plan”, [PLAN-mcr](plany/PLAN-mcr.md) §4–§5): K28 – D3 (jedna droga zapisu do legacy); potem wydanie z K25–K28 (K25–K27 zrobione, niewydane).
+2. **Wydanie z K25–K28** (PLAN-mcr wykonany wg decyzji 2026-11-28 „dokończ cały plan”; K28 zmienia styk Live API – przy wydaniu `STYKI.md` i `ZGODNOSC.md` w centrum sdorpl/VizRS).
 3. Próba ErsatzTV Next odrzucona (§8.7), D4 zamknięte (§9).
 
 ## Panel – zrobione (wg planu)

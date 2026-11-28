@@ -67,11 +67,6 @@ impl Etv {
         self.call("POST", &format!("/api/libraries/{library}/scan"), None).map(drop)
     }
 
-    /// Rebuilds the playout of a channel from its schedule.
-    pub fn reset_playout(&self, channel: &str) -> io::Result<()> {
-        self.call("POST", &format!("/api/channels/{}/playout/reset", crate::overlay::quote_plus(channel)), None).map(drop)
-    }
-
     pub fn collections(&self) -> io::Result<Vec<Collection>> {
         let list = json::parse(&self.call("GET", "/api/collections/smart", None)?).map_err(|e| error(e.to_string()))?;
         let list = list.as_array().ok_or_else(|| error("smart collections: expected an array".into()))?;

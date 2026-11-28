@@ -180,6 +180,9 @@ const logs = () => [...LOGS,
   { Timestamp: iso(now - 60e3), Level: 'Information', Message: 'Building playout 1 for channel 24 - INFO24', Properties: '' },
 ];
 
+// kolekcje inteligentne (zmienne – K28: kolekcje audycji LIVE zakłada panel przez most)
+const SMART = [{ Id: 1, Name: 'LIVE · Koncert w studiu', Query: 'type:remote_stream AND sort_title:"koncert w studiu"' }, { Id: 2, Name: 'Archiwum INFO24', Query: 'type:other_video AND tag:info' },
+  { Id: 3, Name: 'LIVE · Wieczór na żywo', Query: 'type:remote_stream AND sort_title:"wieczór na żywo"' }];
 const H = {
   GetAllChannels: () => DB.channels,
   GetChannelById: (a) => DB.channels.find((c) => c.Id === a.Id) || null,
@@ -197,9 +200,12 @@ const H = {
   GetNextProbe: () => probe,
   RefreshNextProbe: () => probe,
   GetAllWatermarks: () => DB.watermarks,
-  // kolekcje inteligentne: jedna audycji LIVE (prowadzi ją CG Playout – w panelu tylko do odczytu) i jedna zwykła
-  GetAllSmartCollections: () => [{ Id: 1, Name: 'LIVE · Koncert w studiu', Query: 'type:remote_stream AND sort_title:"koncert w studiu"' }, { Id: 2, Name: 'Archiwum INFO24', Query: 'type:other_video AND tag:info' },
-    { Id: 3, Name: 'LIVE · Wieczór na żywo', Query: 'type:remote_stream AND sort_title:"wieczór na żywo"' }],
+  // kolekcje inteligentne: audycji LIVE (prowadzi je ekran Audycje LIVE – w Kolekcjach tylko do odczytu) i jedna zwykła;
+  // K28: kolekcje audycji zakłada, zmienia i usuwa panel przez most
+  GetAllSmartCollections: () => SMART,
+  CreateSmartCollection: (a) => { const c = { Id: Math.max(0, ...SMART.map((x) => x.Id)) + 1, Name: a.Name, Query: a.Query }; SMART.push(c); return c; },
+  UpdateSmartCollection: (a) => { Object.assign(SMART.find((x) => x.Id === a.Id) || {}, { Name: a.Name, Query: a.Query }); return { SmartCollectionId: a.Id }; },
+  DeleteSmartCollection: (a) => { SMART.splice(0, SMART.length, ...SMART.filter((x) => x.Id !== a.SmartCollectionId)); return null; },
   // wybór treści (contentPicker): wyszukiwanie po nazwie; kolekcja zwykła „Puste” bez pozycji (K25: kontrola pustego źródła)
   SearchSmartCollections: (a) => H.GetAllSmartCollections().filter((c) => c.Name.toLowerCase().includes(String(a.Query || '').toLowerCase())).map(({ Id, Name }) => ({ Id, Name })),
   SearchCollections: (a) => [{ Id: 1, Name: 'Magazyny' }, { Id: 2, Name: 'Puste' }].filter((c) => c.Name.toLowerCase().includes(String(a.Query || '').toLowerCase())),
@@ -399,7 +405,7 @@ let encoder = { preset: 'veryfast', profile: '', x264_params: '', nvenc_preset: 
       if (q.headers.authorization !== 'Bearer ' + CGT) return reply(r, 401, { error: 'zły token panelu' });
       if (u.pathname === '/health') return reply(r, 200, { sessions: 3, overlay: ['24'], ingest: { channels: ['24'] }, captures: [] });
       if (u.pathname === '/api/live/state') return reply(r, 200, {
-        ingest: true, now: Date.now(), version: 'atrapa', features: ['layers', 'take', 'asrun', 'encoder', 'thumbs', 'webhook', 'logs', 'on_live', 'input_on_live', 'live_watermark', 'input_select', 'youtube_cookies', 'windows', ...(process.env.MOCK_KEEP === '1' ? ['windows_keep'] : [])], settings: { graphics_off: false },
+        ingest: true, now: Date.now(), version: 'atrapa', features: ['layers', 'take', 'asrun', 'encoder', 'thumbs', 'webhook', 'logs', 'on_live', 'input_on_live', 'live_watermark', 'input_select', 'youtube_cookies', 'windows', 'shows_panel_steps', ...(process.env.MOCK_KEEP === '1' ? ['windows_keep'] : [])], settings: { graphics_off: false },
         channels: DB.channels.slice(0, 3).map((c) => ({ number: c.Number, name: c.Name, source: { live: c.Number === '24' }, inputs: inputsOf(c.Number), input: chosen[c.Number] || null, on_air: c.Number === '24', hold: false, takeover: c.Number === '24', anytime: c.Number === '24', layers: layers[c.Number] || [],
           next_live: c.Number === '25' ? { start: Date.now() + 3 * 60e3, title: 'Koncert w studiu' } : null,
           windows: windows.filter((w) => w.channel === c.Number).map((w) => ({ ...w, active: w.start <= Date.now() && Date.now() < w.end, over: w.end <= Date.now() })),
@@ -447,7 +453,15 @@ let encoder = { preset: 'veryfast', profile: '', x264_params: '', nvenc_preset: 
         return reply(r, 200, { tz: 'UTC', truncated: false, entries: lines.map(([t, level, text]) => ({ t, level, text })) });
       }
       if (u.pathname === '/api/live/graphics') return reply(r, 200, { rules: { on_clip: 'TAKE 101 headline={title}', on_ad: '', ad_match: { path: '/reklamy/', title: '' }, on_end: 'TAKE 102 next={next_title}', end_seconds: 30, shows: [], channels: { 24: { on_live: 'TAKE 4001' } } }, source: 'config', store: true });
-      if (u.pathname === '/api/live/shows' && q.method === 'GET') return reply(r, 200, { shows: cgShows, error: null,
+      const cgQuery = (title) => `type:remote_stream AND library_id:7 AND sort_title:"${String(title).toLowerCase()}"`;
+      const cgEtv = (show) => ({ library: 7, collection_name: 'LIVE · ' + show.title, collection_query: cgQuery(show.title), collection_id: show.collection_id ?? null, shared: false });
+      const marked = (() => { try { return JSON.parse(b || '{}').etv_steps === 'panel'; } catch { return false; } })();
+      // K28: odczyt kolekcji z powrotem (znacznik panelu) – numery kolekcji przy audycjach po nazwie
+      if (u.pathname === '/api/live/shows/scan' && q.method === 'POST') {
+        if (marked) for (const x of cgShows) { const c = SMART.find((y) => y.Name === x.collection_name); x.collection_id = c ? c.Id : null; x.collection = !!c; }
+        return reply(r, 200, { show: null, steps: cgShows.map((x) => ({ step: 'collection', ok: x.collection, detail: x.collection_name })) });
+      }
+      if (u.pathname === '/api/live/shows' && q.method === 'GET') return reply(r, 200, { shows: cgShows.map((x) => ({ ...x, collection_query: cgQuery(x.title) })), error: null,
         channels: DB.channels.slice(0, 3).map((c) => ({ number: c.Number, name: c.Name })), guide_known: true, max: 50, etv: { configured: true, ok: true, error: null }, settings: { library: 7, store: true } });
       {
         // zapis audycji w pamięci (jak CG Playout: kroki w odpowiedzi); nowa audycja dostaje kolejną kolekcję
@@ -456,13 +470,19 @@ let encoder = { preset: 'veryfast', profile: '', x264_params: '', nvenc_preset: 
           const v = JSON.parse(b || '{}');
           const old = sm[1] && cgShows.find((x) => x.id === sm[1]);
           if (sm[1] && !old) return reply(r, 404, { error: 'nie ma takiej audycji' });
-          const show = Object.assign(old || { id: `${v.channel}-${String(v.title).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, channel: v.channel, collection: true, collection_id: 10 + cgShows.length, next: null, file_ok: true, airings: 0 },
+          const show = Object.assign(old || { id: `${v.channel}-${String(v.title).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, channel: v.channel, collection: !marked, collection_id: marked ? null : 10 + cgShows.length, next: null, file_ok: true, airings: 0 },
             { title: v.title, duration: v.duration, plot: v.plot || '', content_rating: v.content_rating || '', collection_name: 'LIVE · ' + v.title });
           if (!old) cgShows.push(show);
+          if (marked) return reply(r, 200, { show, steps: [{ step: 'file', ok: true, detail: `vizrs-live/${show.id}.yml` }], etv: cgEtv(show) });
           return reply(r, 200, { show, steps: [{ step: 'file', ok: true, detail: `vizrs-live/${show.id}.yml` }, { step: 'collection', ok: true, detail: `${show.collection_name} (ID ${show.collection_id})` }] });
         }
+        if (sm && sm[1] && q.method === 'DELETE') {
+          const gone = cgShows.find((x) => x.id === sm[1]);
+          if (!gone) return reply(r, 404, { error: 'nie ma takiej audycji' });
+          cgShows = cgShows.filter((x) => x !== gone);
+          return reply(r, 200, marked ? { show: null, steps: [{ step: 'file', ok: true, detail: `vizrs-live/${gone.id}.yml usunięty` }], etv: cgEtv(gone) } : { show: null, steps: [] });
+        }
       }
-      if (/^\/api\/live\/channels\/\w+\/rebuild$/.test(u.pathname) && q.method === 'POST') return reply(r, 200, { ok: true });
       const m = u.pathname.match(/^\/api\/live\/channels\/(\w+)\/(take|continue|out)$/);
       if (m && q.method === 'POST') {
         const a = b ? JSON.parse(b) : {};

@@ -593,6 +593,8 @@ mod tests {
             cg_path("DELETE", "live/shows/24-wiadomosci").as_deref(),
             Some("/api/live/shows/24-wiadomosci")
         );
+        // K28: Reset CG Playout zniknął z białej listy (przebudowa – Refresh przez most)
+        assert_eq!(cg_path("POST", "live/channels/24/rebuild"), None);
         assert_eq!(
             cg_path("PUT", "live/graphics").as_deref(),
             Some("/api/live/graphics")

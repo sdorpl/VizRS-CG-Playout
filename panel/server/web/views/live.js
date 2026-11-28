@@ -969,6 +969,80 @@ async function doneDialog(title, data, show) {
   if ((await dialog(title, body, manual ? [['Gotowe', null], ['Otwórz Harmonogramy', 'open', 'acc']] : [['Gotowe', null, 'acc']])) === 'open') location.hash = '#harmonogramy';
 }
 
+// K28: kroki audycji w legacy (skan biblioteki, kolekcja `LIVE · …`, jej usunięcie) robi panel przez most, gdy CG Playout
+// ma cechę `shows_panel_steps` – wtedy CG zapisuje tylko plik audycji (znacznik `etv_steps: "panel"`) i podaje w `etv`
+// bibliotekę, nazwę i zapytanie kolekcji oraz kolekcję, którą zna; potem czyta kolekcje z legacy z powrotem (`shows/scan`).
+// Starszy CG Playout (bez cechy) albo most bez tych komend – kroki robi CG jak dotąd.
+const ETV_CMDS = ['QueueLibraryScanByLibraryId', 'GetAllSmartCollections', 'CreateSmartCollection', 'UpdateSmartCollection', 'DeleteSmartCollection'];
+let cgFeatures = [];
+const panelSteps = () => cgFeatures.includes('shows_panel_steps') && ETV_CMDS.every(has);
+const PANEL = { etv_steps: 'panel' };
+const fail = (step, e) => ({ step, ok: false, detail: e.message || String(e) });
+
+/** Skan biblioteki audycji przez most (krok kreatora). */
+async function scanStep(library) {
+  if (library == null) return { step: 'scan', ok: false, detail: 'ustaw bibliotekę audycji LIVE (Połączenie z ErsatzTV)' };
+  try { await cmd('QueueLibraryScanByLibraryId', { LibraryId: library }); return { step: 'scan', ok: true, detail: `skan biblioteki ${library} zlecony` }; } catch (e) { return fail('scan', e); }
+}
+
+/** Kolekcja audycji przez most: ta, którą zna CG Playout, albo o tej nazwie (nazwa i zapytanie wyrównane), albo nowa. */
+async function collectionStep(etv, all) {
+  if (etv?.library == null || !etv.collection_query) return { step: 'collection', ok: false, detail: 'bez biblioteki audycji nie ma kolekcji' };
+  const name = etv.collection_name, query = etv.collection_query;
+  try {
+    const list = all || (await cmd('GetAllSmartCollections')) || [];
+    const own = list.find((c) => c.Id === etv.collection_id) || list.find((c) => c.Name === name);
+    let id = own?.Id;
+    if (own && (own.Name !== name || own.Query !== query)) await cmd('UpdateSmartCollection', { Id: own.Id, Name: name, Query: query });
+    if (!own) {
+      const r = await cmd('CreateSmartCollection', { Name: name, Query: query });
+      id = r?.Id ?? r?.SmartCollectionId ?? ((await cmd('GetAllSmartCollections')) || []).find((c) => c.Name === name)?.Id;
+      if (id == null) throw new Error('legacy założył kolekcję bez numeru');
+      list.push({ Id: id, Name: name, Query: query });
+    }
+    return { step: 'collection', ok: true, detail: `${name} (ID ${id})` };
+  } catch (e) { return fail('collection', e); }
+}
+
+/** Usunięcie kolekcji usuniętej audycji przez most (wspólną z inną audycją o tym tytule zostawia). */
+async function dropCollectionStep(etv) {
+  if (etv?.shared) return { step: 'collection', ok: true, detail: `${etv.collection_name} zostaje: ma ją inna audycja o tym tytule` };
+  try {
+    const own = ((await cmd('GetAllSmartCollections')) || []).find((c) => c.Id === etv?.collection_id);
+    if (!own) return null;
+    await cmd('DeleteSmartCollection', { SmartCollectionId: own.Id });
+    return { step: 'collection', ok: true, detail: `kolekcja ${own.Id} usunięta` };
+  } catch (e) { return fail('collection', e); }
+}
+
+/** CG Playout czyta kolekcje z legacy z powrotem i zapamiętuje ich numery przy audycjach (odczyt, bez zapisu w legacy). */
+const readBack = () => cg('live/shows/scan', 'POST', PANEL).catch(() => null);
+
+/** Kroki w legacy po zapisie audycji w CG Playout (znacznik panelu): skan, kolekcja, odczyt z powrotem. */
+async function etvSteps(r, removed) {
+  const steps = [await scanStep(r?.etv?.library)];
+  const coll = removed ? await dropCollectionStep(r?.etv) : await collectionStep(r?.etv);
+  if (coll) steps.push(coll);
+  await readBack();
+  return steps;
+}
+
+/** „⟳ Odśwież z ErsatzTV” (i po dodaniu folderu): skan biblioteki i brakujące kolekcje – przez most albo przez CG Playout. */
+async function refreshShows() {
+  if (!panelSteps()) return cg('live/shows/scan', 'POST');
+  const shows = await cg('live/shows');
+  const library = shows?.settings?.library;
+  const steps = [await scanStep(library)];
+  if (library != null) {
+    const all = (await cmd('GetAllSmartCollections').catch(() => null)) || [];
+    for (const s of shows.shows || []) {
+      steps.push(await collectionStep({ library, collection_name: s.collection_name, collection_query: s.collection_query, collection_id: s.collection_id }, all));
+    }
+  }
+  await readBack();
+  return { steps };
+}
+
 const findShow = async (id) => ((await cg('live/shows').catch(() => null))?.shows || []).find((x) => x.id === id) || null;
 
 /**
@@ -1068,7 +1142,10 @@ async function showDialog(channels, show) {
   const changed = !show || ['title', 'duration', 'plot', 'content_rating'].some((k) => k in data && String(data[k]) !== String(show[k] ?? ''));
   let r = { steps: [] };
   try {
-    if (changed) r = show ? await cg('live/shows/' + encodeURIComponent(show.id), 'PUT', data) : await cg('live/shows', 'POST', data);
+    const viaPanel = panelSteps();
+    const sent = viaPanel ? { ...data, ...PANEL } : data;
+    if (changed) r = show ? await cg('live/shows/' + encodeURIComponent(show.id), 'PUT', sent) : await cg('live/shows', 'POST', sent);
+    if (changed && viaPanel) r = { ...r, steps: [...(r?.steps || []), ...(await etvSteps(r))] };
   } catch (e) { toast(e.message, 'bad'); route(true); return; }
   const saved = show && !changed ? show : (await findShow(r?.show?.id || show?.id)) || { ...(show || {}), ...(r?.show || {}) };
   const steps = [...(r?.steps || [])];
@@ -1107,10 +1184,10 @@ async function liveFolderOk() {
 
 /** Dopisuje /config/vizrs-live do biblioteki – UpdateLocalLibrary zastępuje listę ścieżek, więc idą też wszystkie obecne. */
 async function addLiveFolder(lib, name, paths) {
-  if (!await confirmDlg('Dodać folder audycji do biblioteki?', `Biblioteka „${name}” dostanie folder ${LIVE_FOLDER} (obecne foldery zostają: ${paths.map((p) => p.Path).join(', ') || 'brak'}). Potem CG Playout zleci skan, a kolekcje audycji LIVE wypełnią się w ciągu minuty.`, 'Dodaj folder', 'acc')) return;
+  if (!await confirmDlg('Dodać folder audycji do biblioteki?', `Biblioteka „${name}” dostanie folder ${LIVE_FOLDER} (obecne foldery zostają: ${paths.map((p) => p.Path).join(', ') || 'brak'}). Potem panel zleci skan, a kolekcje audycji LIVE wypełnią się w ciągu minuty.`, 'Dodaj folder', 'acc')) return;
   try {
     await cmd('UpdateLocalLibrary', { Id: lib, Name: name, Paths: [...paths.map((p) => ({ Id: p.Id, Path: p.Path })), { Id: 0, Path: LIVE_FOLDER }] });
-    await cg('live/shows/scan', 'POST').catch(() => null);
+    await refreshShows().catch(() => null);
     toast(`Folder ${LIVE_FOLDER} dodany do „${name}”, skan zlecony – potem przebuduj ramówkę kanału`);
   } catch (e) { toast('Legacy odrzucił zmianę biblioteki: ' + e.message, 'bad'); }
   route(true);
@@ -1190,17 +1267,23 @@ function statusCell(s, shows) {
 
 VIEWS.audycje = async () => {
   const title = 'Audycje LIVE';
-  const desc = 'Audycje na żywo kanałów: CG Playout zakłada w legacy plik Remote Stream i kolekcję inteligentną „LIVE · tytuł”; godziny emisji panel wstawia do harmonogramu kanału.';
+  const desc = 'Audycje na żywo kanałów: CG Playout zapisuje plik Remote Stream audycji, a kolekcję inteligentną „LIVE · tytuł” w legacy zakłada panel (starszy CG Playout – sam); godziny emisji panel wstawia do harmonogramu kanału.';
   if (!S.status.cg) return [head(title, desc), cgMissing()];
   let state, shows;
   const t0 = Date.now();
   try { [state, shows] = await Promise.all([cg('live/state'), cg('live/shows')]); } catch (e) { return [head(title, desc), cgError(e)]; }
   skew = (t0 + Date.now()) / 2 - state.now;
+  cgFeatures = state.features || [];
   const channels = shows.channels?.length ? shows.channels : state.channels || [];
   const del = async (s) => {
     if (!(await confirmDlg('Usunąć audycję LIVE?', `„${s.title}” (kanał ${s.channel}): ErsatzTV usunie ją z biblioteki i zdejmie z harmonogramów, w których jest.`, 'Usuń'))) return;
     let r;
-    try { r = await cg('live/shows/' + encodeURIComponent(s.id), 'DELETE'); } catch (e) { toast(e.message, 'bad'); route(true); return; }
+    try {
+      if (panelSteps()) {
+        r = await cg('live/shows/' + encodeURIComponent(s.id), 'DELETE', PANEL);
+        r = { ...r, steps: [...(r?.steps || []), ...(await etvSteps(r, true))] };
+      } else r = await cg('live/shows/' + encodeURIComponent(s.id), 'DELETE');
+    } catch (e) { toast(e.message, 'bad'); route(true); return; }
     await route(true);
     if (r?.steps?.length) await doneDialog(`„${s.title}” usunięta`, r); else toast('Audycja usunięta');
   };
@@ -1211,7 +1294,7 @@ VIEWS.audycje = async () => {
     head(title, desc,
       btn('⟳ Odśwież z ErsatzTV', async () => {
         try {
-          const r = await cg('live/shows/scan', 'POST');
+          const r = await refreshShows();
           const bad = (r?.steps || []).filter((s) => !s.ok);
           toast(bad.length ? bad.map((s) => s.detail || s.step).join('; ') : 'Biblioteka przeskanowana, kolekcje gotowe', bad.length ? 'bad' : null);
         } catch (e) { toast(e.message, 'bad'); }
@@ -1231,7 +1314,7 @@ VIEWS.audycje = async () => {
           [(s) => h('span', { class: 'bar' }, btn('Edytuj…', () => showDialog(channels, s), s.next || times?.has(s.collection_id) ? null : 'acc'), btn('🗑', () => del(s), 'danger')), ''],
         ], { empty: 'Brak audycji LIVE. Dodaj pierwszą przyciskiem „+ Nowa audycja LIVE”.' }),
         h('p', { class: 'dim live-side' }, 'Wszystko o audycji w jednym oknie („Edytuj…”): tytuł, długość, kategoria wiekowa i opis w EPG oraz emisje – godzina, dni (harmonogram), start ściśle / elastycznie, własny tytuł emisji, znak wodny i element graficzny VizRS. Panel zapisuje emisje w harmonogramie kanału i przebudowuje ramówkę.'),
-        cmdNote('CG Playout /api/live/shows', ...AIR_CMDS)),
+        cmdNote('CG Playout /api/live/shows', ...AIR_CMDS, ...(panelSteps() ? ETV_CMDS : []))),
       h('div', { class: 'cols' },
         await libraryPanel(shows),
         panel('Przebuduj ramówkę', null, h('div', { class: 'live-side' },

@@ -110,9 +110,9 @@ test("a live programme from the panel is a file, a scan and a smart collection i
   assert.ok(scan.body.steps.every((s) => s.ok));
   assert.equal(etv.collections[0].name, "LIVE · Rozmowa wieczoru");
 
-  assert.equal((await api("POST", "channels/4/rebuild")).status, 200);
-  assert.ok(etv.calls.some((c) => c.method === "POST" && c.url === "/api/channels/4/playout/reset"));
-  assert.equal((await api("POST", "channels/9/rebuild")).status, 502);
+  // K28: the Reset of a playout is gone (VizRS Live rebuilds with Refresh through its bridge).
+  assert.equal((await api("POST", "channels/4/rebuild")).status, 404);
+  assert.ok(!etv.calls.some((c) => c.url.includes("/playout/reset")));
 
   const removed = await api("DELETE", "shows/4-rozmowa-dnia");
   assert.equal(removed.status, 200);
@@ -121,6 +121,77 @@ test("a live programme from the panel is a file, a scan and a smart collection i
   assert.deepEqual(JSON.parse(readFileSync(path.join(folder, "vizrs-live", "shows.json"), "utf8")).shows, []);
   const log = readFileSync(path.join(folder, "vizrs-live", "log.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   assert.ok(log.some((l) => l.operator === "MCR 1" && l.action === "usunięta audycja „Rozmowa wieczoru”"));
+});
+
+test("with etv_steps: panel the sidecar writes only the file and says what VizRS Live does in ErsatzTV (K28)", async (t) => {
+  const { etv, folder, api } = await setup(t);
+  assert.ok((await api("GET", "state")).body.features.includes("shows_panel_steps"));
+  assert.equal((await api("PUT", "settings", { library: 7 })).status, 200);
+  const writes = () => etv.calls.filter((c) => c.method !== "GET").length;
+  const before = writes();
+  const panel = { etv_steps: "panel" };
+
+  assert.equal((await api("POST", "shows", { channel: "4", title: "Rozmowa dnia", duration: 60, etv_steps: "bridge" })).status, 400);
+  assert.equal((await api("POST", "shows", { channel: "4", title: "Rozmowa dnia", duration: 60, etv_steps: 1 })).status, 400);
+  assert.ok(!existsSync(path.join(folder, "vizrs-live", "4-rozmowa-dnia.yml")), "a bad marker writes nothing");
+
+  const created = await api("POST", "shows", { channel: "4", title: "Rozmowa dnia", duration: "00:45:00", ...panel });
+  assert.equal(created.status, 200);
+  assert.deepEqual(created.body.steps.map((s) => [s.step, s.ok]), [["file", true]]);
+  assert.equal(created.body.show.id, "4-rozmowa-dnia");
+  assert.deepEqual(created.body.etv, {
+    library: 7,
+    collection_name: "LIVE · Rozmowa dnia",
+    collection_query: 'type:remote_stream AND library_id:7 AND sort_title:"rozmowa dnia"',
+    collection_id: null,
+    shared: false,
+  });
+  assert.ok(existsSync(path.join(folder, "vizrs-live", "4-rozmowa-dnia.yml")));
+  assert.equal(writes(), before, "nothing written to ErsatzTV");
+
+  // VizRS Live makes the collection through its bridge; the scan with the marker only reads it back.
+  etv.collections.push({ id: 77, name: "LIVE · Rozmowa dnia", query: created.body.etv.collection_query });
+  const read = await api("POST", "shows/scan", panel);
+  assert.equal(read.status, 200);
+  assert.deepEqual(read.body.steps.map((s) => [s.step, s.ok, s.detail]), [["collection", true, "LIVE · Rozmowa dnia (ID 77)"]]);
+  assert.equal(JSON.parse(readFileSync(path.join(folder, "vizrs-live", "shows.json"), "utf8")).shows[0].collection, 77);
+  const listed = (await api("GET", "shows")).body.shows[0];
+  assert.equal(listed.collection, true);
+  assert.equal(listed.collection_id, 77);
+  assert.equal(listed.collection_query, created.body.etv.collection_query);
+  assert.equal((await api("POST", "shows/scan", { etv_steps: "x" })).status, 400);
+
+  const changed = await api("PUT", "shows/4-rozmowa-dnia", { channel: "4", title: "Rozmowa wieczoru", duration: 60, ...panel });
+  assert.equal(changed.status, 200);
+  assert.deepEqual(changed.body.steps.map((s) => s.step), ["file"]);
+  assert.equal(changed.body.etv.collection_id, 77, "the collection to rename");
+  assert.equal(changed.body.etv.collection_name, "LIVE · Rozmowa wieczoru");
+  assert.equal(etv.collections[0].name, "LIVE · Rozmowa dnia", "the sidecar does not rename it");
+  assert.equal((await api("PUT", "shows/4-rozmowa-dnia", { channel: "4", title: "X", duration: 60, etv_steps: [] })).status, 400);
+
+  // A second programme of the title on another channel shares the collection: its removal keeps it.
+  assert.equal((await api("POST", "shows", { channel: "5", title: "Rozmowa wieczoru", duration: 60, ...panel })).status, 200);
+  const shared = await api("DELETE", "shows/5-rozmowa-wieczoru", panel);
+  assert.equal(shared.status, 200);
+  assert.equal(shared.body.etv.shared, true);
+  assert.equal(shared.body.etv.collection_id, null);
+
+  assert.equal((await api("DELETE", "shows/4-rozmowa-dnia", { etv_steps: "?" })).status, 400);
+  const removed = await api("DELETE", "shows/4-rozmowa-dnia", panel);
+  assert.equal(removed.status, 200);
+  assert.equal(removed.body.show, null);
+  assert.deepEqual(removed.body.steps.map((s) => [s.step, s.ok]), [["file", true]]);
+  assert.equal(removed.body.etv.collection_id, 77);
+  assert.equal(removed.body.etv.library, 7);
+  assert.ok(!existsSync(path.join(folder, "vizrs-live", "4-rozmowa-dnia.yml")));
+  assert.equal(etv.collections.length, 1, "the bridge of VizRS Live removes it, not the sidecar");
+  assert.equal(writes(), before, "still nothing written to ErsatzTV");
+
+  // Without the marker (an older VizRS Live) the sidecar makes the steps as before.
+  const old = await api("POST", "shows", { channel: "4", title: "Stara droga", duration: 60, etv_steps: "cg" });
+  assert.deepEqual(old.body.steps.map((s) => [s.step, s.ok]), [["file", true], ["scan", true], ["collection", true]]);
+  assert.equal(old.body.etv, undefined);
+  assert.ok(etv.collections.some((c) => c.name === "LIVE · Stara droga"));
 });
 
 test("holding a channel keeps its studio off and survives a restart", async (t) => {
@@ -413,7 +484,7 @@ test("the state carries the layers on air and what this build can do", async (t)
   const { api } = await setup(t, {}, { vizrs: { address: vizrs.address, token: "" } });
 
   const state = (await api("GET", "state")).body;
-  assert.deepEqual(state.features, ["layers", "take", "asrun", "encoder", "thumbs", "logs", "on_live", "input_on_live", "live_watermark", "input_select", "youtube_cookies", "events", "approval", "windows", "windows_keep"], "no webhook without one configured");
+  assert.deepEqual(state.features, ["layers", "take", "asrun", "encoder", "thumbs", "logs", "on_live", "input_on_live", "live_watermark", "input_select", "youtube_cookies", "events", "approval", "windows", "windows_keep", "shows_panel_steps"], "no webhook without one configured");
   // The background refresh reads the channels of ErsatzTV and STATE every two
   // seconds, so the first answer may have neither yet.
   const ch = await (async () => {
@@ -512,7 +583,7 @@ test("alarms of the as-run log reach the webhook", async (t) => {
   t.after(() => hook.close());
   const { api } = await setup(t, { VIZRS_ALERT_WEBHOOK: `http://127.0.0.1:${hook.address().port}/alarm` });
 
-  assert.deepEqual((await api("GET", "state")).body.features, ["layers", "take", "asrun", "encoder", "thumbs", "logs", "on_live", "input_on_live", "live_watermark", "input_select", "youtube_cookies", "events", "approval", "windows", "windows_keep", "webhook"]);
+  assert.deepEqual((await api("GET", "state")).body.features, ["layers", "take", "asrun", "encoder", "thumbs", "logs", "on_live", "input_on_live", "live_watermark", "input_select", "youtube_cookies", "events", "approval", "windows", "windows_keep", "shows_panel_steps", "webhook"]);
   assert.equal((await api("POST", "channels/4/hold")).status, 200);
   for (let i = 0; i < 40 && alerts.length === 0; i++) await new Promise((r) => setTimeout(r, 100));
   assert.equal(alerts.length, 1, "holding a channel is an alarm");
