@@ -489,7 +489,7 @@ img.mini { cursor: zoom-in; }
 .rule-card > .wm-picker { padding: 0 12px 8px; }
 .inputs-edit .in-graphics > .wm-picker { grid-column: 1 / -1; }
 
-/* K25: kreator szablonu dnia (Harmonogramy) */
+/* K25, K26: kreator szablonu dnia (Harmonogramy; Bloki i szablony) */
 .dialog:has(.kw), .dialog:has(.kw-prev) { width: min(1100px, 96vw); }
 .kw, .kw-prev, .kw-rows, .kw-check { display: grid; gap: 10px; }
 .kw > .form { padding: 0; }
@@ -499,6 +499,7 @@ img.mini { cursor: zoom-in; }
 .kw-row .kw-n { padding-top: 7px; text-align: right; }
 .kw-row .picks { max-height: 120px; }
 .kw-check ul, .kw-prev ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 3px; }
+.kw.blk .kw-tail { visibility: hidden; } /* bloki legacy nie mają wypełniacza ogona – luki wypełnia deco */
 @media (max-width: 760px) {
   .kw-head { display: none; }
   .kw-row { grid-template-columns: 1fr 1fr; }

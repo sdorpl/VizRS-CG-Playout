@@ -134,6 +134,11 @@ pub(crate) const STATIC: &[(&str, &str, &str)] = &[
         include_str!("../web/views/kalendarz.js"),
     ),
     (
+        "/views/kreator.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../web/views/kreator.js"),
+    ),
+    (
         "/views/harmonogramy.js",
         "text/javascript; charset=utf-8",
         include_str!("../web/views/harmonogramy.js"),

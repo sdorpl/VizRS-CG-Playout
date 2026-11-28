@@ -10,7 +10,7 @@ import { fromWhen, newWhen, whenEditor, pickFor, daysText, rangeText, monthsText
 export const CAL_COMMANDS = ['GetPlayoutTemplates', 'ReplacePlayoutTemplateItems', 'GetDecoByPlayoutId', 'UpdateDefaultDeco', 'GetAllTemplates', 'GetTemplateItems',
   'GetAllBlocks', 'GetBlockItems', 'GetAllDecoTemplateGroups', 'GetDecoTemplatesByDecoTemplateGroupId', 'GetDecoTemplateItems', 'GetAllDecoGroups', 'GetDecosByDecoGroupId'];
 
-const fromVm = (t) => ({ Id: t.Id, TemplateId: t.Template?.Id ?? null, DecoTemplateId: t.DecoTemplate?.Id ?? null, ...fromWhen(t) });
+export const calItemFromVm = (t) => ({ Id: t.Id, TemplateId: t.Template?.Id ?? null, DecoTemplateId: t.DecoTemplate?.Id ?? null, ...fromWhen(t) });
 // widok kalendarza: siatka godziny × dni (makieta) albo paski doby, pamiętany w przeglądarce
 const CAL_KEY = 'vizrs-live-cal-view';
 const calMode = (set) => {
@@ -43,7 +43,7 @@ export async function loadCalendar(p) {
   const [tItems, dtItems] = await Promise.all([
     Promise.all(templates.map((t) => cmd('GetTemplateItems', { TemplateId: t.Id }).then((r) => [t.Id, r]))).then((l) => new Map(l)),
     Promise.all(dts.map((t) => cmd('GetDecoTemplateItems', { DecoTemplateId: t.Id }).then((r) => [t.Id, r]))).then((l) => new Map(l))]);
-  const items = [...pts].sort((a, b) => a.Index - b.Index).map(fromVm);
+  const items = [...pts].sort((a, b) => a.Index - b.Index).map(calItemFromVm);
   const defaultDeco = deco?.Id ?? null;
   return { cal: { items, before: JSON.stringify(items), templates, blocks, dts, decos, tItems, dtItems, defaultDeco, week: weekStart(new Date()) } };
 }

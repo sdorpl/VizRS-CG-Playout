@@ -155,6 +155,20 @@ const SCHEDULES = [
   { Id: 3, Name: 'INFO24 – weekend', items: [
     { Index: 1, StartType: 'Fixed', StartTime: '08:00:00', FixedStartTimeBehavior: null, PlayoutMode: 'Flood', CollectionType: 'SmartCollection', SmartCollectionId: 2, PlaybackOrder: 'Shuffle', MultipleCount: '1' }] },
 ];
+// bloki, szablony dnia i kalendarz playoutu blokowego 2 (K26: kreator dnia → bloki i szablon) – w pamięci, walidacja jak w legacy
+const ALL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const BLK = {
+  groups: [{ Id: 1, Name: 'Muzyka' }],
+  blocks: [{ Id: 4, GroupId: 1, Name: 'Teledyski 20 min', Minutes: 20, StopScheduling: 'BeforeDurationEnd', items: [] }, { Id: 5, GroupId: 1, Name: 'Lista przebojów', Minutes: 60, StopScheduling: 'BeforeDurationEnd', items: [] }],
+  tgroups: [{ Id: 1, Name: 'Tydzień' }],
+  templates: [{ Id: 1, TemplateGroupId: 1, Name: 'Muzyka – dzień', items: [{ BlockId: 5, StartTime: '08:00:00' }, { BlockId: 4, StartTime: '09:00:00' }] }],
+  playout: { 2: [{ Id: 1, Index: 0, TemplateId: 1, DecoTemplateId: null, DaysOfWeek: ALL_DAYS, DaysOfMonth: Array.from({ length: 31 }, (_, i) => i + 1), MonthsOfYear: Array.from({ length: 12 }, (_, i) => i + 1), LimitToDateRange: false, StartMonth: 1, StartDay: 1, StartYear: null, EndMonth: 12, EndDay: 31, EndYear: null }] },
+  seq: 100,
+};
+const blkVm = (b) => ({ Id: b.Id, GroupId: b.GroupId, GroupName: BLK.groups.find((g) => g.Id === b.GroupId)?.Name, Name: b.Name, Minutes: b.Minutes, StopScheduling: b.StopScheduling });
+const tplVm = (t) => ({ Id: t.Id, TemplateGroupId: t.TemplateGroupId, GroupName: BLK.tgroups.find((g) => g.Id === t.TemplateGroupId)?.Name, Name: t.Name });
+const fail = (msg) => { throw Object.assign(new Error(msg), { legacy: true }); };
+const tmin = (s) => { const m = /(\d+):(\d+)/.exec(s); return +m[1] * 60 + +m[2]; };
 const ALTS = {};
 const PLAYLISTS = [{ Id: 1, PlaylistGroupId: 1, Name: 'Poranek INFO24', IsSystem: false }];
 const PL_ITEMS = {};
@@ -239,6 +253,33 @@ const H = {
   CreatePlaylist: (a) => { const p = { Id: PLAYLISTS.length + 1, PlaylistGroupId: a.PlaylistGroupId, Name: a.Name, IsSystem: false }; PLAYLISTS.push(p); return p; },
   ReplacePlaylistItems: (a) => { PL_ITEMS[a.PlaylistId] = a.Items; return []; },
   GetPlaylistItems: (a) => (PL_ITEMS[a.PlaylistId] || []).map((i) => ({ ...i, MediaItem: { MediaItemId: i.MediaItemId, Title: (VIDEOS.find((v) => v.MediaItemId === i.MediaItemId) || {}).Title } })),
+  GetAllBlockGroups: () => BLK.groups.map((g) => ({ ...g })),
+  CreateBlockGroup: (a) => { if (!a.Name || a.Name.length > 50 || BLK.groups.some((g) => g.Name === a.Name)) fail('Block group name must be unique'); const g = { Id: ++BLK.seq, Name: a.Name }; BLK.groups.push(g); return { ...g }; },
+  DeleteBlockGroup: (a) => { BLK.blocks = BLK.blocks.filter((b) => b.GroupId !== a.BlockGroupId); BLK.groups = BLK.groups.filter((g) => g.Id !== a.BlockGroupId); return null; },
+  GetAllBlocks: () => BLK.blocks.map(blkVm),
+  GetBlockItems: (a) => (BLK.blocks.find((b) => b.Id === a.BlockId)?.items || []).map((i) => ({ ...i, SmartCollection: i.SmartCollectionId ? H.GetAllSmartCollections().find((c) => c.Id === i.SmartCollectionId) : null,
+    Collection: i.CollectionId ? H.SearchCollections({}).find((c) => c.Id === i.CollectionId) : null, Watermarks: [], GraphicsElements: [] })),
+  CreateBlock: (a) => { if (a.Name.length > 50 || BLK.blocks.some((b) => b.GroupId === a.BlockGroupId && b.Name === a.Name)) fail(`A block named "${a.Name}" already exists in that block group`);
+    const b = { Id: ++BLK.seq, GroupId: a.BlockGroupId, Name: a.Name, Minutes: 30, StopScheduling: 'BeforeDurationEnd', items: [] }; BLK.blocks.push(b); return blkVm(b); },
+  ReplaceBlockItems: (a) => { const b = BLK.blocks.find((x) => x.Id === a.BlockId) || fail('[BlockId] does not exist.');
+    if (!(a.Minutes > 0 && a.Minutes % 5 === 0 && a.Minutes <= 1440)) fail('Block duration must be between 5 minutes and 24 hours');
+    Object.assign(b, { Name: a.Name, Minutes: a.Minutes, StopScheduling: a.StopScheduling, items: a.Items }); return null; },
+  DeleteBlock: (a) => { BLK.blocks = BLK.blocks.filter((b) => b.Id !== a.BlockId); for (const t of BLK.templates) t.items = t.items.filter((i) => i.BlockId !== a.BlockId); return null; },
+  GetAllTemplateGroups: () => BLK.tgroups.map((g) => ({ ...g, TemplateCount: BLK.templates.filter((t) => t.TemplateGroupId === g.Id).length })),
+  CreateTemplateGroup: (a) => { if (!a.Name || a.Name.length > 50 || BLK.tgroups.some((g) => g.Name === a.Name)) fail('Template group name must be unique'); const g = { Id: ++BLK.seq, Name: a.Name }; BLK.tgroups.push(g); return { ...g, TemplateCount: 0 }; },
+  DeleteTemplateGroup: (a) => { BLK.templates = BLK.templates.filter((t) => t.TemplateGroupId !== a.TemplateGroupId); BLK.tgroups = BLK.tgroups.filter((g) => g.Id !== a.TemplateGroupId); return null; },
+  GetAllTemplates: () => BLK.templates.map(tplVm),
+  CreateTemplate: (a) => { if (a.Name.length > 50 || BLK.templates.some((t) => t.TemplateGroupId === a.TemplateGroupId && t.Name === a.Name)) fail(`A template named "${a.Name}" already exists in that template group`);
+    const t = { Id: ++BLK.seq, TemplateGroupId: a.TemplateGroupId, Name: a.Name, items: [] }; BLK.templates.push(t); return tplVm(t); },
+  ReplaceTemplateItems: (a) => { const t = BLK.templates.find((x) => x.Id === a.TemplateId) || fail('[TemplateId] does not exist.');
+    const its = a.Items.map((i) => { const s = tmin(i.StartTime); return { s, e: s + (BLK.blocks.find((b) => b.Id === i.BlockId)?.Minutes ?? 0) }; });
+    for (const x of its) for (const y of its) if (x !== y && x.s < y.e && y.s < x.e) fail(`Block from ${x.s} to ${x.e} intersects block from ${y.s} to ${y.e}`);
+    t.Name = a.Name; t.items = a.Items.map((i) => ({ BlockId: i.BlockId, StartTime: i.StartTime })); return H.GetTemplateItems({ TemplateId: t.Id }); },
+  GetTemplateItems: (a) => (BLK.templates.find((t) => t.Id === a.TemplateId)?.items || []).map((i) => { const b = BLK.blocks.find((x) => x.Id === i.BlockId); const s = tmin(i.StartTime), e = s + (b?.Minutes ?? 0);
+    const dt = (m) => `2026-11-28T${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`; return { BlockId: i.BlockId, BlockName: b?.Name, StartTime: dt(s), EndTime: dt(e) }; }),
+  DeleteTemplate: (a) => { BLK.templates = BLK.templates.filter((t) => t.Id !== a.TemplateId); return null; },
+  GetPlayoutTemplates: (a) => (BLK.playout[a.PlayoutId] || []).map((p) => ({ ...p, Template: tplVm(BLK.templates.find((t) => t.Id === p.TemplateId) || { Id: p.TemplateId }), DecoTemplate: null })),
+  ReplacePlayoutTemplateItems: (a) => { BLK.playout[a.PlayoutId] = a.Items.map((x) => ({ ...x, Id: x.Id > 0 ? x.Id : ++BLK.seq })); return null; },
   GetAllBlocksForPlayout: () => [{ Id: 4, GroupId: 1, GroupName: 'Muzyka', Name: 'Teledyski 20 min' }, { Id: 5, GroupId: 1, GroupName: 'Muzyka', Name: 'Lista przebojów' }],
   GetBlockPlayoutHistory: () => ({ TotalCount: 2, Page: [
     { Id: 11, When: iso(now - 3 * 3600e3), Finish: iso(now - 2 * 3600e3), Key: '{"b":4,"i":2}', Details: '{"CollectionType":"Collection","Name":"Teledyski"}' },
@@ -307,7 +348,9 @@ http.createServer((req, res) => {
       if (name === 'ReleaseMemory') setTimeout(() => LOGS.unshift({ Timestamp: iso(Date.now()), Level: 'Debug', Message: 'Completed garbage collection' }), 1000);
       if (/^(Build|Queue|Extract|Check|Refresh(?!NextProbe)|EmptyTrash|DeleteOrphaned|ReleaseMemory|Synchronize)/.test(name)) return reply(res, 202, { ok: true, queued: 'atrapa' });
       const fn = H[name];
-      const result = fn ? fn(args) : /^(Get|Query|Search)/.test(name) ? [] : /^Count/.test(name) ? 0 : null;
+      let result;
+      try { result = fn ? fn(args) : /^(Get|Query|Search)/.test(name) ? [] : /^Count/.test(name) ? 0 : null; }
+      catch (e) { if (e.legacy) return reply(res, 200, { ok: false, error: e.message }); throw e; } // błąd legacy (BaseError) – jak w moście: 200 i ok: false
       return reply(res, 200, { ok: true, result });
     }
     reply(res, 404, { ok: false, error: 'nieznany adres mostu' });

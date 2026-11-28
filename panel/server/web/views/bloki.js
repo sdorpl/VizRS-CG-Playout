@@ -4,11 +4,12 @@
 // i tryb zatrzymania zapisuje ReplaceBlockItems razem z pozycjami. Szablon dnia: bloki o stałych godzinach
 // startu; nazwę i pozycje zapisuje ReplaceTemplateItems (legacy odrzuca nakładające się bloki).
 
-import { VIEWS, h, btn, panel, cmd, pl, table, toast, route, cmdNote } from '../core.js';
+import { VIEWS, h, btn, panel, cmd, pl, table, toast, route, cmdNote, has } from '../core.js';
 import { form, parseTimeSpan } from '../form.js';
 import { watermarkChoices } from './znaki.js';
 import { graphicsChoices } from './grafika.js';
 import { crudView, itemsEditor, contentPicker, emptyContent, groupActions, dayBar, minutesOf, hhmm, span } from '../parts.js';
+import { dayWizard, BLOCK_CMDS } from './kreator.js';
 
 const TAB = { i: 0 };
 const KINDS = ['Collection', 'TelevisionShow', 'TelevisionSeason', 'SmartCollection', 'SearchQuery'];
@@ -189,7 +190,11 @@ const templates = crudView({
   id: (t) => t.Id,
   cols: [['GroupName', 'Grupa'], ['Name', 'Szablon', { class: 'w' }]],
   empty: 'Brak szablonów dnia. Załóż grupę, potem szablon.',
-  headExtra: (ctx) => groupActions({ what: 'szablonów', create: 'CreateTemplateGroup', del: 'DeleteTemplateGroup', idKey: 'TemplateGroupId', groups: ctx.groups, count: (g) => `${g.TemplateCount} szabl.`, prefix: 'tg', placeholder: 'np. Tydzień' }),
+  headExtra: (ctx) => [
+    // K26: kreator dnia – bloki godzinowe → nowe bloki legacy i szablon dnia (opcjonalnie przypisanie w kalendarzu playoutu blokowego)
+    BLOCK_CMDS.every(has) ? btn('Kreator dnia…', () => dayWizard({ onTemplate: openTemplate })) : null,
+    groupActions({ what: 'szablonów', create: 'CreateTemplateGroup', del: 'DeleteTemplateGroup', idKey: 'TemplateGroupId', groups: ctx.groups, count: (g) => `${g.TemplateCount} szabl.`, prefix: 'tg', placeholder: 'np. Tydzień' }),
+  ],
   editor: (t, ctx) => {
     ctx.current = t;
     return form('CreateTemplate', [
@@ -243,6 +248,13 @@ const templates = crudView({
 
 // ---------- ekran z zakładkami ----------
 const TABS = [['Bloki', blocks], ['Szablony dnia', templates]];
+
+/** Zakładka „Szablony dnia” z wybranym szablonem (po zapisie kreatora dnia, także z Harmonogramów). */
+export function openTemplate(id) {
+  TAB.i = 1;
+  templates.select(id);
+  if (location.hash === '#bloki') route(true); else location.hash = '#bloki';
+}
 
 VIEWS.bloki = async () => {
   const nodes = await TABS[TAB.i][1]();

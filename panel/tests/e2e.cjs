@@ -491,7 +491,8 @@ function check(cond, msg) {
 
   // K25: kreator szablonu dnia – kontrola bloków (czysta funkcja), potem kreator → nowy harmonogram → zastąpienie pozycji w legacy
   const kw = await page.evaluate(async () => {
-    const { checkBlocks, blocksToItems, toReplace } = await import('/views/harmonogramy.js');
+    const { blocksToItems, toReplace } = await import('/views/harmonogramy.js');
+    const { checkBlocks } = await import('/views/kreator.js');
     const src = (id) => ({ CollectionType: 'SmartCollection', SmartCollectionId: id });
     const b = (start, dur, id = 1, order = 'Shuffle') => ({ start, dur, content: src(id), order, label: 'K' + id, tail: 7 });
     const H = 60;
@@ -519,6 +520,27 @@ function check(cond, msg) {
     && kw.day.TailMode === 'Filler' && kw.day.TailFillerId === 7 && kw.day.FixedStartTimeBehavior === null && kw.day.SmartCollectionId === 1 && kw.day.Index === 1
     && kw.noTail.TailMode === 'Offline' && kw.noTail.TailFillerId === null && kw.noTail.PlayoutDuration === '01:30:00',
     `K25: bloki → pozycje (stała godzina, czas bloku, ogon z wypełniacza; doba jako 1.00:00:00) (${JSON.stringify([kw.day, kw.noTail])})`);
+  // K26: kontrola bloków playoutu blokowego (siatka 5 min, blok przez północ, bez wymogu jednej kolejności) i bloki → szablon dnia
+  const k26 = await page.evaluate(async () => {
+    const { checkBlocks, blocksToTemplate } = await import('/views/kreator.js');
+    const b = (start, dur, id = 1, order = 'Shuffle') => ({ start, dur, content: { CollectionType: 'SmartCollection', SmartCollectionId: id }, order, label: 'Inteligentna kolekcja: K' + id });
+    const H = 60, opt = { mode: 'blocks' };
+    return {
+      full: checkBlocks([b(6 * H, 18 * H), b(0, 6 * H, 1, 'Chronological')], opt),
+      midnight: checkBlocks([b(18 * H, 12 * H)], opt),
+      grid: checkBlocks([b(6 * H + 3, 30), b(7 * H, 32)], opt),
+      overlap: checkBlocks([b(6 * H, 2 * H), b(7 * H, H)], opt),
+      gaps: checkBlocks([b(6 * H, 6 * H)], opt),
+      tpl: blocksToTemplate([b(18 * H, 6 * H, 2), b(6 * H, 12 * H, 1, 'Chronological')], { stop: 'AfterDurationEnd', taken: ['18:00 K2'] }),
+    };
+  });
+  check(!k26.full.errors.length && !k26.full.warnings.length && k26.midnight.errors.some((e) => /przechodzi przez północ/.test(e))
+    && k26.grid.errors.some((e) => /co 5 minut/.test(e)) && k26.grid.errors.some((e) => /wielokrotność 5 minut/.test(e)) && k26.overlap.errors.some((e) => /nakłada się/.test(e))
+    && !k26.gaps.errors.length && k26.gaps.warnings.some((w) => /martwe powietrze wg deco/.test(w)),
+    `K26: kontrola bloków playoutu blokowego – siatka 5 min, północ i nakładanie blokują, luki ostrzegają, dwie kolejności jednej treści dozwolone (${JSON.stringify([k26.midnight.errors, k26.grid.errors])})`);
+  check(k26.tpl.length === 2 && k26.tpl[0].StartTime === '06:00:00' && k26.tpl[0].Minutes === 720 && k26.tpl[0].Name === '06:00 K1' && k26.tpl[0].Items[0].PlaybackOrder === 'Chronological'
+    && k26.tpl[1].Name === '18:00 K2 (2)' && k26.tpl[1].StopScheduling === 'AfterDurationEnd' && k26.tpl[1].Items.length === 1 && k26.tpl[1].Items[0].SmartCollectionId === 2,
+    `K26: bloki → bloki legacy i pozycje szablonu (godziny w dobie, unikalne nazwy) (${JSON.stringify(k26.tpl.map((x) => [x.Name, x.StartTime, x.Minutes]))})`);
 
   const kwTail = 'E2E ogon ' + tag, kwName = 'E2E kreator ' + tag;
   await api('CreateFillerPreset', { Name: kwTail, FillerKind: 'Tail', FillerMode: 'None', Duration: null, Count: null, PadToNearestMinute: null, AllowWatermarks: false,
@@ -529,7 +551,7 @@ function check(cond, msg) {
   await rerender(() => page.click('text=+ Nowy harmonogram'));
   await page.click('main .head button:has-text("Kreator dnia…")');
   await page.waitForSelector('.kw');
-  check((await page.$$eval('#kw-target option', (o) => o.map((x) => x.value))).join() === 'new', 'K25: kreator przy „+ Nowy” – tylko zapis do nowego harmonogramu');
+  check((await page.$$eval('#kw-target option', (o) => o.map((x) => x.value))).join() === 'new,blocks', 'K25: kreator przy „+ Nowy” – zapis do nowego harmonogramu albo (K26) do bloków i szablonu');
   await page.fill('#kw-name', kwName);
   const kwRow = (n) => `.kw-row:nth-child(${n})`;
   await page.fill(`${kwRow(1)} input[aria-label="Start bloku"]`, '6:00');
@@ -1384,6 +1406,58 @@ function check(cond, msg) {
   check(imgF.ok && Array.isArray(imgF.result), 'K8: GetImageFolders przez most (foldery obrazów)');
   if (histBtn) { await histBtn.click(); await page.waitForSelector('.hist-detail:not([hidden])'); check(/Kolejność/.test(await page.textContent('.hist-detail')), 'K7: wpis historii rozszyfrowany (DecodePlayoutHistory)'); }
 
+  // K26: kreator dnia w Bloki i szablony → nowe grupy, bloki legacy, szablon dnia i przypisanie w kalendarzu playoutu blokowego (sob, nd; bez przebudowy)
+  const k26Name = r6 + ' K26';
+  const k26Row = (n) => `.kw-row:nth-child(${n})`;
+  await page.goto(`${BASE}/#bloki`);
+  await page.waitForSelector('main[data-view="bloki"]');
+  await rerender(() => page.click('.page-tabs button:has-text("Szablony dnia")'));
+  await page.click('main .head button:has-text("Kreator dnia…")');
+  await page.waitForSelector('.kw');
+  check((await page.$$eval('#kw-target option', (o) => o.map((x) => x.value))).join() === 'blocks' && !(await page.isVisible('.kw-row .kw-tail')),
+    'K26: kreator w Szablonach dnia – zapis do bloków i szablonu, bez wypełniacza ogona');
+  await page.fill('#kw-name', k26Name);
+  await page.fill(`${k26Row(1)} input[aria-label="Start bloku"]`, '6:00');
+  await page.fill(`${k26Row(1)} input[aria-label="Czas bloku"]`, '12:00');
+  await page.fill(`${k26Row(1)} input[aria-label="Szukaj treści"]`, 'INFO');
+  await page.click(`${k26Row(1)} .picks button:has-text("Archiwum INFO24")`);
+  await page.selectOption(`${k26Row(1)} select[aria-label="Kolejność"]`, 'Chronological');
+  await page.click('.kw button:has-text("+ Dodaj blok")');
+  await page.fill(`${k26Row(2)} input[aria-label="Czas bloku"]`, '12:00');
+  await page.selectOption(`${k26Row(2)} select[aria-label="Rodzaj treści"]`, 'SearchQuery');
+  await page.fill(`${k26Row(2)} input[aria-label="Tytuł wyszukiwania"]`, 'Wieczór');
+  await page.fill(`${k26Row(2)} input[aria-label="Zapytanie wyszukiwania"]`, 'type:other_video');
+  await page.click('#dlg-buttons button:has-text("Dalej")');
+  await page.waitForFunction(() => /przechodzi przez północ/.test(document.querySelector('.kw-check')?.textContent || ''));
+  check(await page.isVisible('.kw') && /Blok 2 \(18:00–06:00\) przechodzi przez północ/.test(await page.textContent('.kw-check .note.err')), 'K26: blok przez północ blokuje zapis – okno zostaje z błędem');
+  await page.fill(`${k26Row(2)} input[aria-label="Czas bloku"]`, '6:00');
+  await page.selectOption('#kw-playout', String(bPo.PlayoutId));
+  for (const d of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) await page.uncheck(`#kw-days input[value="${d}"]`);
+  await page.waitForFunction(() => !document.querySelector('.kw-check .note.err') && /Luka 00:00–06:00/.test(document.querySelector('.kw-check').textContent));
+  await page.click('#dlg-buttons button:has-text("Dalej")');
+  await page.waitForSelector('.kw-prev');
+  const k26Prev = await page.textContent('.kw-prev');
+  check((await page.$$('.kw-prev tbody tr')).length === 2 && /sob, nd jako pierwsza pozycja/.test(k26Prev) && /nie przebudowuje playoutu/.test(k26Prev),
+    'K26: podgląd bloków, szablonu i przypisania w kalendarzu przed zapisem');
+  await shot('k26-kreator');
+  await rerender(() => page.click('#dlg-buttons button:has-text("Załóż i przypisz")'));
+  await page.waitForSelector(`main .panel header h2:has-text("${k26Name}")`);
+  const k26Tpl = (await api('GetAllTemplates')).result.find((t) => t.Name === k26Name);
+  const k26Blocks = (await api('GetAllBlocks')).result.filter((b) => b.GroupName === k26Name).sort((a, b) => a.Name.localeCompare(b.Name));
+  const k26Items = k26Tpl ? (await api('GetTemplateItems', { TemplateId: k26Tpl.Id })).result : [];
+  const k26Bi = await Promise.all(k26Blocks.map(async (b) => (await api('GetBlockItems', { BlockId: b.Id })).result));
+  check(k26Tpl?.GroupName === k26Name && k26Blocks.length === 2 && k26Blocks[0].Minutes === 720 && k26Blocks[1].Minutes === 360
+    && k26Bi[0].length === 1 && k26Bi[0][0].CollectionType === 'SmartCollection' && k26Bi[0][0].PlaybackOrder === 'Chronological'
+    && k26Bi[1][0].CollectionType === 'SearchQuery' && k26Bi[1][0].SearchQuery === 'type:other_video' && k26Bi[1][0].PlaybackOrder === 'Shuffle'
+    && k26Items.length === 2 && k26Items.some((i) => i.BlockId === k26Blocks[0].Id && /06:00/.test(i.StartTime)) && k26Items.some((i) => i.BlockId === k26Blocks[1].Id && /18:00/.test(i.StartTime)),
+    `K26: kreator → grupy, bloki legacy (długość, źródło, kolejność) i szablon dnia z godzinami (${JSON.stringify([k26Blocks.map((b) => [b.Name, b.Minutes]), k26Items.map((i) => [i.BlockName, i.StartTime])])})`);
+  const k26Pts = (await api('GetPlayoutTemplates', { PlayoutId: bPo.PlayoutId })).result.sort((a, b) => a.Index - b.Index);
+  check(k26Pts.length === 2 && k26Pts[0].Template.Id === k26Tpl?.Id && k26Pts[0].DaysOfWeek.join() === 'Saturday,Sunday' && k26Pts[1].Template.Id === tpl.Id && k26Pts[1].DecoTemplate?.Id === dt.Id,
+    'K26: szablon przypisany w kalendarzu playoutu blokowego jako pierwsza pozycja (sob, nd), dotychczasowe przypisanie zostaje');
+  await page.goto(`${BASE}/#playouty`);
+  await page.waitForSelector('main[data-view="playouty"]');
+  await rerender(() => page.click(`td:text-is("${bChName}")`));
+
   // sprzątanie R6 (UI: playout, szablony, deco, bloki; reszta przez API)
   await page.click('main .panel header button:has-text("Usuń")');
   await rerender(() => page.click('#dlg-buttons button:has-text("Usuń")'));
@@ -1422,6 +1496,11 @@ function check(cond, msg) {
   await page.selectOption('#bg-del', { label: bgName });
   await rerender(() => page.click('#dlg-buttons button:has-text("Usuń")'));
   await api('DeletePlaylistGroup', { PlaylistGroupId: brkGid });
+  // sprzątanie K26 (playout z kalendarzem już usunięty): szablon, bloki, grupy
+  if (k26Tpl) await api('DeleteTemplate', { TemplateId: k26Tpl.Id });
+  for (const b of k26Blocks) await api('DeleteBlock', { BlockId: b.Id });
+  for (const g of (await api('GetAllTemplateGroups')).result.filter((x) => x.Name === k26Name)) await api('DeleteTemplateGroup', { TemplateGroupId: g.Id });
+  for (const g of (await api('GetAllBlockGroups')).result.filter((x) => x.Name === k26Name)) await api('DeleteBlockGroup', { BlockGroupId: g.Id });
   const r6left = [(await api('GetAllBlockGroups')).result, (await api('GetAllTemplateGroups')).result, (await api('GetAllDecoGroups')).result, (await api('GetAllDecoTemplateGroups')).result]
     .flat().filter((g) => g.Name.startsWith(r6));
   check(!r6left.length, 'R6: grupy posprzątane');
