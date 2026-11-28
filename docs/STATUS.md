@@ -6,21 +6,21 @@
 
 ## Bieżący etap
 
-**Wydanie 26.11.36** (2026-11-28, nagła emisja live K22–K24); na stosach s1, s2 i s3 – 26.11.35 do aktualizacji (Portainer, obrazy `:latest`; s3 – stos `vizplay-s3` od 2026-11-21). Sidecar i panel wychodzą razem (jedna wersja `vizrs-cg` = `vizrs-live`, wydanie z bramką CI od 26.11.32); wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md), zmiany – [CHANGELOG.md](../CHANGELOG.md).
+**Wydanie 26.11.37** (2026-11-28, PLAN-mcr K25–K28: kreatory dnia, ramówka dnia, jedna droga zapisu do legacy); na stosach s1, s2 i s3 – 26.11.36, nowe wydanie przy najbliższym `stack-refresh` (Portainer, obrazy `:latest`; s3 – stos `vizplay-s3` od 2026-11-21). Sidecar i panel wychodzą razem (jedna wersja `vizrs-cg` = `vizrs-live`, wydanie z bramką CI od 26.11.32); wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md), zmiany – [CHANGELOG.md](../CHANGELOG.md).
 
 Ostatnie wydania (szczegóły w CHANGELOG):
 - 26.11.29–26.11.30 – zdarzenia wtórne (K15) z ważnością i zatwierdzaniem (K16), symbol `{next_start_iso}` (Za chwilę Z4), okno AppImage logowane kontem (K20), renderer natywny z VizRS CG System 26.11.13;
 - 26.11.31–26.11.33 – okno AppImage z GStreamerem i podglądem `/output`, grafika VizRS na pozycji bez elementu VizRS, wydanie z bramką CI;
 - 26.11.34–26.11.35 – grafika na pozycji bez elementu także przy `ingest_anytime`, yt-dlp 2026.11.23 dla wejścia YouTube;
-- 26.11.36 – nagła emisja live: przebudowa Refresh zamiast Reset (K22), okno przejęcia kanału z datą (K23), „zachowaj odcinek” (K24).
+- 26.11.36 – nagła emisja live: przebudowa Refresh zamiast Reset (K22), okno przejęcia kanału z datą (K23), „zachowaj odcinek” (K24);
+- 26.11.37 – kreator szablonu dnia (K25) i jego wariant blokowy (K26), ramówka dnia (K27), kroki audycji LIVE w legacy przez most i usunięta trasa `rebuild` (K28).
 
-**PLAN-mcr** ([plany/PLAN-mcr.md](plany/PLAN-mcr.md)): K1–K24 zrobione i wydane (K22–K24 – nagła emisja live, w 26.11.36; K24 drogą W1); sloty na żywo i nagła emisja z prawdziwym OBS sprawdzone ręcznie przez użytkownika (2026-11-28), test Plexa usunięty (Q1 zamknięte); K25 (kreator szablonu dnia w Harmonogramach), K26 (kreator dla playoutu blokowego – bloki i szablon dnia, przypisanie w kalendarzu), K27 (ramówka dnia – lista plików na datę jako harmonogram zastępczy z rokiem) i K28 (D3 – kroki audycji LIVE w legacy przez most, CG tylko plik i odczyt, trasa `rebuild` usunięta) zrobione (2026-11-28, niewydane); propozycje bez decyzji: §8.
+**PLAN-mcr** ([plany/PLAN-mcr.md](plany/PLAN-mcr.md)): K1–K28 zrobione i wydane (K22–K24 – nagła emisja live, w 26.11.36; K25–K28 w 26.11.37); sloty na żywo i nagła emisja z prawdziwym OBS sprawdzone ręcznie przez użytkownika (2026-11-28), test Plexa usunięty (Q1 zamknięte); K25 (kreator szablonu dnia w Harmonogramach), K26 (kreator dla playoutu blokowego – bloki i szablon dnia, przypisanie w kalendarzu), K27 (ramówka dnia – lista plików na datę jako harmonogram zastępczy z rokiem) i K28 (D3 – kroki audycji LIVE w legacy przez most, CG tylko plik i odczyt, trasa `rebuild` usunięta) zrobione (2026-11-28, wydane w 26.11.37); propozycje bez decyzji: §8.
 
 ## Następne
 
-1. **s1, s2, s3 na 26.11.36** – przy najbliższym przebiegu `stack-refresh` (obrazy `:latest`).
-2. **Wydanie z K25–K28** (PLAN-mcr wykonany wg decyzji 2026-11-28 „dokończ cały plan”; K28 zmienia styk Live API – przy wydaniu `STYKI.md` i `ZGODNOSC.md` w centrum sdorpl/VizRS).
-3. Próba ErsatzTV Next odrzucona (§8.7), D4 zamknięte (§9).
+1. **s1, s2, s3 na 26.11.37** – przy najbliższym przebiegu `stack-refresh` (obrazy `:latest`).
+2. PLAN-mcr wykonany w całości (K1–K28); nowe punkty – tylko po decyzji użytkownika. Próba ErsatzTV Next odrzucona (§8.7), D4 zamknięte (§9).
 
 ## Panel – zrobione (wg planu)
 
