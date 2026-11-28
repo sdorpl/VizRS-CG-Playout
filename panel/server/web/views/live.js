@@ -8,7 +8,8 @@ import { cmdEditor } from '../cmdedit.js';
 import { watermarkPicker } from './znaki.js';
 import { fromLegacy, toReplace } from './harmonogramy.js';
 import { minutesOf, hhmm, span } from '../parts.js';
-import { fromWhen, matchesDate, ALL_DAYS, ALL_MDAYS, ALL_MONTHS } from '../when.js';
+import { fromWhen, matchesDate } from '../when.js';
+import { playoutAlts, withDayFirst, dropDayAlt, parseDayName } from '../oneday.js';
 
 const cgMissing = () => h('div', { class: 'note' },
   'VizRS CG Playout nie jest podłączony. Uruchom panel z --cg-url http://<cg>:7700 i --cg-token <panel_token CG Playout> ' +
@@ -441,8 +442,6 @@ const canKeep = () => hasKeep() && KEEP_CMDS.every(has);
 const itemName = (vm) => vm.CustomTitle || vm.Collection?.Name || vm.SmartCollection?.Name || vm.MultiCollection?.Name
   || vm.Playlist?.Name || vm.MediaItem?.Title || vm.SearchTitle || vm.Name || 'pozycja';
 const hmsOf = (ms) => { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; };
-/** Pozycja z GetPlayoutAlternateSchedules w kształcie ReplacePlayoutAlternateSchedule z nowym Index. */
-const altItem = (a, index) => ({ Id: a.Id, ProgramScheduleId: a.ProgramScheduleId, ...fromWhen(a), Index: index });
 
 /** Plan „zachowaj odcinek” dla okna: playout klasyczny, harmonogram tego dnia i pozycje do zdjęcia. Błąd = powód. */
 export async function keepPlan(channel, start, end) {
@@ -454,10 +453,12 @@ export async function keepPlan(channel, start, end) {
   if (!Number.isInteger(id)) throw new Error(`kanał ${channel} nie ma playoutu w ErsatzTV`);
   const p = ((await cmd('GetPagedPlayouts', { Query: '', PageNum: 0, PageSize: 500 }))?.Page || []).find((x) => x.PlayoutId === id);
   if (p?.ScheduleKind !== 'Classic') throw new Error('tylko przy playoucie klasycznym (harmonogram)');
-  const alts = [...((await cmd('GetPlayoutAlternateSchedules', { PlayoutId: id })) || [])].sort((a, b) => a.Index - b.Index);
-  const main = alts.pop();
-  if (!main) throw new Error('legacy nie podał harmonogramu playoutu');
+  const { alts, main } = await playoutAlts(id);
   const hit = alts.find((a) => matchesDate(fromWhen(a), day));
+  // K27: dzień z ramówki dnia to jedna playlista od północy – nie ma w nim stałych pozycji do zdjęcia
+  if (hit && has('GetAllProgramSchedules') && parseDayName(((await cmd('GetAllProgramSchedules')) || []).find((sc) => sc.Id === hit.ProgramScheduleId)?.Name)) {
+    throw new Error('na tę datę jest ramówka dnia (Ramówka dnia) – „zachowaj odcinek” jej nie obsługuje; zmień listę dnia albo użyj „zastąp”');
+  }
   const schedule = (hit || main).ProgramScheduleId;
   const raw = ((await cmd('GetProgramScheduleItems', { Id: schedule })) || []).sort((a, b) => a.Index - b.Index);
   const from = hmsOf(start), to = end >= next.getTime() ? '24:00:00' : hmsOf(end);
@@ -485,11 +486,7 @@ async function keepApply(plan, channel, start) {
     const items = await loadItems(copyId);
     if (items.length !== plan.count) throw new Error('kopia harmonogramu ma inne pozycje niż oryginał – spróbuj jeszcze raz');
     await saveItems(copyId, items.filter((_, i) => !plan.drop.includes(i)));
-    const [y, m, d] = plan.date.split('-').map(Number);
-    const one = { Id: 0, ProgramScheduleId: copyId, Index: 1, ...fromWhen({ DaysOfWeek: ALL_DAYS, DaysOfMonth: ALL_MDAYS, MonthsOfYear: ALL_MONTHS,
-      LimitToDateRange: true, StartYear: y, StartMonth: m, StartDay: d, EndYear: y, EndMonth: m, EndDay: d }) };
-    await cmd('ReplacePlayoutAlternateScheduleItems', { PlayoutId: plan.playout,
-      Items: [one, ...plan.alts.map((a, i) => altItem(a, i + 2)), altItem(plan.main, plan.alts.length + 2)] });
+    await cmd('ReplacePlayoutAlternateScheduleItems', { PlayoutId: plan.playout, Items: withDayFirst(plan.alts, plan.main, copyId, plan.date) });
   } catch (e) {
     await cmd('DeleteProgramSchedule', { ProgramScheduleId: copyId }).catch(() => {});
     throw e;
@@ -499,12 +496,7 @@ async function keepApply(plan, channel, start) {
 
 /** Zdjęcie z legacy tego, co postawił keepApply: wiersz zastępczy z kopią i samą kopię (brak = już zdjęte). */
 async function keepUndo(k) {
-  const alts = [...((await cmd('GetPlayoutAlternateSchedules', { PlayoutId: k.playout })) || [])].sort((a, b) => a.Index - b.Index);
-  const main = alts.pop();
-  const rest = alts.filter((a) => a.ProgramScheduleId !== k.schedule);
-  if (main && rest.length !== alts.length) {
-    await cmd('ReplacePlayoutAlternateScheduleItems', { PlayoutId: k.playout, Items: [...rest.map((a, i) => altItem(a, i + 1)), altItem(main, rest.length + 1)] });
-  }
+  await dropDayAlt(k.playout, k.schedule);
   const left = ((await cmd('GetAllProgramSchedules').catch(() => null)) || null);
   if (!left || left.some((sc) => sc.Id === k.schedule)) await cmd('DeleteProgramSchedule', { ProgramScheduleId: k.schedule });
 }

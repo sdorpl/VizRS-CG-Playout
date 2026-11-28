@@ -21,6 +21,7 @@ import './views/bloki.js';
 import './views/deco.js';
 import './views/playouty.js';
 import './views/harmonogramy.js';
+import './views/dzien.js';
 import './views/grafika.js';
 import './views/live.js';
 import './views/system.js';

@@ -22,6 +22,7 @@
 .side a[href="#playlisty"] { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6h13M3 12h13M3 18h8M18 18V8l4-2'/><circle cx='16' cy='18' r='2'/></svg>"); }
 .side a[href="#wypelniacze"] { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 2h14M5 22h14M17 2v4l-5 6-5-6V2M7 22v-4l5-6 5 6v4'/></svg>"); }
 .side a[href="#harmonogramy"] { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>"); }
+.side a[href="#dzien"] { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='5' width='16' height='15' rx='2'/><path d='M4 10h16M9 3v4M15 3v4M8 14h5M8 17h8'/></svg>"); }
 .side a[href="#bloki"] { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='8' height='8' rx='1.5'/><rect x='13' y='3' width='8' height='5' rx='1.5'/><rect x='13' y='10' width='8' height='11' rx='1.5'/><rect x='3' y='13' width='8' height='8' rx='1.5'/></svg>"); }
 .side a[href="#deco"] { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z'/><path d='M19 15v5M16.5 17.5h5'/></svg>"); }
 .side a[href="#playouty"] { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='m10 8 6 4-6 4z'/></svg>"); }
@@ -506,3 +507,8 @@ img.mini { cursor: zoom-in; }
   .kw-row .kw-n { display: none; }
   .kw-row .picker { grid-column: 1 / -1; }
 }
+/* K27: ramówka dnia – pozycje po końcu doby na czerwono */
+#dz-list tr.over td { color: var(--red-t); }
+#dz-list td.acts { white-space: nowrap; }
+#dz-list td.acts button { padding: 2px 8px; }
+#dz-days { flex-wrap: wrap; }

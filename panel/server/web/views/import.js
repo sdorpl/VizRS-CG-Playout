@@ -83,7 +83,7 @@ export function parseXml(text) {
 }
 
 /** Kandydaci legacy dla wiersza: po tytule (z pliku albo z nazwy pliku), dokładna zgodność bez wielkości liter. */
-async function candidates(row, cache) {
+export async function candidates(row, cache) {
   if (!row.title && row.path) {
     // ścieżka: najpierw tytuł = nazwa pliku (legacy bez metadanych), potem nazwa z separatorami zamienionymi na spacje
     const raw = await candidates({ ...row, title: rawStem(row.path) }, cache);

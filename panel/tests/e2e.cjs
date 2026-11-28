@@ -606,6 +606,114 @@ function check(cond, msg) {
   await api('DeleteProgramSchedule', { ProgramScheduleId: kwId });
   await api('DeleteFillerPreset', { FillerPresetId: kwTailId });
 
+  // K27: ramówka dnia – czyste funkcje (godziny, zapełnienie, zapętlenie, kontrola, nazwy, sprzątanie, wspólny zastępczy z K24)
+  const k27 = await page.evaluate(async () => {
+    const m = await import('/views/dzien.js');
+    const o = await import('/oneday.js');
+    const it = (ms) => ({ id: 1, type: 'OtherVideo', title: 'x', ms });
+    const H = 3600e3;
+    return {
+      ts: [m.tsMs('01:02:03'), m.tsMs('1.00:00:00'), m.tsMs('00:25:00.5000000'), m.tsMs('zły')],
+      times: m.dayTimes([it(23 * H), it(2 * H), it(1000)]).map((t) => [t.start, t.end, t.late, t.cross]),
+      fill: m.dayFill([it(23 * H), it(2 * H)]),
+      loop: m.loopToDay([it(5 * H), it(3 * H)]).map((x) => x.ms / H),
+      short: m.dayCheck([it(H)], '2099-01-01', '2026-11-28'), past: m.dayCheck([it(13 * H)], '2026-11-01', '2026-11-28'),
+      sched: m.scheduleArgs(42, 3, { tail: 5, fallback: 6 })[0],
+      name: o.dayName('2026-11-29', '24'), parsed: o.parseDayName('VizRS dzień 2026-11-29 · k.24'), other: o.parseDayName('INFO24 dzień'),
+      first: o.withDayFirst([{ Id: 7, ProgramScheduleId: 3, Index: 1, DaysOfWeek: ['Monday'], DaysOfMonth: [1], MonthsOfYear: [1] }, { Id: 8, ProgramScheduleId: 9, Index: 2, DaysOfWeek: [], DaysOfMonth: [], MonthsOfYear: [] }],
+        { Id: 1, ProgramScheduleId: 1, Index: 3 }, 9, '2026-11-29').map((x) => [x.Id, x.ProgramScheduleId, x.Index, x.StartYear, x.StartMonth, x.StartDay, x.EndYear]),
+      without: o.withoutSchedule([{ Id: 7, ProgramScheduleId: 3, Index: 1 }], { Id: 1, ProgramScheduleId: 1, Index: 2 }, 3).map((x) => [x.Id, x.Index]),
+      day: [o.dayOf({ LimitToDateRange: true, StartYear: 2026, StartMonth: 11, StartDay: 29, EndYear: 2026, EndMonth: 11, EndDay: 29 }), o.dayOf({ LimitToDateRange: true, StartYear: null, StartMonth: 11, StartDay: 29, EndYear: null, EndMonth: 11, EndDay: 29 })],
+      stale: m.staleDays([{ Id: 1, Name: 'VizRS dzień 2026-11-01 · k.24' }, { Id: 2, Name: 'VizRS dzień 2026-11-27 · k.24' }, { Id: 3, Name: 'VizRS dzień 2026-11-01 · k.25' }, { Id: 4, Name: 'INFO24 dzień' }], '24', '2026-11-28', 7).map((x) => x.Id),
+    };
+  });
+  check(k27.ts.join() === '3723000,86400000,1500500,0' && JSON.stringify(k27.times) === JSON.stringify([[0, 82800000, false, false], [82800000, 90000000, false, true], [90000000, 90001000, true, false]])
+    && k27.fill.over === 3600000 && k27.fill.free === 0 && k27.loop.join() === '5,3,5,3,5,3',
+    `K27: godziny od północy, przejście przez północ i pozycje po końcu doby, zapętlenie do pełnej doby (${JSON.stringify([k27.times, k27.loop])})`);
+  check(!k27.short.errors.length && k27.short.warnings.some((w) => /krócej niż 12 godzin/.test(w)) && k27.past.errors.some((e) => /minął/.test(e))
+    && k27.sched.CollectionType === 'Playlist' && k27.sched.PlaylistId === 42 && k27.sched.StartType === 'Fixed' && k27.sched.StartTime === '00:00:00'
+    && k27.sched.FixedStartTimeBehavior === 'Flexible' && k27.sched.PlayoutMode === 'Multiple' && k27.sched.MultipleMode === 'Count' && k27.sched.MultipleCount === '3'
+    && k27.sched.TailFillerId === 5 && k27.sched.FallbackFillerId === 6,
+    `K27: kontrola listy (krótka lista ostrzega, przeszłość blokuje) i pozycja harmonogramu dnia – playlista od 00:00 elastycznie, „kilka” = liczba plików (${JSON.stringify(k27.sched)})`);
+  check(k27.name === 'VizRS dzień 2026-11-29 · k.24' && k27.parsed?.date === '2026-11-29' && k27.parsed?.channel === '24' && k27.other === null
+    && JSON.stringify(k27.first) === JSON.stringify([[8, 9, 1, 2026, 11, 29, 2026], [7, 3, 2, null, 1, 1, null], [1, 1, 3, null, 1, 1, null]])
+    && JSON.stringify(k27.without) === JSON.stringify([[1, 1]]) && k27.day.join() === '2026-11-29,' && k27.stale.join() === '1',
+    `K27: nazwy dni, zastępczy na jedną datę na pierwszym miejscu (wspólny z K24), dni do sprzątania (${JSON.stringify([k27.first, k27.stale])})`);
+
+  // K27: ramówka dnia w prawdziwym legacy – zapis (playlista + harmonogram + zastępczy z rokiem), ponowna edycja, sprzątanie, usunięcie
+  {
+    const pid = (await api('GetPlayoutIdByChannelNumber', { ChannelNumber: '24' })).result;
+    const day3 = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 3); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+    const dzName = `VizRS dzień ${day3} · k.24`;
+    const altsBefore = (await api('GetPlayoutAlternateSchedules', { PlayoutId: pid })).result;
+    await page.goto(`${BASE}/#dzien`);
+    await page.waitForSelector('main[data-view="dzien"] #dz-channel');
+    if (await page.inputValue('#dz-channel') !== String(pid)) await rerender(() => page.selectOption('#dz-channel', String(pid)));
+    await rerender(() => page.fill('#dz-date', day3));
+    check(await page.inputValue('#dz-date') === day3 && /niezapisany/.test(await page.textContent('main')), `K27: kanał 24, data ${day3} – dzień niezapisany`);
+    await page.fill('#dz-q', 'Pogoda');
+    await page.waitForSelector('#dz-results button:has-text("Pogoda")');
+    await page.click('#dz-results button:has-text("Pogoda")');
+    await page.waitForSelector('#dz-list tr[data-dz-row="0"]');
+    await page.click('#dz-results button:has-text("Pogoda")');
+    await page.waitForSelector('#dz-list tr[data-dz-row="1"]');
+    const t2 = await page.$$eval('#dz-list tr[data-dz-row] td:nth-child(2)', (tds) => tds.map((x) => x.textContent));
+    check(t2[0] === '00:00:00' && /^\d\d:\d\d:\d\d$/.test(t2[1]) && t2[1] !== '00:00:00', `K27: godziny pozycji z długości pliku (${t2.join(', ')})`);
+    await rerender(() => page.click('button:has-text("Zapisz dzień w ErsatzTV")'));
+    const toast1 = await page.textContent('#toast');
+    const dzSc = (await api('GetAllProgramSchedules')).result.find((s) => s.Name === dzName);
+    const dzItems = dzSc ? (await api('GetProgramScheduleItems', { Id: dzSc.Id })).result : [];
+    const plId = dzItems[0]?.Playlist?.Id;
+    const plItems = plId ? (await api('GetPlaylistItems', { PlaylistId: plId })).result : [];
+    let alts = (await api('GetPlayoutAlternateSchedules', { PlayoutId: pid })).result.sort((a, b) => a.Index - b.Index);
+    const [y3, m3, d3] = day3.split('-').map(Number);
+    check(/zapisano 2 poz\./.test(toast1) && dzSc && dzItems.length === 1 && dzItems[0].CollectionType === 'Playlist' && dzItems[0].StartType === 'Fixed' && /^00:00:00/.test(dzItems[0].StartTime)
+      && dzItems[0].FixedStartTimeBehavior === 'Flexible' && dzItems[0].PlayoutMode === 'Multiple' && String(dzItems[0].Count) === '2'
+      && plItems.length === 2 && plItems.every((x) => x.MediaItem?.MediaItemId === plItems[0].MediaItem?.MediaItemId)
+      && alts.length === altsBefore.length + 1 && alts[0].ProgramScheduleId === dzSc.Id && alts[0].LimitToDateRange && alts[0].StartYear === y3 && alts[0].EndYear === y3
+      && alts[0].StartMonth === m3 && alts[0].StartDay === d3 && alts[0].EndDay === d3,
+    `K27: dzień → playlista (2 pliki) i harmonogram „${dzName}” jako zastępczy na ${day3} z rokiem, pierwszy (${toast1})`);
+    // ponowna edycja: dzień wczytany z legacy, jedna pozycja mniej; harmonogram dnia bez zmian – Refresh zleca panel
+    check((await page.$$('#dz-list tr[data-dz-row]')).length === 2 && /zapisany: VizRS dzień/.test(await page.textContent('main')), 'K27: zapisany dzień wczytany z legacy do edycji');
+    await page.click('#dz-list tr[data-dz-row="0"] button:has-text("✕")');
+    const nb = builds.length;
+    await rerender(() => page.click('button:has-text("Zapisz dzień w ErsatzTV")'));
+    const toast2 = await page.textContent('#toast');
+    const plAfter = (await api('GetPlaylistItems', { PlaylistId: plId })).result;
+    const itAfter = (await api('GetProgramScheduleItems', { Id: dzSc.Id })).result;
+    alts = (await api('GetPlayoutAlternateSchedules', { PlayoutId: pid })).result;
+    check(/zapisano 1 poz\./.test(toast2) && /panel zlecił przebudowę/.test(toast2) && plAfter.length === 1 && itAfter.length === 1 && String(itAfter[0].Count) === '1' && itAfter[0].Playlist?.Id === plId
+      && alts.length === altsBefore.length + 1 && (await api('GetAllProgramSchedules')).result.filter((s) => s.Name === dzName).length === 1
+      && builds.length === nb + 1 && builds[nb].Mode === 'Refresh' && builds[nb].PlayoutId === pid,
+    `K27: ponowny zapis zastępuje pozycje tego samego harmonogramu i playlisty, Refresh z panelu (${toast2})`);
+    // sprzątanie: stary dzień kanału 24 (z wierszem zastępczym) znika, bieżący zostaje
+    const oldId = (await api('CreateProgramSchedule', { Name: 'VizRS dzień 2020-01-01 · k.24', FixedStartTimeBehavior: 'Flexible', KeepMultiPartEpisodesTogether: false,
+      TreatCollectionsAsShows: false, ShuffleScheduleItems: false, RandomStartPoint: false })).result.ProgramScheduleId;
+    await page.evaluate(async ([pid, oldId]) => {
+      const o = await import('/oneday.js');
+      await o.putDayAlt(pid, oldId, '2020-01-01');
+    }, [pid, oldId]);
+    await page.click('button:has-text("Usuń stare dni…")');
+    await page.fill('#dz-old', '7');
+    await page.click('#dlg-buttons button:has-text("Dalej")');
+    await page.waitForSelector('#dz-old-list');
+    const oldList = await page.textContent('#dz-old-list');
+    check(/2020-01-01/.test(oldList) && !oldList.includes(day3), `K27: sprzątanie – lista do potwierdzenia tylko ze starymi dniami (${oldList})`);
+    await rerender(() => page.click('#dlg-buttons button:has-text("Usuń")'));
+    alts = (await api('GetPlayoutAlternateSchedules', { PlayoutId: pid })).result;
+    const left = (await api('GetAllProgramSchedules')).result;
+    check(!left.some((s) => s.Id === oldId) && left.some((s) => s.Id === dzSc.Id) && !alts.some((a) => a.ProgramScheduleId === oldId) && alts.length === altsBefore.length + 1,
+      'K27: „usuń dni starsze niż 7” – stary dzień i jego wiersz zastępczy usunięte, bieżący został');
+    await page.click('button:has-text("Usuń ten dzień…")');
+    await rerender(() => page.click('#dlg-buttons button:has-text("Usuń")'));
+    alts = (await api('GetPlayoutAlternateSchedules', { PlayoutId: pid })).result;
+    const groups = (await api('GetAllPlaylistGroups')).result;
+    const gDays = groups.find((g) => g.Name === 'VizRS dni');
+    const lists = gDays ? (await api('GetPlaylistsByPlaylistGroupId', { PlaylistGroupId: gDays.Id })).result : [];
+    check(alts.length === altsBefore.length && !(await api('GetAllProgramSchedules')).result.some((s) => s.Id === dzSc.Id) && !lists.some((x) => x.Id === plId),
+      'K27: usunięcie dnia zdejmuje zastępczy, harmonogram i playlistę dnia z legacy');
+  }
+
   // router: wolny ekran skończony już po przejściu dalej nie nadpisuje nowego widoku (dawniej e2e sprzątania deco)
   const raced = await page.evaluate(async () => {
     const { VIEWS, h } = await import('/core.js');

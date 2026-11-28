@@ -34,6 +34,11 @@ pub(crate) const STATIC: &[(&str, &str, &str)] = &[
         include_str!("../web/when.js"),
     ),
     (
+        "/oneday.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../web/oneday.js"),
+    ),
+    (
         "/cmdedit.js",
         "text/javascript; charset=utf-8",
         include_str!("../web/cmdedit.js"),
@@ -142,6 +147,11 @@ pub(crate) const STATIC: &[(&str, &str, &str)] = &[
         "/views/harmonogramy.js",
         "text/javascript; charset=utf-8",
         include_str!("../web/views/harmonogramy.js"),
+    ),
+    (
+        "/views/dzien.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../web/views/dzien.js"),
     ),
     (
         "/views/grafika.js",

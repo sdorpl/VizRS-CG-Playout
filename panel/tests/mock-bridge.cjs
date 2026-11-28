@@ -171,6 +171,7 @@ const fail = (msg) => { throw Object.assign(new Error(msg), { legacy: true }); }
 const tmin = (s) => { const m = /(\d+):(\d+)/.exec(s); return +m[1] * 60 + +m[2]; };
 const ALTS = {};
 const PLAYLISTS = [{ Id: 1, PlaylistGroupId: 1, Name: 'Poranek INFO24', IsSystem: false }];
+const PL_GROUPS = [{ Id: 1, Name: 'Ramówki INFO24' }];
 const PL_ITEMS = {};
 const LOGS = []; // wpisy dopisywane przez zadania w tle atrapy (K6)
 const logs = () => [...LOGS,
@@ -217,6 +218,8 @@ const H = {
     return { ...it, Count: it.MultipleCount, Name: smart?.Name ?? (it.CollectionId && H.SearchCollections({}).find((c) => c.Id === it.CollectionId)?.Name) ?? (it.SearchTitle || 'Archiwum INFO24'), SmartCollection: it.SmartCollectionId ? { Id: it.SmartCollectionId, Name: smart?.Name } : null,
       Collection: it.CollectionId ? { Id: it.CollectionId, Name: H.SearchCollections({}).find((c) => c.Id === it.CollectionId)?.Name } : null,
       TailFiller: it.TailFillerId ? DB.fillers.find((f) => f.Id === it.TailFillerId) : null,
+      FallbackFiller: it.FallbackFillerId ? DB.fillers.find((f) => f.Id === it.FallbackFillerId) : null,
+      Playlist: it.PlaylistId ? { Id: it.PlaylistId, Name: PLAYLISTS.find((p) => p.Id === it.PlaylistId)?.Name } : null,
       Watermarks: (it.WatermarkIds || []).map((Id) => ({ Id })), GraphicsElements: (it.GraphicsElementIds || []).map((Id) => ({ Id })) };
   }),
   ReplaceProgramScheduleItems: (a) => { const sc = SCHEDULES.find((x) => x.Id === a.ProgramScheduleId); if (sc) sc.items = a.Items; return null; },
@@ -244,15 +247,19 @@ const H = {
   UpdateImageFolderDuration: (a) => a.ImageFolderDuration,
   QuerySearchIndexAllItems: (a) => (/FileNotFound/.test(a.Query || '') ? { OtherVideoIds: [9], MovieIds: [] } : { OtherVideoIds: [1, 2, 3], ShowIds: [101, 102], MovieIds: [], SeasonIds: [], EpisodeIds: [], MusicVideoIds: [], ArtistIds: [], SongIds: [], ImageIds: [5, 6], RemoteStreamIds: [] }),
   QuerySearchIndexShows: () => ({ Count: 2, Cards: [{ TelevisionShowId: 101, MediaItemId: 101, Title: 'Kryminalni', Subtitle: '2004', SortTitle: 'kryminalni', Poster: '', State: 'Normal' }, { TelevisionShowId: 102, MediaItemId: 102, Title: 'Ranczo', Subtitle: '2006', SortTitle: 'ranczo', Poster: '', State: 'Normal' }] }),
-  QuerySearchIndexOtherVideos: (a) => (/title:"/.test(a.Query || '') ? (() => { const t = /title:"([^"]*)"/.exec(a.Query)[1].trim().toLowerCase(); const c = VIDEOS.filter((v) => v.Title.toLowerCase() === t || v.Title.toLowerCase().includes(t)); return { Count: c.length, Cards: c }; })() : /FileNotFound/.test(a.Query || '') ? { Count: 1, Cards: [{ MediaItemId: 9, Title: 'Seksmisja (1984)', Subtitle: '/media/kino/seksmisja.mkv', State: 'FileNotFound' }] } : { Count: 3, Cards: [['Serwis 06:00', 1], ['Pogoda – plansza', 2], ['Rozmowa dnia – zapowiedź', 3]].map(([Title, MediaItemId]) => ({ MediaItemId, Title, Subtitle: `/media/info24/${MediaItemId}.mp4`, SortTitle: Title, Poster: '', State: 'Normal' })) }),
-  GetMediaItemInfo: (a) => ({ Id: a.Id, Title: a.Id > 100 ? 'Kryminalni' : 'Serwis 06:00', Kind: a.Id > 100 ? 'Show' : 'OtherVideo', LibraryName: a.Id > 100 ? 'Seriale' : 'Archiwum INFO24', State: 'Normal', Duration: '00:25:00', Width: 1920, Height: 1080, DisplayAspectRatio: '16:9', RFrameRate: '25/1', Streams: [{ Index: 0, Kind: 'Video', Codec: 'h264', Profile: 'High' }, { Index: 1, Kind: 'Audio', Codec: 'aac', Language: 'pol', Channels: 2, Default: true }, { Index: 2, Kind: 'Subtitle', Codec: 'subrip', Language: 'pol' }], Chapters: [] }),
+  QuerySearchIndexOtherVideos: (a) => (/^type:other_video( AND \(|$)/.test(a.Query || '') ? (() => { const w = (/\((.*)\)$/.exec(a.Query) || [])[1]?.toLowerCase() || ''; const c = VIDEOS.filter((v) => !w || v.Title.toLowerCase().includes(w)); return { Count: c.length, Cards: c }; })() : /title:"/.test(a.Query || '') ? (() => { const t = /title:"([^"]*)"/.exec(a.Query)[1].trim().toLowerCase(); const c = VIDEOS.filter((v) => v.Title.toLowerCase() === t || v.Title.toLowerCase().includes(t)); return { Count: c.length, Cards: c }; })() : /FileNotFound/.test(a.Query || '') ? { Count: 1, Cards: [{ MediaItemId: 9, Title: 'Seksmisja (1984)', Subtitle: '/media/kino/seksmisja.mkv', State: 'FileNotFound' }] } : { Count: 3, Cards: [['Serwis 06:00', 1], ['Pogoda – plansza', 2], ['Rozmowa dnia – zapowiedź', 3]].map(([Title, MediaItemId]) => ({ MediaItemId, Title, Subtitle: `/media/info24/${MediaItemId}.mp4`, SortTitle: Title, Poster: '', State: 'Normal' })) }),
+  GetMediaItemInfo: (a) => ({ Id: a.Id, Title: VIDEOS.find((v) => v.MediaItemId === a.Id)?.Title ?? (a.Id > 100 ? 'Kryminalni' : 'Serwis 06:00'), Kind: a.Id > 100 && a.Id < 200 ? 'Show' : 'OtherVideo', LibraryName: a.Id > 100 && a.Id < 200 ? 'Seriale' : 'Archiwum INFO24', State: 'Normal', Duration: a.Id >= 200 ? ['01:30:00', '02:00:00', '00:10:00', '00:10:00', '03:15:00.4000000', '04:00:00', '01:45:00'][a.Id - 200] || '00:25:00' : '00:25:00', Width: 1920, Height: 1080, DisplayAspectRatio: '16:9', RFrameRate: '25/1', Streams: [{ Index: 0, Kind: 'Video', Codec: 'h264', Profile: 'High' }, { Index: 1, Kind: 'Audio', Codec: 'aac', Language: 'pol', Channels: 2, Default: true }, { Index: 2, Kind: 'Subtitle', Codec: 'subrip', Language: 'pol' }], Chapters: [] }),
   GetTelevisionShowById: (a) => ({ Id: a.Id, LibraryId: 3, Title: 'Kryminalni', Year: '2004' }),
   QueueShowScanByLibraryId: () => true,
-  GetAllPlaylistGroups: () => [{ Id: 1, Name: 'Ramówki INFO24', IsSystem: false, PlaylistCount: PLAYLISTS.length }],
-  GetPlaylistsByPlaylistGroupId: () => PLAYLISTS,
-  CreatePlaylist: (a) => { const p = { Id: PLAYLISTS.length + 1, PlaylistGroupId: a.PlaylistGroupId, Name: a.Name, IsSystem: false }; PLAYLISTS.push(p); return p; },
+  GetAllPlaylistGroups: () => PL_GROUPS.map((g) => ({ ...g, IsSystem: false, PlaylistCount: PLAYLISTS.filter((p) => p.PlaylistGroupId === g.Id).length })),
+  // K27: grupa „VizRS dni” i playlisty dni (nazwy do 50 znaków, unikalne w grupie – jak w legacy)
+  CreatePlaylistGroup: (a) => { if (!a.Name || a.Name.length > 50 || PL_GROUPS.some((g) => g.Name === a.Name)) fail('Playlist group name must be unique'); const g = { Id: 100 + PL_GROUPS.length, Name: a.Name }; PL_GROUPS.push(g); return g; },
+  GetPlaylistsByPlaylistGroupId: (a) => PLAYLISTS.filter((p) => p.PlaylistGroupId === a.PlaylistGroupId),
+  DeletePlaylist: (a) => { const k = PLAYLISTS.findIndex((p) => p.Id === a.PlaylistId); if (k >= 0) PLAYLISTS.splice(k, 1); delete PL_ITEMS[a.PlaylistId]; return null; },
+  BuildPlayout: () => null,
+  CreatePlaylist: (a) => { if (a.Name.length > 50 || PLAYLISTS.some((p) => p.PlaylistGroupId === a.PlaylistGroupId && p.Name === a.Name)) fail('Playlist name must be unique'); const p = { Id: Math.max(0, ...PLAYLISTS.map((x) => x.Id)) + 1, PlaylistGroupId: a.PlaylistGroupId, Name: a.Name, IsSystem: false }; PLAYLISTS.push(p); return p; },
   ReplacePlaylistItems: (a) => { PL_ITEMS[a.PlaylistId] = a.Items; return []; },
-  GetPlaylistItems: (a) => (PL_ITEMS[a.PlaylistId] || []).map((i) => ({ ...i, MediaItem: { MediaItemId: i.MediaItemId, Title: (VIDEOS.find((v) => v.MediaItemId === i.MediaItemId) || {}).Title } })),
+  GetPlaylistItems: (a) => (PL_ITEMS[a.PlaylistId] || []).map((i) => ({ ...i, MediaItem: { MediaItemId: i.MediaItemId, Name: (VIDEOS.find((v) => v.MediaItemId === i.MediaItemId) || {}).Title } })),
   GetAllBlockGroups: () => BLK.groups.map((g) => ({ ...g })),
   CreateBlockGroup: (a) => { if (!a.Name || a.Name.length > 50 || BLK.groups.some((g) => g.Name === a.Name)) fail('Block group name must be unique'); const g = { Id: ++BLK.seq, Name: a.Name }; BLK.groups.push(g); return { ...g }; },
   DeleteBlockGroup: (a) => { BLK.blocks = BLK.blocks.filter((b) => b.GroupId !== a.BlockGroupId); BLK.groups = BLK.groups.filter((g) => g.Id !== a.BlockGroupId); return null; },
