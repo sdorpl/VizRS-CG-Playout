@@ -19,8 +19,8 @@ Ostatnie wydania (szczegóły w CHANGELOG):
 ## Następne
 
 1. **s1, s2, s3 na 26.11.36** – przy najbliższym przebiegu `stack-refresh` (obrazy `:latest`).
-2. **Wydanie z K25** (kreator szablonu dnia, zrobione 2026-11-28, niewydane – CHANGELOG „Niewydane”); K26 (kreator dla playoutu blokowego, [PLAN-mcr](plany/PLAN-mcr.md) §4) – propozycja, czeka na decyzję.
-3. **Odłożone** (decyzje 2026-11-28): „Ramówka dnia” (PLAN-mcr §7.3), D3 – CG Playout przestaje pisać do legacy (§9); próba ErsatzTV Next odrzucona (§8.7), D4 zamknięte (§9).
+2. **Dokończenie PLAN-mcr** (decyzja 2026-11-28 „dokończ cały plan”, [PLAN-mcr](plany/PLAN-mcr.md) §4–§5): K26 – kreator dla playoutu blokowego, K27 – ramówka dnia, K28 – D3 (jedna droga zapisu do legacy); potem wydanie z K25–K28 (K25 zrobione, niewydane).
+3. Próba ErsatzTV Next odrzucona (§8.7), D4 zamknięte (§9).
 
 ## Panel – zrobione (wg planu)
 
