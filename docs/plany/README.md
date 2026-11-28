@@ -18,6 +18,7 @@ Plan połączenia z VizRS Live i porządków pakietu: [PLAN-PORZADKOWANIA.md w s
 
 | Dokument | Zakres |
 |---|---|
+| [archiwum/PLAN-mcr-zrobione.md](archiwum/PLAN-mcr-zrobione.md) | PLAN-mcr: analizy (§1–§3, §6, §8) i opisy punktów zrobionych K1–K26, Q1; stan punktów – tabela w PLAN-mcr.md |
 | [archiwum/PLAN-rozbudowy.md](archiwum/PLAN-rozbudowy.md) | panel: od prototypu 0.1.0 do panelu, który zastępuje web GUI legacy (R0–R12); sekcja „Jak pracować” – wzór dla kolejnych planów i automatu `plan.sh` |
 | [archiwum/PLAN-makieta.md](archiwum/PLAN-makieta.md) | panel na wzór artefaktu „Makieta UI VizRS Live” (M0–M9) |
 | [archiwum/PLAN-live-panel.md](archiwum/PLAN-live-panel.md) | dawny Live Panel sidecara; UI przeniesione do VizRS Live (dziś panel), tu zostało live API |

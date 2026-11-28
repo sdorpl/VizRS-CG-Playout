@@ -76,7 +76,8 @@ i `VIZRS_OUTPUT_TOKEN`.
 | [docs/LUKI.md](docs/LUKI.md) | znane braki i ograniczenia uszeregowane G1 → G2 → G3 |
 | [CHANGELOG.md](CHANGELOG.md) | historia wydań produktu oraz historia wydań panelu |
 | [docs/plany/](docs/plany/README.md) | plany rozwoju ([PLAN-mcr](docs/plany/PLAN-mcr.md)) i archiwum zakończonych planów |
-| [CLAUDE.md](CLAUDE.md) | zasady pracy z repozytorium dla programistów i agentów |
+| [docs/STRUKTURA.md](docs/STRUKTURA.md) | mapa plików repozytorium (sidecar i panel) |
+| [CLAUDE.md](CLAUDE.md) | zasady pracy z repozytorium dla programistów i agentów (`AGENTS.md` – wyciąg dla Gemini) |
 | [docs/AGENCI.md](docs/AGENCI.md) | podział ról i współpraca Claude Code i Gemini (Antigravity CLI) w pakiecie VizRS |
 
 ## Panel (`panel/`, dawny VizRS Live)

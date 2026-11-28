@@ -1,6 +1,6 @@
 # Pakiet VizRS – instrukcje dla Gemini (Antigravity CLI)
 
-Zasady pracy z repozytorium są wspólne dla wszystkich agentów i ludzi; jedynym źródłem jest `CLAUDE.md`. Plik jest wspólny dla całego pakietu VizRS i aktualizuje go `tools/sync-zasady.sh`. Masz go już w kontekście: `AGENTS.md` to kopia `CLAUDE.md` (ta sama treść; `agy` wczytuje oba pliki sam). **Jeśli treści `CLAUDE.md` nie widzisz**, przeczytaj go narzędziem do plików, zanim cokolwiek zrobisz. Importów `@plik` `agy` nie rozwija. Przy zleceniu przeczytaj też `docs/AGENCI.md` §2, §3 i §6 (co jest kodem, co możesz, raport). Nie powielaj tu treści `CLAUDE.md` – zmiany zasad wprowadza Claude.
+Zasady pracy z repozytorium są wspólne dla wszystkich agentów i ludzi; jedynym źródłem jest `CLAUDE.md`. Plik jest wspólny dla całego pakietu VizRS i aktualizuje go `tools/sync-zasady.sh`. Masz go już w kontekście: `AGENTS.md` to wyciąg z `CLAUDE.md` – zasady, role i listy „Kod / Dokumentacja / Bramka” bez części tylko dla Claude (`agy` wczytuje oba pliki sam). **Jeśli treści `CLAUDE.md` nie widzisz**, przeczytaj go narzędziem do plików, zanim cokolwiek zrobisz. Importów `@plik` `agy` nie rozwija. Przy zleceniu przeczytaj też `docs/AGENCI.md` §2, §3 i §6 (co jest kodem, co możesz, raport). Nie powielaj tu treści `CLAUDE.md` – zmiany zasad wprowadza Claude.
 
 ## Twoja rola: wykonawca
 

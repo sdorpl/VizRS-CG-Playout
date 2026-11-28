@@ -3,9 +3,11 @@
 #   tools/sync-zasady.sh [KATALOG-CG-SYSTEM]          – skopiuj zasady ze źródła do tego repo
 #   tools/sync-zasady.sh --check [KATALOG-CG-SYSTEM]  – sprawdź zgodność (CI, bramka); kod 1 = rozjazd
 # Domyślnie ../VizRS CG System. Kopiowane: bloki <!-- pakiet:X --> … <!-- /pakiet:X --> w CLAUDE.md (A, S, B, C, D),
-# całe GEMINI.md, docs/AGENCI.md, tools/check-docs.sh i ten skrypt; AGENTS.md = kopia CLAUDE.md (nie dowiązanie). Wersja źródła:
+# całe GEMINI.md, docs/AGENCI.md, tools/check-docs.sh i ten skrypt. Repo może wybrać bloki wierszem
+# <!-- pakiet:bloki A C D --> w swoim CLAUDE.md (centrum bez kodu aplikacji). AGENTS.md = wyciąg z CLAUDE.md dla Gemini:
+# bez obszarów <!-- tylko-claude --> … <!-- /tylko-claude --> (całe wiersze), zwykły plik, nie dowiązanie. Wersja źródła:
 # docs/ZASADY_CG_SYSTEM (commit CG System – CI pobiera go do --check). W samym VizRS CG System skrypt pilnuje
-# tylko AGENTS.md = CLAUDE.md. Zmiana zasad pakietu: najpierw CG System, potem ten skrypt w pozostałych repo.
+# tylko AGENTS.md. Zmiana zasad pakietu: najpierw CG System, potem ten skrypt w pozostałych repo.
 set -e
 CHECK=
 [ "$1" = --check ] && { CHECK=1; shift; }
@@ -15,6 +17,9 @@ DEF="$TOP/../VizRS CG System"
 grep -q '^name = "vizrs"$' "$TOP/source/Cargo.toml" 2>/dev/null && DEF="$TOP"
 CG="$(cd "${1:-$DEF}" 2>/dev/null && pwd)" || { echo "Brak źródła CG System: ${1:-$DEF}" >&2; exit 2; }
 BLOCKS="A S B C D"
+# wybór bloków repo: <!-- pakiet:bloki A C D -->
+sel=$(sed -n 's/^<!-- pakiet:bloki \([A-Z ]*\) -->$/\1/p' "$TOP/CLAUDE.md" 2>/dev/null | head -1)
+[ -n "$sel" ] && BLOCKS="$sel"
 FILES="GEMINI.md docs/AGENCI.md tools/sync-zasady.sh tools/check-docs.sh"
 [ -f "$CG/CLAUDE.md" ] && [ -f "$CG/source/Cargo.toml" ] || { echo "To nie jest VizRS CG System: $CG" >&2; exit 2; }
 
@@ -38,25 +43,32 @@ merged() {
   cat "$m"; [ "$m" = "$1" ] || rm -f "$m"
 }
 
+# AGENTS.md: wyciąg z CLAUDE.md ($1) dla Gemini → stdout
+agents() {
+  echo '<!-- AGENTS.md – wyciąg z CLAUDE.md dla Gemini (bez części tylko dla Claude); generuje tools/sync-zasady.sh – nie edytuj -->'
+  awk '$0=="<!-- tylko-claude -->" {skip=1; next} $0=="<!-- /tylko-claude -->" {skip=0; next} !skip {print}' "$1" | cat -s
+}
+agents_ok() { [ -f "$TOP/AGENTS.md" ] && [ ! -L "$TOP/AGENTS.md" ] && agents "$TOP/CLAUDE.md" | cmp -s - "$TOP/AGENTS.md"; }
+
 bad=0
 fail() { echo "ROZJAZD: $1" >&2; bad=1; }
 
 if [ "$TOP" = "$CG" ]; then
-  # źródło: tylko AGENTS.md = CLAUDE.md
+  # źródło: tylko AGENTS.md = wyciąg z CLAUDE.md
   if [ -n "$CHECK" ]; then
-    { [ -f "$TOP/AGENTS.md" ] && [ ! -L "$TOP/AGENTS.md" ] && cmp -s "$TOP/CLAUDE.md" "$TOP/AGENTS.md"; } || fail "AGENTS.md ≠ CLAUDE.md (kopia, nie dowiązanie)"
+    agents_ok || fail "AGENTS.md ≠ wyciąg z CLAUDE.md (tools/sync-zasady.sh; plik, nie dowiązanie)"
   else
-    rm -f "$TOP/AGENTS.md"; cp "$TOP/CLAUDE.md" "$TOP/AGENTS.md"
+    rm -f "$TOP/AGENTS.md"; agents "$TOP/CLAUDE.md" > "$TOP/AGENTS.md"
   fi
 else
   tmp=$(mktemp); merged "$TOP/CLAUDE.md" > "$tmp"
   if [ -n "$CHECK" ]; then
     cmp -s "$tmp" "$TOP/CLAUDE.md" || fail "CLAUDE.md – bloki pakietu różnią się od CG System (tools/sync-zasady.sh)"
-    { [ -f "$TOP/AGENTS.md" ] && [ ! -L "$TOP/AGENTS.md" ] && cmp -s "$TOP/CLAUDE.md" "$TOP/AGENTS.md"; } || fail "AGENTS.md ≠ CLAUDE.md (kopia, nie dowiązanie)"
+    agents_ok || fail "AGENTS.md ≠ wyciąg z CLAUDE.md (tools/sync-zasady.sh; plik, nie dowiązanie)"
     for f in $FILES; do cmp -s "$CG/$f" "$TOP/$f" || fail "$f ≠ CG System"; done
   else
     cat "$tmp" > "$TOP/CLAUDE.md"
-    rm -f "$TOP/AGENTS.md"; cp "$TOP/CLAUDE.md" "$TOP/AGENTS.md"
+    rm -f "$TOP/AGENTS.md"; agents "$TOP/CLAUDE.md" > "$TOP/AGENTS.md"
     for f in $FILES; do mkdir -p "$(dirname "$TOP/$f")"; cp "$CG/$f" "$TOP/$f"; done
     chmod +x "$TOP/tools/sync-zasady.sh" "$TOP/tools/check-docs.sh"
     rev=$(git -C "$CG" rev-parse HEAD 2>/dev/null || true)
