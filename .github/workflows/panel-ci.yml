@@ -7,7 +7,11 @@ name: CI panelu
 on:
   push:
     branches: [main]
+    # B: sama dokumentacja (*.md, docs/) nie uruchamia CI panelu – bramka dokumentacji działa lokalnie przed commitem,
+    # a wydanie i tak wywołuje pełne CI panelu (workflow_call, bez filtra ścieżek)
+    paths: ['**', '!**/*.md', '!docs/**']
   pull_request:
+    paths: ['**', '!**/*.md', '!docs/**']
   workflow_dispatch:
   workflow_call:
 
@@ -22,6 +26,9 @@ concurrency:
 
 jobs:
   serwer:
+    # A: commit wydania na main („Wydanie …”) – pełną bramkę uruchamia release.yml ze znacznika (workflow_call,
+    # ref = refs/tags/v…), więc przebieg z samego pushu na main jest pomijany zamiast liczyć to samo drugi raz
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Wydanie ')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -111,6 +118,8 @@ jobs:
 
   # aplikacja VizRS Live na Tauri 2 (desktop/, osobny workspace z zależnościami; serwer panelu bez zmian)
   desktop:
+    # A: jak w serwer – commit wydania na main liczy release.yml
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Wydanie ')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -147,6 +156,8 @@ jobs:
   # AppImage okna panelu (Ubuntu 22.04 – starsza glibc = działa na większej liczbie dystrybucji) z GStreamerem
   # dla podglądu strumienia; sprawdzenie wtyczek w paczce. Ten plik trafia do wydania (release.yml).
   appimage:
+    # A: jak w serwer – commit wydania na main liczy release.yml
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Wydanie ')) }}
     runs-on: ubuntu-22.04
     defaults:
       run:

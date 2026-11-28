@@ -260,7 +260,7 @@ W Portainerze obowiązują wartości domyślne `docker-compose.live.yml`: panel 
    - wpis w `CHANGELOG.md` w sekcji z numerem wersji.
 2. `git tag v<wersja> && git push origin main v<wersja>` – workflow `.github/workflows/release.yml`:
    - sprawdza zgodność jednej wersji produktu we wszystkich manifestach (także `Version` w `Bridge.cs`);
-   - wywołuje CI tego commita (`ci.yml` i `panel-ci.yml`: testy sidecara, bramka panelu `panel/tests/gate.sh`, weryfikacja akceleracji sprzętowej `panel/tests/hwaccel.sh`, okno, AppImage) – obrazy i wydanie powstają dopiero po zielonym CI;
+   - wywołuje CI tego commita (przebiegi CI z pushu commita „Wydanie …” na `main` są pomijane – to jedyna bramka wydania; `ci.yml` i `panel-ci.yml`: testy sidecara, bramka panelu `panel/tests/gate.sh`, weryfikacja akceleracji sprzętowej `panel/tests/hwaccel.sh`, okno, AppImage) – obrazy i wydanie powstają dopiero po zielonym CI;
    - buduje binarki panelu `VizRS-CG-Playout-panel-<wersja>-linux-{x86_64,arm64}.tar.gz` (statyczne musl) oraz sidecara;
    - buduje obrazy Dockera (`vizrs-cg`, `vizrs-seed`, `vizrs-live`, `vizrs-live-legacy`) na amd64 i arm64;
    - dołącza aplikację okienną (Tauri 2) z CI panelu: `VizRS-CG-Playout-<wersja>-x86_64.AppImage` (natywny klient panelu na serwerze; wydania: https://github.com/sdorpl/VizRS-CG-Playout/releases);

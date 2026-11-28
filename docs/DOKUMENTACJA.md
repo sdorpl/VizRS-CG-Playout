@@ -2789,7 +2789,14 @@ system prune --volumes` – usuwają dane bez takiego sprawdzenia.
 CI (`.github/workflows/ci.yml`) przy każdym wypchnięciu na `main` i w PR
 sprawdza `cargo fmt`, `cargo test`, `cargo clippy` (bez ostrzeżeń), buduje
 binarkę, uruchamia `npm test` i zostawia binarkę (Linux x86_64) jako
-artefakt przebiegu.
+artefakt przebiegu. To samo CI panelu (`panel-ci.yml`). Oba pomijają:
+
+- **samą dokumentację** – push albo PR zmieniające tylko `*.md` i `docs/` nie uruchamiają CI (bramka
+  dokumentacji `tools/check-docs.sh` działa lokalnie przed commitem); pliki zasad pakietu (`CLAUDE.md`,
+  `AGENTS.md`, `GEMINI.md`, `docs/AGENCI.md`, `docs/ZASADY_CG_SYSTEM`) uruchamiają `ci.yml`, bo jest w nim
+  `tools/sync-zasady.sh --check`;
+- **commit wydania na `main`** (opis „Wydanie …”) – jego pełną bramkę uruchamia `release.yml` ze znacznika,
+  więc przebieg z samego pushu kończy się bez zadań zamiast liczyć to samo drugi raz.
 
 Wydanie (`.github/workflows/release.yml`) rusza po znaczniku `v*`
 (`git tag v26.11.11 && git push origin v26.11.11`) albo ręcznie (Actions → Release

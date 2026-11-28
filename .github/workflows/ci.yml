@@ -5,7 +5,12 @@ name: CI
 on:
   push:
     branches: [main]
+    # B: sama dokumentacja (*.md, docs/) nie uruchamia CI – bramka dokumentacji działa lokalnie przed commitem,
+    # a wydanie i tak wywołuje pełne CI (workflow_call, bez filtra ścieżek); pliki zasad pakietu zostają
+    # (CLAUDE.md, AGENTS.md, GEMINI.md, docs/AGENCI.md, docs/ZASADY_CG_SYSTEM – tools/sync-zasady.sh --check niżej)
+    paths: ['**', '!**/*.md', '!docs/**', 'CLAUDE.md', 'AGENTS.md', 'GEMINI.md', 'docs/AGENCI.md', 'docs/ZASADY_CG_SYSTEM']
   pull_request:
+    paths: ['**', '!**/*.md', '!docs/**', 'CLAUDE.md', 'AGENTS.md', 'GEMINI.md', 'docs/AGENCI.md', 'docs/ZASADY_CG_SYSTEM']
   workflow_dispatch:
   workflow_call:
 
@@ -14,6 +19,9 @@ permissions:
 
 jobs:
   test:
+    # A: commit wydania na main („Wydanie …”) – pełną bramkę uruchamia release.yml ze znacznika (workflow_call,
+    # ref = refs/tags/v…), więc przebieg z samego pushu na main jest pomijany zamiast liczyć to samo drugi raz
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Wydanie ')) }}
     runs-on: ubuntu-latest
     env:
       # Chromium z obrazu runnera, bez piaskownicy (AppArmor w Ubuntu 24.04), jak w obrazie Dockera.
