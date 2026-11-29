@@ -1,5 +1,6 @@
 #!/bin/sh
 # Wspólny rdzeń wyglądu rodziny VizRS (vizrs-ui.css) – kopia ze źródła w VizRS CG System (source/web/vizrs-ui.css) –
+# rdzeń języków interfejsu (server/web/i18n.js ← source/web/i18n.js, scripts/i18n-extract.mjs ← source/tools/)
 # i moduły okna wspólne dla okien pakietu (desktop/src/gpu.rs, scale.rs, screen.rs, conn_url.rs ← source/shell/src/).
 #   scripts/sync-ui.sh [KATALOG-CG-SYSTEM]          – skopiuj vizrs-ui.css do server/web/ i zapisz wersję źródła
 #   scripts/sync-ui.sh --check [KATALOG-CG-SYSTEM]  – sprawdź, że server/web/vizrs-ui.css jest identyczny ze źródłem (CI, deploy.sh)
@@ -13,9 +14,14 @@ CG="${1:-$TOP/../../VizRS CG System}"
 SRC="$CG/source/web/vizrs-ui.css"
 DST="$TOP/server/web/vizrs-ui.css"
 [ -f "$SRC" ] || { echo "sync-ui: brak źródła $SRC" >&2; exit 2; }
-WINDOW="gpu.rs scale.rs screen.rs conn_url.rs"
+WINDOW="gpu.rs scale.rs screen.rs conn_url.rs lang.rs"
+# rdzeń języków interfejsu i jego narzędzie (słownik server/web/i18n-en.js jest tutejszy)
+I18N="$CG/source/web/i18n.js"
+I18N_TOOL="$CG/source/tools/i18n-extract.mjs"
 if [ -n "$CHECK" ]; then
   cmp -s "$SRC" "$DST" || { echo "sync-ui: server/web/vizrs-ui.css różni się od CG System – uruchom scripts/sync-ui.sh" >&2; exit 1; }
+  cmp -s "$I18N" "$TOP/server/web/i18n.js" || { echo "sync-ui: server/web/i18n.js różni się od CG System – uruchom scripts/sync-ui.sh" >&2; exit 1; }
+  cmp -s "$I18N_TOOL" "$TOP/scripts/i18n-extract.mjs" || { echo "sync-ui: scripts/i18n-extract.mjs różni się od CG System – uruchom scripts/sync-ui.sh" >&2; exit 1; }
   for f in $WINDOW; do
     cmp -s "$CG/source/shell/src/$f" "$TOP/desktop/src/$f" || { echo "sync-ui: desktop/src/$f różni się od CG System – uruchom scripts/sync-ui.sh" >&2; exit 1; }
   done
@@ -23,6 +29,8 @@ if [ -n "$CHECK" ]; then
   exit 0
 fi
 cp "$SRC" "$DST"
+cp "$I18N" "$TOP/server/web/i18n.js"
+cp "$I18N_TOOL" "$TOP/scripts/i18n-extract.mjs"
 for f in $WINDOW; do cp "$CG/source/shell/src/$f" "$TOP/desktop/src/$f"; done
 git -C "$CG" rev-parse HEAD > "$TOP/server/web/CG_SYSTEM"
 echo "Skopiowano vizrs-ui.css z CG System $(git -C "$CG" describe --tags --always 2>/dev/null || echo '?') – sprawdź: git diff --stat server/web/"

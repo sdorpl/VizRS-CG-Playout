@@ -81,7 +81,9 @@ export function table(rows, cols, opts = {}) {
     const tr = h('tr', { class: [opts.onRow ? 'click' : '', opts.selected && opts.selected(r) ? 'sel' : ''].join(' ').trim() || null },
       cols.map(([k, , o]) => {
         const v = typeof k === 'function' ? k(r) : get(r, k);
-        return h('td', { class: o && o.class }, v instanceof Node ? v : fmt(v));
+        // surowy napis z danych (pole rekordu legacy: nazwa kanału, tytuł) – bez przekładu interfejsu (i18n.js: translate="no")
+        const data = typeof k !== 'function' && typeof v === 'string' && v !== '' && !/^\d{4}-\d\d-\d\dT/.test(v);
+        return h('td', { class: o && o.class, translate: data ? 'no' : null }, v instanceof Node ? v : fmt(v));
       }));
     if (opts.onRow) tr.addEventListener('click', (e) => { if (!e.target.closest('button,a,input,label')) opts.onRow(r, tr); });
     return tr;

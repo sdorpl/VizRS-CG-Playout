@@ -6,10 +6,11 @@ use super::*;
 #[cfg(not(target_os = "linux"))]
 pub(crate) const BACKGROUND: Color = Color(0x0e, 0x10, 0x15, 0xff);
 
-/// Most strony: `window.__vizrsPost(tekst)` → komenda `ipc` (jak okna VizRS CG System i Artist).
+/// Most strony: `window.__vizrsPost(tekst)` → komenda `ipc` (jak okna VizRS CG System i Artist); `lang: true` – język
+/// wybiera menu okna (panel chowa swoją listę, i18n.js).
 pub(crate) const IPC_SHIM: &str = r#"(() => {
   window.__vizrsPost = (m) => { window.__TAURI_INTERNALS__.invoke('ipc', { body: String(m) }).catch((e) => console.error('ipc', e)); };
-  window.__vizrsShell = { version: '__VERSION__', app: 'live', os: '__OS__' };
+  window.__vizrsShell = { version: '__VERSION__', app: 'live', os: '__OS__', lang: true };
 })();"#;
 
 pub(crate) fn script() -> String {
@@ -145,7 +146,8 @@ pub(crate) fn open_panel(app: &AppHandle) {
     };
     let (base, start) = page;
     allow_page(app, &base);
-    let Ok(url) = start.parse() else {
+    // język strony = język okna (menu Widok → Język; lang.rs)
+    let Ok(url) = lang::with_lang(&start).parse() else {
         return error(app, "zły adres panelu");
     };
     let (app_nav, app_new) = (app.clone(), app.clone());
@@ -236,13 +238,17 @@ pub(crate) fn open_connect(app: &AppHandle) {
         CONNECT,
         WebviewUrl::App("connect.html".into()),
     ))
-    .title("VizRS CG Playout – połącz z panelem")
+    .title(lang::t("VizRS CG Playout – połącz z panelem"))
     .inner_size(560.0, 600.0)
     .resizable(false)
     .maximizable(false)
     .minimizable(parent.is_none())
     .center()
-    .initialization_script(format!("{}\n{data}", script()))
+    .initialization_script(format!(
+        "{}\n{data}\n{}",
+        script(),
+        lang::page_script(include_str!("../../server/web/i18n.js"))
+    ))
     .on_page_load(|w, p| {
         if p.event() == PageLoadEvent::Finished {
             page_loaded(w.app_handle(), w.label());

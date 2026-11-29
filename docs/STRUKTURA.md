@@ -51,8 +51,11 @@ Co gdzie leży w repozytorium – sidecar i panel (wyjęte z `CLAUDE.md` 2026-11
 | `server/src/proxy.rs`, `upload.rs`, `secrets.rs` | pośrednik ErsatzTV i CG (`/api/cg/…`, strumienie, podgląd, miniatury); przesyłanie obrazów; `mask_secrets` |
 | `server/src/bridge.rs` | klient HTTP mostu i CG Playout (sieć wewnętrzna) |
 | `server/src/http.rs` | minimalny HTTP/1.1: jedno żądanie na połączenie, limity rozmiaru i czasu, nagłówki bezpieczeństwa |
-| `desktop/` | aplikacja VizRS CG Playout – natywny klient panelu (Tauri 2, program `vizrs-cg-playout`): `src/main.rs` (opcje, stan, start), `src/window.rs` (okna), `src/menu.rs`, `src/ipc.rs` (komenda `ipc`, okno połączenia); `src/gpu.rs`, `scale.rs`, `screen.rs`, `conn_url.rs` (adres i token serwera) – kopie z VizRS CG System (`scripts/sync-ui.sh`, `--check` w CI), `src/proxy.rs` (pośrednik z tokenem), `src/connect.rs` + `ui/connect.html` (okno połączenia), `src/bridge.rs` (biała lista), `tests/okno.cjs` (Linux, z `vizrs-live`), `tests/paczka.cjs` (okno z paczki na każdym systemie); `tauri.conf.json` (paczki: sam klient) |
+| `desktop/` | aplikacja VizRS CG Playout – natywny klient panelu (Tauri 2, program `vizrs-cg-playout`): `src/main.rs` (opcje, stan, start), `src/window.rs` (okna), `src/menu.rs`, `src/ipc.rs` (komenda `ipc`, okno połączenia); `src/gpu.rs`, `scale.rs`, `screen.rs`, `conn_url.rs` (adres i token serwera), `lang.rs` (język okna) – kopie z VizRS CG System (`scripts/sync-ui.sh`, `--check` w CI; kopiuje też `server/web/i18n.js`, `desktop/src/lang.rs` i `scripts/i18n-extract.mjs`), `src/proxy.rs` (pośrednik z tokenem), `src/connect.rs` + `ui/connect.html` (okno połączenia), `src/bridge.rs` (biała lista), `tests/okno.cjs` (Linux, z `vizrs-live`), `tests/paczka.cjs` (okno z paczki na każdym systemie); `tauri.conf.json` (paczki: sam klient) |
+| `desktop/src/lang.rs` | język okna panelu (kopia z CG System; `panel/desktop/src/lang.rs`) |
 | `server/web/desktop.js` | most panelu z aplikacją `desktop/` (tytuł okna, alarm); w przeglądarce nic nie robi |
+| `server/web/i18n.js` | rdzeń języków (kopia z CG System; `panel/server/web/i18n.js`) |
+| `server/web/i18n-en.js` | słownik panelu i okna panelu (`panel/server/web/i18n-en.js`) |
 | `server/web/app.js`, `core.js` | wejście i pasek górny; DOM (`h`, `table`…), `api`/`cmd`, toast, dialog, router (`VIEWS`), etykiety `PL`, kontrola białej listy |
 | `server/web/form.js`, `parts.js`, `when.js`, `tasks.js`, `check.js` | formularz z metadanych komend; `crudView`, `itemsEditor`, `contentPicker`, `dayBar`; „kiedy obowiązuje”; wyniki zadań w tle z logu legacy; kontrola ramówki |
 | `server/web/views/*.js` | ekrany (po jednym pliku na grupę menu albo duży ekran; spis: DOKUMENTACJA §11 „UI”) |
@@ -60,6 +63,9 @@ Co gdzie leży w repozytorium – sidecar i panel (wyjęte z `CLAUDE.md` 2026-11
 | `.env.example` | zmienne panelu (`VIZRS_LIVE_*`, `LEGACY_IMAGE`); wdrożenie panelu – `docker-compose.live.yml` w korzeniu repo, karta graficzna – `docker-compose.{vaapi,nvidia}.yml` |
 | `compose.build.yml` | nakładka do lokalnej budowy obrazów panelu i legacy z mostem (`tests/deploy.sh`); Portainer jej nie używa |
 | `scripts/check-caddy.sh` | `docker/proxy.Caddyfile` = kopia w `configs:` nakładki `docker-compose.live.yml` (CI, `deploy.sh`) |
+| `scripts/sync-ui.sh` | kopiowanie i `--check` vizrs-ui.css, modułów okna oraz `i18n.js`, `lang.rs`, `i18n-extract.mjs` z CG System (`panel/scripts/sync-ui.sh`) |
+| `scripts/i18n-extract.mjs` | narzędzie słowników (kopia z CG System; `panel/scripts/i18n-extract.mjs`) |
+| `scripts/i18n-check.sh` | bramka słowników języków w CI (`panel/scripts/i18n-check.sh`) |
 | `tests/` | `deploy.sh` (szybkie testy + wdrożenie panelu na lokalny stos + `prod-smoke.cjs`, przejście tylko do odczytu), `stack.sh` (stos testowy, smoke, seed), `e2e.cjs` (Playwright + atrapy), `gate.sh` (pełna bramka, CI), `real.sh` (prawdziwe usługi), `mock-bridge.cjs` (atrapa mostu do zrzutów UI bez Dockera), `hwaccel.sh` (akceleracja Intel/AMD/NVIDIA w obrazie legacy – CI i wydanie) |
 | `scripts/plan.sh` | automat planu: jeden punkt = jedna świeża sesja `claude -p`; dzienniki w `.plan-logs/` (poza repo) |
 | `../.github/workflows/` | `panel-ci.yml` (bramka panelu), `panel-legacy-latest.yml` (co tydzień najnowsze legacy); wydanie panelu w `release.yml` produktu (jeden tag `v*`: binarka, obrazy `vizrs-live`, `vizrs-live-legacy`, AppImage) |

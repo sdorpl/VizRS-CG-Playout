@@ -17,6 +17,7 @@ mod conn_url;
 mod connect;
 mod gpu;
 mod ipc;
+mod lang;
 mod menu;
 mod proxy;
 mod scale;
@@ -37,7 +38,7 @@ use std::time::Instant;
 
 use serde_json::Value;
 use tauri::ipc::CapabilityBuilder;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 #[cfg(not(target_os = "linux"))]
 use tauri::window::Color;
@@ -193,7 +194,7 @@ fn eval_in(app: &AppHandle, label: &str, js: &str) {
 fn error(app: &AppHandle, msg: &str) {
     eprintln!("{msg}");
     app.dialog()
-        .message(msg.to_string())
+        .message(lang::tr(msg))
         .title(TITLE)
         .kind(MessageDialogKind::Error)
         .show(|_| {});
@@ -289,6 +290,8 @@ type Zooms = Mutex<HashMap<String, f64>>;
 // ------------------------------------------------------------------ start
 
 fn main() {
+    // język menu i okien dialogowych (ten sam słownik co panel w przeglądarce; lang.rs)
+    lang::init(&[("en", include_str!("../../server/web/i18n-en.js"))]);
     // akceleracja WebKitGTK: zmienne środowiska przed startem GTK i przed powstaniem wątków (gpu.rs)
     const GPU_VARS: &[&str] = &[
         "GDK_BACKEND",

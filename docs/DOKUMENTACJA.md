@@ -3136,6 +3136,14 @@ docker compose -f bench/docker-compose.yml -p virtrs-bench down --rmi local
 
 Zasady zgodności i opis pakietu VizRS (trzy aplikacje: VizRS CG System, VizRS CG Playout z panelem, VizRS CG Artist) znajdują się w [§1](#pakiet-vizrs--zgodność-aplikacji); opis całego pakietu: [sdorpl/VizRS](https://github.com/sdorpl/VizRS).
 
+### Język interfejsu panelu
+
+Interfejs panelu kanału obsługuje wiele języków (obecnie polski i angielski). Językiem źródłowym w kodzie serwera i widokach jest polski, a tłumaczenie zapewnia słownik `panel/server/web/i18n-en.js`. Nowy język to kolejny plik słownika bez zmian w kodzie widoków. Komórki tabel zawierające nazwy obiektów pochodzące z bazy ErsatzTV (np. tytuły programów, nazwy kanałów, kolekcji, bibliotek) są chronione atrybutem `translate="no"` i nie są tłumaczone.
+
+W przeglądarce lista wyboru języka znajduje się w pasku panelu u góry ekranu. Pozycja **Auto** dopasowuje język automatycznie do preferencji przeglądarki (`navigator.languages`), a wybór można także wymusić parametrem w adresie `?lang=<kod>` (zapamiętywanym w przeglądarce; `?lang=auto` przywraca tryb automatyczny). W natywnym oknie panelu (`panel/desktop/`) wybór języka odbywa się w menu **Widok → Język**, a pasek strony ukrywa listę wyboru. Okno zapisuje wybór w pliku `lang` w katalogu konfiguracji pakietu VizRS (wspólnym dla wszystkich okien pakietu) lub odczytuje zmienną `VIZRS_LANG` (kod języka lub `auto`), a przy braku konfiguracji przyjmuje język systemu operacyjnego.
+
+Rdzeń językowy `panel/server/web/i18n.js`, moduł okna `panel/desktop/src/lang.rs` oraz narzędzie `panel/scripts/i18n-extract.mjs` to kopie z VizRS CG System synchronizowane skryptem `panel/scripts/sync-ui.sh`. Kompletność przekładu w słownikach kontroluje bramka `panel/scripts/i18n-check.sh` weryfikowana w CI (`panel-ci.yml`).
+
 ## 10. Most (VizRS Bridge)
 
 ### Wpięcie bez zmiany legacy

@@ -4,6 +4,10 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+- **Wielojęzyczny panel (sdorpl/VizRS PLAN-i18n I5).** Panel kanału jest po polsku albo po angielsku: język wykrywa się z przeglądarki, lista w pasku u góry pozwala wybrać „Auto”, „Polski” albo „English”; `?lang=<kod>` w adresie. Okno panelu (`vizrs-cg-playout`): menu **Widok → Język · Language** (język systemu, plik `lang` katalogu konfiguracji pakietu, `VIZRS_LANG`), okno połączenia i okna błędów w języku okna. Polski zostaje językiem źródłowym; nazwy z ErsatzTV w tabelach nie są tłumaczone, komunikaty sidecara i logi – bez zmian. Słownik `panel/server/web/i18n-en.js`; z VizRS CG System (`panel/scripts/sync-ui.sh`) dochodzą `panel/server/web/i18n.js`, `panel/desktop/src/lang.rs` i `panel/scripts/i18n-extract.mjs`; bramka `panel/scripts/i18n-check.sh` w CI panelu.
+- **Wydanie:** AppImage okna szukany w podkatalogu artefaktu (od `.deb`/`.rpm` artefakt ma `appimage/`, `deb/`, `rpm/`).
+- **Zasady pakietu (Z11):** UI jest wielojęzyczne – nowy tekst UI wchodzi z przekładem w każdym słowniku `i18n-<kod>.js`.
+
 ## 26.11.41 (2026-11-29)
 
 - **Okno panelu: pakiety `.deb` i `.rpm`, instalator Windows dla wszystkich.** Wydanie zawiera `VizRS-CG-Playout-<wersja>-amd64.deb` (pakiet `viz-rs-cg-playout`, `/usr/bin/vizrs-cg-playout`, wpis w menu; GStreamer z systemu jako zależności) i `…-x86_64.rpm` obok AppImage. Instalator NSIS instaluje teraz dla wszystkich w `C:\Program Files\VizRS CG Playout` (zgoda administratora) – kopię dla użytkownika z 26.11.39–26.11.40 odinstaluj. CI panelu instaluje `.deb` i uruchamia okno z instalacji, sprawdza zależności `.rpm`, a na Windows instaluje i odinstalowuje z Program Files. Paczki dla VizRS AppManagera (instalacja systemowa).

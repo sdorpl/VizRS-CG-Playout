@@ -194,6 +194,16 @@ pub(crate) const STATIC: &[(&str, &str, &str)] = &[
         include_str!("../web/desktop.js"),
     ),
     (
+        "/i18n.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../web/i18n.js"),
+    ),
+    (
+        "/i18n-en.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../web/i18n-en.js"),
+    ),
+    (
         "/vizrs-ui.css",
         "text/css; charset=utf-8",
         include_str!("../web/vizrs-ui.css"),
