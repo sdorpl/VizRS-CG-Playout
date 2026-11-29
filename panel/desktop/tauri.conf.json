@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "VizRS CG Playout",
-  "mainBinaryName": "vizrs-live-desktop",
+  "mainBinaryName": "vizrs-cg-playout",
   "version": "26.11.38",
-  "identifier": "pl.vizrs.Live",
+  "identifier": "pl.vizrs.CgPlayout",
   "build": {
     "frontendDist": "ui"
   },
@@ -42,6 +42,6 @@
     },
     "copyright": "VizRS",
     "publisher": "VizRS",
-    "homepage": "https://github.com/sdorpl/VizRS-Live"
+    "homepage": "https://github.com/sdorpl/VizRS-CG-Playout"
   }
 }

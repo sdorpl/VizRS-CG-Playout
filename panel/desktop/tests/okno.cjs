@@ -1,6 +1,6 @@
 // Test okna panelu VizRS CG Playout w działaniu (otwiera okna): wzór – tests/e2e/shell.js VizRS CG System.
-//   node desktop/tests/okno.cjs [vizrs-live] [vizrs-live-desktop]
-// Domyślnie server/target/release/vizrs-live i desktop/target/release/vizrs-live-desktop; atrapa mostu: tests/mock-bridge.cjs.
+//   node desktop/tests/okno.cjs [vizrs-live] [vizrs-cg-playout]
+// Domyślnie server/target/release/vizrs-live i desktop/target/release/vizrs-cg-playout; atrapa mostu: tests/mock-bridge.cjs.
 // Kroki: start bez zapisanego panelu = okno „Połącz z panelem” (okno niczego nie uruchamia lokalnie), panel na serwerze
 // (tu: vizrs-live z tokenem) przez pośrednika (strona nie zna tokenu), okno połączenia – zły token i dobry;
 // K20: panel z kontami – logowanie kontem na stronie, sesja w pośredniku i na liście zapisanych (strona jej nie zna).
@@ -13,7 +13,7 @@ const net = require('net');
 
 const ROOT = path.join(__dirname, '..', '..');
 const LIVE = path.resolve(process.argv[2] || path.join(ROOT, 'server/target/release/vizrs-live'));
-const APP = path.resolve(process.argv[3] || path.join(ROOT, 'desktop/target/release/vizrs-live-desktop'));
+const APP = path.resolve(process.argv[3] || path.join(ROOT, 'desktop/target/release/vizrs-cg-playout'));
 const BTOKEN = 'okno-most-0123456789';
 const PTOKEN = 'okno-panel-0123456789';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vizrs-live-okno-'));
@@ -81,7 +81,7 @@ const run = (args, env = ENV, timeout = 60000) => {
     for (let i = 0; i < 50 && !(await fetch(`http://127.0.0.1:${BPORT}/vizrs-bridge/health`, { headers: { 'X-VizRS-Token': BTOKEN } }).then((r) => r.ok).catch(() => false)); i++) await sleep(100);
 
     // 0. opcje
-    ok(spawnSync(APP, ['--version'], { encoding: 'utf8' }).stdout.startsWith('vizrs-live-desktop '), '--version');
+    ok(spawnSync(APP, ['--version'], { encoding: 'utf8' }).stdout.startsWith('vizrs-cg-playout '), '--version');
     const bad = spawnSync(APP, ['--nieznana'], { encoding: 'utf8', timeout: 10000 });
     ok(bad.status === 2 && /nieznany argument/.test(bad.stderr), 'zły argument: kod 2 i komunikat (bez okna)', bad.status);
 
@@ -111,9 +111,9 @@ const run = (args, env = ENV, timeout = 60000) => {
     ok(c1.res?.where === 'connect' && /odrzucił token/.test(c1.res.err), 'okno połączenia: zły token – komunikat', c1.res || c1.stderr);
     const c2 = run(['connect', '--probe', probeFile({ url: `http://127.0.0.1:${PPORT}`, token: PTOKEN })]);
     ok(c2.res?.where === 'panel' && c2.res.status === 200 && /OK/.test(c2.res.pill), 'okno połączenia: dobry token – panel w oknie', c2.res || c2.stderr);
-    const saved = JSON.parse(fs.readFileSync(path.join(tmp, 'cfg/live-connections.json'), 'utf8'));
+    const saved = JSON.parse(fs.readFileSync(path.join(tmp, 'cfg/cg-playout-connections.json'), 'utf8'));
     ok(saved.servers?.[0]?.url === `http://127.0.0.1:${PPORT}` && saved.servers[0].token == null, 'panel na liście zapisanych, token tylko na życzenie', saved);
-    if (process.platform !== 'win32') ok((fs.statSync(path.join(tmp, 'cfg/live-connections.json')).mode & 0o077) === 0, 'lista zapisanych tylko dla właściciela');
+    if (process.platform !== 'win32') ok((fs.statSync(path.join(tmp, 'cfg/cg-playout-connections.json')).mode & 0o077) === 0, 'lista zapisanych tylko dla właściciela');
     const c0 = run(['connect', '--probe', probeFile({ url: `http://127.0.0.1:${PPORT}`, token: '' })]);
     ok(c0.res?.where === 'connect' && /wymaga tokenu/.test(c0.res.err), 'panel bez kont: bez tokenu – komunikat', c0.res || c0.stderr);
 
@@ -132,7 +132,7 @@ const run = (args, env = ENV, timeout = 60000) => {
     ok(d1.res?.where === 'panel' && d1.res.status === 200 && /OK/.test(d1.res.pill) && d1.res.user === 'jan',
       'logowanie kontem na stronie: panel w oknie jako jan', d1.res || d1.stderr);
     ok(d1.res && !d1.res.cookie.includes('vizrs_live'), 'sesja konta nie trafia do strony', d1.res && d1.res.cookie);
-    const saved2 = JSON.parse(fs.readFileSync(path.join(tmp, 'cfg/live-connections.json'), 'utf8'));
+    const saved2 = JSON.parse(fs.readFileSync(path.join(tmp, 'cfg/cg-playout-connections.json'), 'utf8'));
     const entry = saved2.servers?.find((s) => s.url === AURL);
     ok(entry && /^[0-9a-f]{64}$/.test(entry.session || '') && entry.token == null && !JSON.stringify(saved2).includes(ACC.password),
       'sesja (nie hasło) na liście zapisanych', saved2);
@@ -142,7 +142,7 @@ const run = (args, env = ENV, timeout = 60000) => {
     ok(out.status === 200, 'wylogowanie sesji okna w panelu', out.status);
     const d3 = run(['--connect', AURL, '--probe', probeFile()]);
     ok(d3.res?.where === 'panel' && d3.res.login, 'sesja wygasła: znów logowanie panelu', d3.res || d3.stderr);
-    const saved3 = JSON.parse(fs.readFileSync(path.join(tmp, 'cfg/live-connections.json'), 'utf8'));
+    const saved3 = JSON.parse(fs.readFileSync(path.join(tmp, 'cfg/cg-playout-connections.json'), 'utf8'));
     ok(saved3.servers?.find((s) => s.url === AURL)?.session == null, 'wygasła sesja skasowana z listy zapisanych', saved3);
   } finally {
     for (const k of kids) k.kill();

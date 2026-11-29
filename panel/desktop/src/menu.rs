@@ -156,7 +156,7 @@ pub(crate) fn on_menu(app: &AppHandle, id: &str) {
                     Mode::None => "nie połączono".into(),
                 };
                 format!(
-                    "VizRS CG Playout – natywny klient panelu (vizrs-live-desktop {}, Tauri 2)\n{mode}\n\nPowered by ErsatzTV (https://ersatztv.org) – playout kanałów; licencja MIT, składniki zewnętrzne: THIRD-PARTY.md",
+                    "VizRS CG Playout – natywny klient panelu (vizrs-cg-playout {}, Tauri 2)\n{mode}\n\nPowered by ErsatzTV (https://ersatztv.org) – playout kanałów; licencja MIT, składniki zewnętrzne: THIRD-PARTY.md",
                     env!("CARGO_PKG_VERSION")
                 )
             };

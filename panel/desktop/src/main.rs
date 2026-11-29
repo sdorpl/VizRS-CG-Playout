@@ -1,6 +1,6 @@
 //! VizRS CG Playout – okno panelu kanału na Tauri 2 (Linux, Windows, macOS).
 //!
-//!   vizrs-live-desktop [connect] [--connect URL] [--token T]
+//!   vizrs-cg-playout [connect] [--connect URL] [--token T]
 //!
 //! Natywna aplikacja sterowania: klient panelu działającego na serwerze w stosie (np. VPS, studio). Strona to ten
 //! sam panel co w przeglądarce (serwuje go `vizrs-live` na serwerze); okno łączy się z nim przez pośrednika na
@@ -65,9 +65,9 @@ struct Args {
 }
 
 fn help() -> &'static str {
-    "vizrs-live-desktop – aplikacja VizRS CG Playout: natywny klient panelu (Tauri 2)
+    "vizrs-cg-playout – aplikacja VizRS CG Playout: natywny klient panelu (Tauri 2)
 
-Użycie: vizrs-live-desktop [connect] [opcje]
+Użycie: vizrs-cg-playout [connect] [opcje]
 
 Klient panelu na serwerze. Bez opcji: zapisany panel „przy uruchomieniu”, a bez niego okno „Połącz z panelem”.
 
@@ -107,13 +107,13 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
                 std::process::exit(0);
             }
             "--version" | "-V" => {
-                println!("vizrs-live-desktop {}", env!("CARGO_PKG_VERSION"));
+                println!("vizrs-cg-playout {}", env!("CARGO_PKG_VERSION"));
                 std::process::exit(0);
             }
             other if other.starts_with("-psn_") => {}
             other => {
                 return Err(format!(
-                    "nieznany argument {other} (vizrs-live-desktop --help)"
+                    "nieznany argument {other} (vizrs-cg-playout --help)"
                 ))
             }
         }
@@ -424,7 +424,7 @@ fn main() {
     let app = match built {
         Ok(a) => a,
         Err(e) => {
-            eprintln!("vizrs-live-desktop: {e}");
+            eprintln!("vizrs-cg-playout: {e}");
             std::process::exit(1);
         }
     };

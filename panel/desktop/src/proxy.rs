@@ -3,7 +3,7 @@
 //! **ani token, ani identyfikator sesji nie trafiają do strony** (wzór: pośrednik VizRS CG Artist,
 //! `local::start_remote`). Sesję konta (K20) zakłada sama strona – ekranem logowania panelu: pośrednik zatrzymuje
 //! `Set-Cookie: vizrs_live=…` z odpowiedzi panelu u siebie i dokleja je do kolejnych żądań; zmianę (logowanie,
-//! wylogowanie) zgłasza programowi, który zapamiętuje sesję w `live-connections.json`. Dostęp tylko dla okna: sekret w pierwszym adresie → ciasteczko
+//! wylogowanie) zgłasza programowi, który zapamiętuje sesję w `cg-playout-connections.json`. Dostęp tylko dla okna: sekret w pierwszym adresie → ciasteczko
 //! `HttpOnly`, kontrola `Host` (ochrona przed DNS rebinding) i `Origin`. Odpowiedzi idą strumieniem (podgląd HLS,
 //! odtwarzanie pliku z `Range`), bez buforowania całości.
 //!
@@ -111,7 +111,7 @@ fn agent(timeout: Option<Duration>) -> ureq::Agent {
         .max_redirects(0)
         .timeout_global(timeout)
         .timeout_connect(Some(Duration::from_secs(10)))
-        .user_agent(format!("vizrs-live-desktop/{}", env!("CARGO_PKG_VERSION")))
+        .user_agent(format!("vizrs-cg-playout/{}", env!("CARGO_PKG_VERSION")))
         .build()
         .into()
 }

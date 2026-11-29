@@ -1,11 +1,12 @@
 //! Okno „Połącz z panelem”: adres i token panelu VizRS CG Playout (np. na VPS), lista zapisanych połączeń.
 //! Bez tokenu okno loguje się kontem operatora na ekranie logowania panelu (K20) – identyfikator sesji (nie hasło)
-//! zostaje w pośredniku i w `live-connections.json`, więc po ponownym uruchomieniu logowanie nie wraca.
+//! zostaje w pośredniku i w `cg-playout-connections.json`, więc po ponownym uruchomieniu logowanie nie wraca.
 //! Wzór: okno połączenia VizRS CG System (`source/shell/src/connect.rs`) – bez wspólnego crate'a.
 //!
 //! Strona okna jest wbudowana w program (nie pochodzi z panelu), więc tylko ona może wysłać przez most
 //! komunikat połączenia – strona panelu nie może przełączyć okna na inny adres.
-//! Lista leży w `live-connections.json` w katalogu konfiguracji użytkownika (Linux `~/.config/vizrs`,
+//! Lista leży w `cg-playout-connections.json` (do 26.11.38 `live-connections.json` – przejmowany przy
+//! pierwszym zapisie) w katalogu konfiguracji użytkownika (Linux `~/.config/vizrs`,
 //! Windows `%APPDATA%\VizRS`, macOS `~/Library/Application Support/VizRS`); token tylko na życzenie, sesja konta
 //! zawsze (jak ciasteczko w przeglądarce – wygasa w panelu, wylogowanie ją kasuje).
 
@@ -41,26 +42,32 @@ pub struct Saved {
     pub auto: Option<String>,
 }
 
-/// Plik `live-connections.json`.
-pub fn config_path() -> Option<PathBuf> {
+/// Plik listy zapisanych połączeń.
+pub const FILE: &str = "cg-playout-connections.json";
+/// Nazwa sprzed połączenia z VizRS CG Playout (D1, do 26.11.38) – czytana, gdy nowej jeszcze nie ma; pierwszy zapis ją usuwa.
+pub const OLD_FILE: &str = "live-connections.json";
+
+/// Katalog konfiguracji użytkownika (wspólny z oknem Trio: `vizrs` / `VizRS`).
+fn config_dir() -> Option<PathBuf> {
     let env = |k: &str| {
         std::env::var_os(k)
             .filter(|v| !v.is_empty())
             .map(PathBuf::from)
     };
     if let Some(p) = env("VIZRS_CONFIG") {
-        return Some(p.join("live-connections.json"));
+        return Some(p);
     }
-    let dir = if cfg!(windows) {
-        env("APPDATA")?.join("VizRS")
+    if cfg!(windows) {
+        Some(env("APPDATA")?.join("VizRS"))
     } else if cfg!(target_os = "macos") {
-        env("HOME")?.join("Library/Application Support/VizRS")
+        Some(env("HOME")?.join("Library/Application Support/VizRS"))
     } else {
-        env("XDG_CONFIG_HOME")
-            .or_else(|| env("HOME").map(|h| h.join(".config")))?
-            .join("vizrs")
-    };
-    Some(dir.join("live-connections.json"))
+        Some(
+            env("XDG_CONFIG_HOME")
+                .or_else(|| env("HOME").map(|h| h.join(".config")))?
+                .join("vizrs"),
+        )
+    }
 }
 
 impl Saved {
@@ -107,18 +114,30 @@ impl Saved {
     }
 
     pub fn load() -> Saved {
-        config_path()
-            .and_then(|p| std::fs::read_to_string(p).ok())
+        config_dir()
+            .map(|d| Saved::load_from(&d))
+            .unwrap_or_default()
+    }
+
+    /// Lista z katalogu; bez nowego pliku – z pliku o dawnej nazwie (`live-connections.json`).
+    fn load_from(dir: &std::path::Path) -> Saved {
+        std::fs::read_to_string(dir.join(FILE))
+            .or_else(|_| std::fs::read_to_string(dir.join(OLD_FILE)))
             .map(|t| Saved::parse(&t))
             .unwrap_or_default()
     }
 
     /// Zapis z prawami tylko dla właściciela (plik może zawierać token i sesję).
     pub fn save(&self) -> Result<(), String> {
-        let p = config_path().ok_or("brak katalogu konfiguracji użytkownika")?;
-        if let Some(d) = p.parent() {
-            std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
-        }
+        let d = config_dir().ok_or("brak katalogu konfiguracji użytkownika")?;
+        self.save_to(&d)
+    }
+
+    /// Zapis atomowy: plik tymczasowy, `fsync`, `rename`; potem usunięcie pliku o dawnej nazwie (miał token i sesję).
+    fn save_to(&self, dir: &std::path::Path) -> Result<(), String> {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        let p = dir.join(FILE);
+        let tmp = dir.join(format!("{FILE}.tmp"));
         let mut opt = std::fs::OpenOptions::new();
         opt.write(true).create(true).truncate(true);
         #[cfg(unix)]
@@ -127,9 +146,18 @@ impl Saved {
             opt.mode(0o600);
         }
         use std::io::Write;
-        opt.open(&p)
-            .and_then(|mut f| f.write_all(self.to_json().as_bytes()))
-            .map_err(|e| format!("{}: {e}", p.display()))
+        opt.open(&tmp)
+            .and_then(|mut f| {
+                f.write_all(self.to_json().as_bytes())?;
+                f.sync_all()
+            })
+            .and_then(|_| std::fs::rename(&tmp, &p))
+            .map_err(|e| {
+                let _ = std::fs::remove_file(&tmp);
+                format!("{}: {e}", p.display())
+            })?;
+        let _ = std::fs::remove_file(dir.join(OLD_FILE));
+        Ok(())
     }
 
     /// Serwer na początek listy (ostatnio używany); sesja konta zostaje.
@@ -195,7 +223,7 @@ impl Saved {
 pub struct Request {
     pub url: String,
     pub token: Option<String>,
-    /// zapamiętaj token w `live-connections.json`
+    /// zapamiętaj token w `cg-playout-connections.json`
     pub keep_token: bool,
     /// łącz przy uruchomieniu
     pub auto: bool,
@@ -276,6 +304,35 @@ mod tests {
         assert!(parse_msg(r#"{"action":"connect","url":"cg.pl","token":"a&b"}"#).is_err());
         assert!(parse_msg(r#"{"action":"local"}"#).is_err()); // panelu lokalnego już nie ma
         assert!(parse_msg("probe:{}").is_err());
+    }
+
+    #[test]
+    fn old_file_migrates() {
+        let dir = std::env::temp_dir().join(format!("vizrs-conn-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join(OLD_FILE),
+            r#"{"servers":[{"url":"https://a","session":"s1"}],"auto":"https://a"}"#,
+        )
+        .unwrap();
+        let mut s = Saved::load_from(&dir);
+        assert_eq!(s.session_for("https://a").as_deref(), Some("s1"));
+        assert_eq!(s.auto.as_deref(), Some("https://a"));
+        s.remember("https://b", None, false, false);
+        s.save_to(&dir).unwrap();
+        assert!(
+            !dir.join(OLD_FILE).exists(),
+            "dawny plik usunięty po zapisie"
+        );
+        assert!(!dir.join(format!("{FILE}.tmp")).exists());
+        let t = Saved::load_from(&dir);
+        assert_eq!(t.servers.len(), 2);
+        assert_eq!(t.session_for("https://a").as_deref(), Some("s1"));
+        // nowy plik ma pierwszeństwo przed dawnym
+        std::fs::write(dir.join(OLD_FILE), r#"{"servers":[{"url":"https://x"}]}"#).unwrap();
+        assert_eq!(Saved::load_from(&dir).servers.len(), 2);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
