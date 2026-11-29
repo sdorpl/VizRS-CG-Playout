@@ -4,4 +4,7 @@ config.json
 *.log
 /media/
 .env
+# kopie .env (np. .env.bak-…) – sekrety; wzór zostaje w repo
+.env.*
+!.env.example
 /target/
