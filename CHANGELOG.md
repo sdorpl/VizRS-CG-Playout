@@ -4,6 +4,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+## 26.11.41 (2026-11-29)
+
 - **Okno panelu: pakiety `.deb` i `.rpm`, instalator Windows dla wszystkich.** Wydanie zawiera `VizRS-CG-Playout-<wersja>-amd64.deb` (pakiet `viz-rs-cg-playout`, `/usr/bin/vizrs-cg-playout`, wpis w menu; GStreamer z systemu jako zależności) i `…-x86_64.rpm` obok AppImage. Instalator NSIS instaluje teraz dla wszystkich w `C:\Program Files\VizRS CG Playout` (zgoda administratora) – kopię dla użytkownika z 26.11.39–26.11.40 odinstaluj. CI panelu instaluje `.deb` i uruchamia okno z instalacji, sprawdza zależności `.rpm`, a na Windows instaluje i odinstalowuje z Program Files. Paczki dla VizRS AppManagera (instalacja systemowa).
 ## 26.11.40 (2026-11-29)
 

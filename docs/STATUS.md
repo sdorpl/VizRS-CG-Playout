@@ -6,7 +6,7 @@
 
 ## Bieżący etap
 
-**Wydanie 26.11.40** (2026-11-29, okno panelu na Tauri 2.13 – `glib` 0.22, `webkit2gtk` 3, bez ostrzeżenia *unsound*; PLAN-gtk4 K0 w centrum pakietu); na stosach s1, s2 i s3 – 26.11.36, nowe wydanie przy najbliższym `stack-refresh` (Portainer, obrazy `:latest`; s3 – stos `vizplay-s3` od 2026-11-21). Sidecar i panel wychodzą razem (jedna wersja `vizrs-cg` = `vizrs-live`, wydanie z bramką CI od 26.11.32); wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md), zmiany – [CHANGELOG.md](../CHANGELOG.md).
+**Wydanie 26.11.41** (2026-11-29, okno panelu jako `.deb` i `.rpm`, instalator Windows dla wszystkich – paczki dla VizRS AppManagera); na stosach s1, s2 i s3 – 26.11.36, nowe wydanie przy najbliższym `stack-refresh` (Portainer, obrazy `:latest`; s3 – stos `vizplay-s3` od 2026-11-21). Sidecar i panel wychodzą razem (jedna wersja `vizrs-cg` = `vizrs-live`, wydanie z bramką CI od 26.11.32); wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md), zmiany – [CHANGELOG.md](../CHANGELOG.md).
 
 Ostatnie wydania (szczegóły w CHANGELOG):
 - 26.11.29–26.11.30 – zdarzenia wtórne (K15) z ważnością i zatwierdzaniem (K16), symbol `{next_start_iso}` (Za chwilę Z4), okno AppImage logowane kontem (K20), renderer natywny z VizRS CG System 26.11.13;
@@ -16,13 +16,14 @@ Ostatnie wydania (szczegóły w CHANGELOG):
 - 26.11.37 – kreator szablonu dnia (K25) i jego wariant blokowy (K26), ramówka dnia (K27), kroki audycji LIVE w legacy przez most i usunięta trasa `rebuild` (K28);
 - 26.11.38 – okno panelu: tytuł bez licznika z menu, nagłówek „VizRS CG Playout” zamiast „VizRS Live”;
 - 26.11.39 – okno panelu `vizrs-cg-playout` (`pl.vizrs.CgPlayout`) z instalatorem NSIS i `.dmg`, podpis operacji `Panel · stanowisko`, audyt zależności (`cargo audit`);
-- 26.11.40 – okno panelu na Tauri 2.13 (`glib` 0.22, `webkit2gtk` 3; `tauri-plugin-dialog` tymczasowo z gita).
+- 26.11.40 – okno panelu na Tauri 2.13 (`glib` 0.22, `webkit2gtk` 3; `tauri-plugin-dialog` tymczasowo z gita);
+- 26.11.41 – okno panelu jako `.deb` (z GStreamerem z systemu) i `.rpm`, instalator NSIS dla wszystkich (Program Files).
 
 **PLAN-mcr** ([plany/PLAN-mcr.md](plany/PLAN-mcr.md)): K1–K28 zrobione i wydane (K22–K24 – nagła emisja live, w 26.11.36; K25–K28 w 26.11.37); sloty na żywo i nagła emisja z prawdziwym OBS sprawdzone ręcznie przez użytkownika (2026-11-28), test Plexa usunięty (Q1 zamknięte); K25 (kreator szablonu dnia w Harmonogramach), K26 (kreator dla playoutu blokowego – bloki i szablon dnia, przypisanie w kalendarzu), K27 (ramówka dnia – lista plików na datę jako harmonogram zastępczy z rokiem) i K28 (D3 – kroki audycji LIVE w legacy przez most, CG tylko plik i odczyt, trasa `rebuild` usunięta) zrobione (2026-11-28, wydane w 26.11.37); propozycje bez decyzji: §8.
 
 ## Następne
 
-1. **s1, s2, s3 na 26.11.40** – przy najbliższym przebiegu `stack-refresh` (obrazy `:latest`).
+1. **s1, s2, s3 na 26.11.41** – przy najbliższym przebiegu `stack-refresh` (obrazy `:latest`).
 2. PLAN-mcr wykonany w całości (K1–K28); nowe punkty – tylko po decyzji użytkownika. Próba ErsatzTV Next odrzucona (§8.7), D4 zamknięte (§9).
 
 ## Panel – zrobione (wg planu)
