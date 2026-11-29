@@ -4,6 +4,7 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+- **Okno panelu: pakiety `.deb` i `.rpm`, instalator Windows dla wszystkich.** Wydanie zawiera `VizRS-CG-Playout-<wersja>-amd64.deb` (pakiet `viz-rs-cg-playout`, `/usr/bin/vizrs-cg-playout`, wpis w menu; GStreamer z systemu jako zależności) i `…-x86_64.rpm` obok AppImage. Instalator NSIS instaluje teraz dla wszystkich w `C:\Program Files\VizRS CG Playout` (zgoda administratora) – kopię dla użytkownika z 26.11.39–26.11.40 odinstaluj. CI panelu instaluje `.deb` i uruchamia okno z instalacji, sprawdza zależności `.rpm`, a na Windows instaluje i odinstalowuje z Program Files. Paczki dla VizRS AppManagera (instalacja systemowa).
 ## 26.11.40 (2026-11-29)
 
 - **Okno panelu (`vizrs-cg-playout`) na Tauri 2.13** (z 2.12.5; plan pakietu PLAN-gtk4 K0): `wry` 0.58, `gtk` 0.19, `glib` 0.22, `webkit2gtk` 3 (bezpośrednia zależność "2.0" → "3", bez zmian w kodzie). `cargo audit` bez ostrzeżenia *unsound* `glib` 0.18 (RUSTSEC-2024-0429) i bez `proc-macro-error`. `tauri-plugin-dialog` tymczasowo z gita (`[patch.crates-io]`, PR tauri-apps/plugins-workspace#3779 z `rfd` 0.18 – wydana wtyczka 2.8.4 ciągnie jeszcze `gtk` 0.18, z którym Tauri 2.13 się nie łączy; decyzja użytkownika 2026-11-29); po wydaniu wtyczki – powrót na crates.io.

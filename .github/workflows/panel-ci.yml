@@ -1,7 +1,7 @@
 # CI panelu VizRS CG Playout (katalog panel/): serwer (fmt, clippy, testy), oba obrazy, stos testowy z proxy, e2e z Playwright.
 # Te same kroki co panel/tests/gate.sh. Niczego nie publikuje (obrazy tylko lokalnie na maszynie CI), binarka panelu jako artefakt.
 # Obrazy na ghcr i wydanie: release.yml (znacznik v* albo ręcznie) wywołuje ten workflow (workflow_call), publikuje
-# dopiero po zielonym i wydaje AppImage z joba appimage (artefakt vizrs-cg-playout-appimage) oraz instalatory
+# dopiero po zielonym i wydaje AppImage, .deb i .rpm z joba appimage (artefakt vizrs-cg-playout-appimage) oraz instalatory
 # Windows i macOS z joba bundles (artefakty vizrs-cg-playout-bundle-<system>).
 name: CI panelu
 
@@ -173,30 +173,48 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file desktop-file-utils
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file desktop-file-utils rpm xvfb
       # GStreamer z wtyczkami do paczki (bundleMediaFramework w tauri.conf.json): WebKitGTK dekoduje H.264/AAC
       # podglądu strumienia przez GStreamer, a sam rdzeń 1.20 z paczki nie ładuje nowszych wtyczek systemu
       - run: sudo apt-get install -y --no-install-recommends gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
-      - name: AppImage (bundler Tauri)
+      - name: AppImage, .deb i .rpm (bundler Tauri)
         working-directory: panel/desktop
         env:
           # linuxdeploy / appimagetool to AppImage – na runnerze bez FUSE rozpakowują się same
           APPIMAGE_EXTRACT_AND_RUN: "1"
           # h264parse (videoparsersbad) jest w plugins-bad – WebKit potrzebuje go do H.264 przez MSE
           GSTREAMER_INCLUDE_BAD_PLUGINS: "1"
-        run: npx --yes @tauri-apps/cli@2 build --ci --bundles appimage
+        run: npx --yes @tauri-apps/cli@2 build --ci --bundles appimage,deb,rpm
       - name: wtyczki GStreamera w paczce, --version
         run: |
           a=$(find desktop/target/release/bundle/appimage -maxdepth 1 -name '*.AppImage' | head -1)
           [ -n "$a" ] || { echo "::error::brak AppImage"; exit 1; }
           scripts/check-appimage.sh "$a"
+      # .deb: instalacja jak u użytkownika (apt z zależnościami GStreamera), okno z instalacji; .rpm – opis i zależności
+      - name: .deb – instalacja, okno z instalacji; .rpm – zależności
+        run: |
+          set -e
+          d=$(find desktop/target/release/bundle/deb -maxdepth 1 -name '*.deb' | head -1)
+          r=$(find desktop/target/release/bundle/rpm -maxdepth 1 -name '*.rpm' | head -1)
+          [ -n "$d" ] && [ -n "$r" ] || { echo "::error::brak .deb albo .rpm"; exit 1; }
+          dpkg-deb -f "$d" Package Version Depends
+          dpkg-deb -f "$d" Depends | grep -q gstreamer1.0-libav || { echo "::error::.deb bez zależności GStreamera"; exit 1; }
+          sudo apt-get install -y "$PWD/$d"
+          test -x /usr/bin/vizrs-cg-playout
+          ls /usr/share/applications | grep -i playout
+          xvfb-run -a node desktop/tests/paczka.cjs /usr/bin/vizrs-cg-playout
+          rpm -qip "$r" | head -12
+          rpm -qpR "$r" | grep -q gstreamer1-plugins-good || { echo "::error::.rpm bez zależności GStreamera"; exit 1; }
       - uses: actions/upload-artifact@v7
         with:
           name: vizrs-cg-playout-appimage
-          path: panel/desktop/target/release/bundle/appimage/*.AppImage
+          path: |
+            panel/desktop/target/release/bundle/appimage/*.AppImage
+            panel/desktop/target/release/bundle/deb/*.deb
+            panel/desktop/target/release/bundle/rpm/*.rpm
           if-no-files-found: error
 
-  # Instalatory okna panelu z bundlera Tauri: Windows – NSIS (instalacja dla użytkownika, WebView2 pobiera się sam),
+  # Instalatory okna panelu z bundlera Tauri: Windows – NSIS (instalacja dla wszystkich w Program Files – UAC; WebView2 pobiera się sam),
   # macOS – .dmg (Apple Silicon, bez podpisu Apple). Instalacja jak u użytkownika i okno z instalacji
   # (desktop/tests/paczka.cjs: okno połączenia, panel przez pośrednika z tokenem). Te pliki trafiają do wydania (release.yml).
   bundles:
@@ -233,7 +251,7 @@ jobs:
           setup=$(ls desktop/target/release/bundle/nsis/*-setup.exe | head -1)
           [ -n "$setup" ] || { echo "::error::brak instalatora NSIS"; exit 1; }
           "$setup" //S
-          dir="$LOCALAPPDATA/VizRS CG Playout"
+          dir="${PROGRAMFILES:-C:/Program Files}/VizRS CG Playout"
           for i in $(seq 1 30); do [ -f "$dir/vizrs-cg-playout.exe" ] && break; sleep 1; done
           [ -f "$dir/vizrs-cg-playout.exe" ] || { echo "::error::brak $dir/vizrs-cg-playout.exe po instalacji"; ls -la "$dir" || true; exit 1; }
           node desktop/tests/paczka.cjs "$dir/vizrs-cg-playout.exe"
