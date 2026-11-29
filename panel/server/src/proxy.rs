@@ -301,7 +301,7 @@ pub fn url_decode(raw: &str) -> String {
 
 /// Podpis w dzienniku CG Playout: konto (gdy zalogowano kontem) i stanowisko z nagłówka `X-Operator`
 /// przeglądarki (zakodowane `encodeURIComponent`, bo fetch nie wysyła polskich liter w nagłówku),
-/// np. „VizRS Live · jan (Studio 1)”; bez znaków sterujących, do 40 znaków.
+/// np. „Panel · jan (Studio 1)”; bez znaków sterujących, do 40 znaków.
 pub fn operator_for(user: &str, station: Option<&str>) -> String {
     let st = url_decode(station.unwrap_or(""));
     let st = st.trim();
@@ -316,8 +316,8 @@ pub fn operator_for(user: &str, station: Option<&str>) -> String {
 fn operator_label(raw: &str) -> String {
     let name: String = raw.chars().filter(|c| !c.is_control()).take(40).collect();
     match name.trim() {
-        "" => "VizRS Live".into(),
-        n => format!("VizRS Live · {n}"),
+        "" => "Panel".into(),
+        n => format!("Panel · {n}"),
     }
 }
 
@@ -463,7 +463,7 @@ pub(crate) fn guard_approvals(app: &App, body: &[u8]) -> Option<Response> {
         return None;
     }
     let cg = app.cg.as_ref()?;
-    let old = match cg.send_as("GET", "/api/live/graphics", &[], "VizRS Live") {
+    let old = match cg.send_as("GET", "/api/live/graphics", &[], "Panel") {
         Ok(r) if r.status == 200 => json::parse(&String::from_utf8_lossy(&r.body)).ok(),
         _ => None,
     };
@@ -498,12 +498,7 @@ pub(crate) fn cg_thumb(app: &App, file: &str) -> Response {
     let Some(n) = thumb_page(file) else {
         return Response::error(404, "nieznana miniatura");
     };
-    match cg.send_as(
-        "GET",
-        &format!("/api/live/thumbs/{n}.png"),
-        &[],
-        "VizRS Live",
-    ) {
+    match cg.send_as("GET", &format!("/api/live/thumbs/{n}.png"), &[], "Panel") {
         Ok(r) if r.status == 200 && r.body.starts_with(b"\x89PNG\r\n\x1a\n") => {
             Response::new(200, "image/png", r.body)
         }

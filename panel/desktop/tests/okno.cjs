@@ -1,4 +1,4 @@
-// Test aplikacji VizRS Live w działaniu (otwiera okna): wzór – tests/e2e/shell.js VizRS CG System.
+// Test okna panelu VizRS CG Playout w działaniu (otwiera okna): wzór – tests/e2e/shell.js VizRS CG System.
 //   node desktop/tests/okno.cjs [vizrs-live] [vizrs-live-desktop]
 // Domyślnie server/target/release/vizrs-live i desktop/target/release/vizrs-live-desktop; atrapa mostu: tests/mock-bridge.cjs.
 // Kroki: start bez zapisanego panelu = okno „Połącz z panelem” (okno niczego nie uruchamia lokalnie), panel na serwerze
@@ -148,6 +148,6 @@ const run = (args, env = ENV, timeout = 60000) => {
     for (const k of kids) k.kill();
     fs.rmSync(tmp, { recursive: true, force: true });
   }
-  console.log(failed ? `\n${failed} NIEUDANYCH` : '\nWszystkie testy aplikacji VizRS Live zaliczone');
+  console.log(failed ? `\n${failed} NIEUDANYCH` : '\nWszystkie testy okna panelu zaliczone');
   process.exit(failed ? 1 : 0);
 })();

@@ -12,7 +12,7 @@ pub struct Settings {
     pub fps: String,
     /// Preset of software encoders without one; empty = ErsatzTV's.
     pub preset: String,
-    /// H.264 profile of libx264 without one (`-profile:v`); only from VizRS Live, empty = x264's.
+    /// H.264 profile of libx264 without one (`-profile:v`); only from the panel, empty = x264's.
     pub profile: String,
     /// Options of libx264 (`-x264-params`); empty = none.
     pub x264_params: String,
@@ -26,9 +26,9 @@ pub struct Settings {
     pub standby: String,
     /// What of an NVENC command stays on the card (VIZRS_FFMPEG_CUDA).
     pub cuda: Cuda,
-    /// Preset of NVENC encoders without one (p1–p7); only from VizRS Live, empty = ffmpeg's (p4).
+    /// Preset of NVENC encoders without one (p1–p7); only from the panel, empty = ffmpeg's (p4).
     pub nvenc_preset: String,
-    /// Preset of QSV encoders without one; only from VizRS Live, empty = the driver's.
+    /// Preset of QSV encoders without one; only from the panel, empty = the driver's.
     pub qsv_preset: String,
     /// B-frames of hardware encoders (NVENC, QSV, VAAPI) without `-bf`; empty = ffmpeg's.
     pub bframes: String,
@@ -105,7 +105,7 @@ impl Settings {
         .with_encoder_file(&std::env::var("VIZRS_FFMPEG_SETTINGS").unwrap_or_else(|_| encoder::DEFAULT_PATH.into()))
     }
 
-    /// The encoder settings of VizRS Live (`encoder.json`, src/encoder.rs) over
+    /// The encoder settings of the panel (`encoder.json`, src/encoder.rs) over
     /// those of the environment, key by key; `path` empty or no file = the environment's.
     pub fn with_encoder_file(self, path: &str) -> Settings {
         let env = Encoder {

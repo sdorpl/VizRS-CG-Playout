@@ -394,9 +394,9 @@ const inputsOf = (n) => inputs.filter((l) => l.channel === n).map((l, _, all) =>
 let cgShows = [{ id: '24-wieczor', channel: '24', title: 'Wieczór na żywo', duration: '01:00:00', plot: '', content_rating: '', collection: true, collection_id: 3, collection_name: 'LIVE · Wieczór na żywo', next: null, file_ok: true, airings: 0 },
         { id: '25-koncert', channel: '25', title: 'Koncert w studiu', duration: '01:00:00', plot: '', content_rating: '', collection: true, collection_id: 1, collection_name: 'LIVE · Koncert w studiu', next: null, file_ok: true, airings: 2 }];
 let encoder = { preset: 'veryfast', profile: '', x264_params: '', nvenc_preset: '', qsv_preset: '', bframes: '0' }; // koder nakładki (GET/PUT /api/live/encoder)
-  const log = (e) => asrun.push({ t: Date.now(), operator: 'VizRS Live · atrapa', ...e });
+  const log = (e) => asrun.push({ t: Date.now(), operator: 'Panel · atrapa', ...e });
   for (let i = 0; i < 8; i++) { const it = items(1, 8)[i]; asrun.push({ t: +new Date(it.Start), kind: 'item_start', title: it.Title }); if (i % 3 === 0) asrun.push({ t: +new Date(it.Start) + 10e3, kind: 'take', page: '101', layer: 10, title: it.Title, operator: 'reguła: on_clip' }); }
-  asrun.push({ t: now - 1800e3, kind: 'hold', operator: 'VizRS Live · MCR 1' }, { t: now - 1700e3, kind: 'release', operator: 'VizRS Live · MCR 1' });
+  asrun.push({ t: now - 1800e3, kind: 'hold', operator: 'Panel · MCR 1' }, { t: now - 1700e3, kind: 'release', operator: 'Panel · MCR 1' });
   http.createServer((q, r) => {
     const u = new URL(q.url, 'http://x');
     let b = '';
@@ -423,7 +423,7 @@ let encoder = { preset: 'veryfast', profile: '', x264_params: '', nvenc_preset: 
         const start = Date.parse(v.start), end = Date.parse(v.end);
         if (!(end > start) || !String(v.title || '').trim()) return reply(r, 400, { error: 'koniec po początku i tytuł' });
         if (windows.some((w) => w.channel === wm[1] && w.start < end && start < w.end)) return reply(r, 400, { error: `kanał ${wm[1]} ma już w tym czasie okno` });
-        const w = { id: (Date.now().toString(16) + windows.length.toString(16).padStart(4, '0')).padStart(16, '0').slice(-16), channel: wm[1], start, end, input: v.input || null, title: v.title.trim(), under: v.under || 'replace', created_by: 'VizRS Live · atrapa', keep: v.keep || null };
+        const w = { id: (Date.now().toString(16) + windows.length.toString(16).padStart(4, '0')).padStart(16, '0').slice(-16), channel: wm[1], start, end, input: v.input || null, title: v.title.trim(), under: v.under || 'replace', created_by: 'Panel · atrapa', keep: v.keep || null };
         windows.push(w);
         return reply(r, 201, { window: w });
       }

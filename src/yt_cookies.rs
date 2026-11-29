@@ -1,6 +1,6 @@
 // YouTube cookies for the yt-dlp of YouTube inputs (DOKUMENTACJA §1, Live
 // ingest): YouTube asks a server (an address of a data centre) to sign in, so
-// yt-dlp needs the cookies of a signed-in account. VizRS Live uploads them
+// yt-dlp needs the cookies of a signed-in account. The panel uploads them
 // (`PUT /api/live/youtube-cookies`, src/panel.rs) to
 // `<etv_config>/vizrs-live/youtube-cookies.txt` (mode 0600); the ingest
 // service sees the same file (`/etv-config/…` in its container) and hands
@@ -208,7 +208,7 @@ pub fn parse(text: &str) -> Result<Vec<Cookie>, String> {
 
 /// The Netscape file yt-dlp reads.
 pub fn to_netscape(cookies: &[Cookie]) -> String {
-    let mut text = format!("{HEADER}\n# VizRS CG Playout: ciasteczka YouTube z VizRS Live (yt-dlp, wejścia YouTube)\n\n");
+    let mut text = format!("{HEADER}\n# VizRS CG Playout: ciasteczka YouTube z panelu (yt-dlp, wejścia YouTube)\n\n");
     for cookie in cookies {
         text.push_str(&cookie.line());
         text.push('\n');

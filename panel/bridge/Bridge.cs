@@ -1016,7 +1016,7 @@ namespace VizRS.Bridge
                 {
                     if (await FrameRates.ForChannel(services, channel, cancellationToken) is { } rate)
                     {
-                        Console.WriteLine($"[vizrs-bridge] kanał {channel}: klatkaż {rate} (profil kodowania, VizRS Live)");
+                        Console.WriteLine($"[vizrs-bridge] kanał {channel}: klatkaż {rate} (profil kodowania, panel)");
                         return (TResponse)FrameRates.Some(typeof(TResponse), rate);
                     }
                 }

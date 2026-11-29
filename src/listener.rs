@@ -3,7 +3,7 @@
 // Each listener is an ffmpeg that waits for a publisher (RTMP `-listen 1`,
 // SRT `mode=listener`), remuxes it to MPEG-TS without transcoding and hands
 // it to the sidecar (`POST /ingest?channel=N`); then it listens again.
-// The list comes from the sidecar (`GET /ingest/listeners`, set in VizRS Live
+// The list comes from the sidecar (`GET /ingest/listeners`, set in the panel
 // through the live API) every few seconds; changed listeners restart, the
 // others go on. An older sidecar without it: `VIZRS_INGEST`.
 //
@@ -19,9 +19,9 @@
 //     VIZRS_DENO           the JavaScript runtime yt-dlp solves YouTube's challenges with
 //                          (default /vizrs/deno; none there = yt-dlp without one)
 //     VIZRS_YTDLP_COOKIES  a cookies file for yt-dlp (a server YouTube asks to sign in);
-//                          empty: the one VizRS Live uploads (src/yt_cookies.rs), a copy of
+//                          empty: the one the panel uploads (src/yt_cookies.rs), a copy of
 //     VIZRS_YTDLP_PANEL_COOKIES  (default /etv-config/vizrs-live/youtube-cookies.txt)
-//     VIZRS_YTDLP_KEEPALIVE_MIN  how often the session of the cookies from VizRS Live is
+//     VIZRS_YTDLP_KEEPALIVE_MIN  how often the session of the cookies from the panel is
 //                          kept alive and checked (minutes, default 30; 0 = never)
 //
 // A YouTube input (`1=https://www.youtube.com/…`) has no publisher: yt-dlp
@@ -50,11 +50,11 @@ const DEFAULT_FFMPEG: &str = "/usr/local/bin/ffmpeg";
 const DEFAULT_YTDLP: &str = "/vizrs/yt-dlp";
 /// Next to it (Dockerfile): with an account's cookies yt-dlp's web clients need it.
 const DEFAULT_DENO: &str = "/vizrs/deno";
-/// The cookies file VizRS Live uploads, as the ingest container sees the ErsatzTV config (compose).
+/// The cookies file the panel uploads, as the ingest container sees the ErsatzTV config (compose).
 const PANEL_COOKIES: &str = "/etv-config/vizrs-live/youtube-cookies.txt";
 /// A yt-dlp lookup that takes longer is stopped.
 const RESOLVE_LIMIT: Duration = Duration::from_secs(90);
-/// The session of the cookies from VizRS Live is kept alive this often (`VIZRS_YTDLP_KEEPALIVE_MIN`).
+/// The session of the cookies from the panel is kept alive this often (`VIZRS_YTDLP_KEEPALIVE_MIN`).
 const DEFAULT_KEEPALIVE_MIN: u64 = 30;
 /// The first keep-alive after the service starts (not at once: a restart of
 /// the container is not a reason to ask YouTube).
@@ -63,7 +63,7 @@ const KEEPALIVE_FIRST: Duration = Duration::from_secs(120);
 /// cookies, YouTube refreshes them as for a browser, and a session it ended
 /// shows (yt-dlp: "cookies are no longer valid", "Login details are needed").
 const KEEPALIVE_URL: &str = "https://www.youtube.com/feed/history";
-/// One yt-dlp with the cookies from VizRS Live at a time (inputs, keep-alive):
+/// One yt-dlp with the cookies from the panel at a time (inputs, keep-alive):
 /// two refreshing the same session at once would leave one with rotated-out
 /// cookies, which YouTube takes for stolen.
 static YTDLP_TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -91,7 +91,7 @@ const AGAIN: Duration = Duration::from_secs(1);
 const MAX_LISTENERS: usize = 16;
 /// How often the list is asked for from the sidecar.
 const POLL: Duration = Duration::from_secs(5);
-/// Ports in the container the compose file maps to the host (listeners set in VizRS Live use only these).
+/// Ports in the container the compose file maps to the host (listeners set in the panel use only these).
 pub const RTMP_PORTS: std::ops::RangeInclusive<u16> = 1936..=1943;
 pub const SRT_PORTS: std::ops::RangeInclusive<u16> = 9000..=9007;
 
@@ -183,7 +183,7 @@ pub fn rtmp_key(url: &str) -> Option<&str> {
     path.rsplit('/').next().filter(|k| !k.is_empty() && path.matches('/').count() >= 2)
 }
 
-/// What a publisher needs to reach a listener (live API, VizRS Live): RTMP server and
+/// What a publisher needs to reach a listener (live API, the panel): RTMP server and
 /// stream key as OBS asks for them, or the SRT address and passphrase. `host`
 /// "" = unknown (the panel puts in its own); a port given replaces the first
 /// port of the range (compose maps `INGEST_RTMP_PORT`/`INGEST_SRT_PORT` to it), the
@@ -260,7 +260,7 @@ pub fn port_of(url: &str) -> Option<u16> {
     Url::split(url).and_then(|u| u.netloc.rsplit_once(':').and_then(|(_, p)| p.parse().ok()))
 }
 
-/// What is wrong with a listener set in VizRS Live (ports the compose file maps,
+/// What is wrong with a listener set in the panel (ports the compose file maps,
 /// one listener per port, SRT passphrase 10–79 characters); `None` = fine.
 pub fn check_listeners(listeners: &[Listener]) -> Option<String> {
     let mut ports = Vec::new();
@@ -397,7 +397,7 @@ pub struct Settings {
     pub deno: OsString,
     /// A cookies file for yt-dlp (`VIZRS_YTDLP_COOKIES`), for a server YouTube asks to sign in.
     pub cookies: Option<OsString>,
-    /// Without it: the cookies file VizRS Live uploads (`VIZRS_YTDLP_PANEL_COOKIES`); yt-dlp gets a copy.
+    /// Without it: the cookies file the panel uploads (`VIZRS_YTDLP_PANEL_COOKIES`); yt-dlp gets a copy.
     pub panel_cookies: std::path::PathBuf,
     /// How often the session of those cookies is kept alive (`VIZRS_YTDLP_KEEPALIVE_MIN`); none = never.
     pub keepalive: Option<Duration>,
@@ -712,7 +712,7 @@ fn wait(running: &Running, time: Duration) -> bool {
 }
 
 /// The cookies yt-dlp gets for a YouTube input: `VIZRS_YTDLP_COOKIES` as it
-/// is, else a private copy of the file VizRS Live uploads (yt-dlp writes the
+/// is, else a private copy of the file the panel uploads (yt-dlp writes the
 /// file it reads, and two inputs at once must not write the same one), made
 /// again whenever the panel's file changes. YouTube rotates a session's
 /// cookies and takes the old ones, used again, for stolen – the session ends
@@ -750,16 +750,16 @@ impl Cookies {
         self.ended = false;
         let Some(now) = now else {
             let _ = std::fs::remove_file(&self.copy);
-            return (None, was.map(|_| "YouTube cookies removed in VizRS Live".to_owned()));
+            return (None, was.map(|_| "YouTube cookies removed in the panel".to_owned()));
         };
         // A copy with the panel file's mode (0600: it is a sign-in).
         let _ = std::fs::remove_file(&self.copy);
         match std::fs::copy(panel, &self.copy) {
             Ok(_) => {
                 self.seen = Some(now);
-                (Some(self.copy.clone().into_os_string()), Some(format!("YouTube cookies from VizRS Live ({} bytes)", now.0)))
+                (Some(self.copy.clone().into_os_string()), Some(format!("YouTube cookies from the panel ({} bytes)", now.0)))
             }
-            Err(e) => (None, Some(format!("YouTube cookies from VizRS Live: {e}"))),
+            Err(e) => (None, Some(format!("YouTube cookies from the panel: {e}"))),
         }
     }
 
@@ -769,7 +769,7 @@ impl Cookies {
     }
 
     /// YouTube ended the session of these cookies (yt-dlp lost the sign-in
-    /// cookies, or said they are no longer valid): marked for VizRS Live, a
+    /// cookies, or said they are no longer valid): marked for the panel, a
     /// line for the log – once, until the panel's file changes.
     pub fn session_ended(&mut self) -> Option<String> {
         let panel = self.panel.as_deref()?;
@@ -777,7 +777,7 @@ impl Cookies {
             return None;
         }
         mark_ended(panel);
-        Some("YouTube ended the account's session (sign-in cookies deleted) – upload new cookies in VizRS Live".to_owned())
+        Some("YouTube ended the account's session (sign-in cookies deleted) – upload new cookies in the panel".to_owned())
     }
 
     /// After yt-dlp: cookies it refreshed in the copy replace the panel's
@@ -823,11 +823,11 @@ impl Cookies {
         match written {
             Ok(()) => {
                 self.seen = signature(panel);
-                Some("YouTube refreshed the cookies; kept for VizRS Live's file".to_owned())
+                Some("YouTube refreshed the cookies; kept for the panel's file".to_owned())
             }
             Err(e) => {
                 let _ = std::fs::remove_file(&temporary);
-                Some(format!("YouTube refreshed the cookies; VizRS Live's file not updated: {e}"))
+                Some(format!("YouTube refreshed the cookies; the panel's file not updated: {e}"))
             }
         }
     }
@@ -842,7 +842,7 @@ impl Drop for Cookies {
 }
 
 /// `youtube-cookies.ended` next to the panel's file (src/yt_cookies.rs): the
-/// time YouTube ended the session, for VizRS Live; a new upload removes it.
+/// time YouTube ended the session, for the panel; a new upload removes it.
 /// Owned like the folder, so that the sidecar's user may remove it.
 fn mark_ended(panel: &std::path::Path) {
     if let Some(folder) = panel.parent() {
@@ -864,7 +864,7 @@ fn write_owned(path: &std::path::Path, text: &str) {
 /// yt-dlp's warning that YouTube ended the session of the cookies.
 fn rotated_note(stderr: &str) -> &'static str {
     if stderr.contains("cookies are no longer valid") {
-        "the cookies are no longer valid (YouTube ended the session: rotated, signed out or used elsewhere) – upload new ones in VizRS Live; "
+        "the cookies are no longer valid (YouTube ended the session: rotated, signed out or used elsewhere) – upload new ones in the panel; "
     } else {
         ""
     }
@@ -875,9 +875,9 @@ pub fn sign_in_hint(error: &str, cookies: bool) -> &'static str {
     if !error.contains("Sign in to confirm") && !error.contains("--cookies") {
         ""
     } else if cookies {
-        " (with the cookies: they may have expired or the account signed out – upload new ones in VizRS Live)"
+        " (with the cookies: they may have expired or the account signed out – upload new ones in the panel)"
     } else {
-        " (upload the cookies of a signed-in account in VizRS Live: Sloty na żywo, Ciasteczka YouTube)"
+        " (upload the cookies of a signed-in account in the panel: Sloty na żywo, Ciasteczka YouTube)"
     }
 }
 
@@ -1004,21 +1004,21 @@ pub fn keepalive_verdict(success: Option<bool>, stderr: &str) -> Kept {
 }
 
 /// `youtube-cookies.checked` next to the panel's file (src/yt_cookies.rs):
-/// when a keep-alive last found the session on, for VizRS Live.
+/// when a keep-alive last found the session on, for the panel.
 fn mark_checked(panel: &std::path::Path) {
     if let Some(folder) = panel.parent() {
         write_owned(&folder.join(crate::yt_cookies::CHECKED), &crate::time::iso_time(crate::time::now_ms()));
     }
 }
 
-/// Keeps the session of the cookies from VizRS Live alive: every
+/// Keeps the session of the cookies from the panel alive: every
 /// `keepalive` yt-dlp reads one entry of a page only a signed-in account
 /// sees, with a copy of them; what YouTube refreshed goes back to the panel's
 /// file (`keep_refreshed`), as after an input's lookup. A browser does this
 /// every few minutes; inputs alone ask YouTube only when they start and when
 /// a broadcast's address runs out (about 6 h), and a session left alone for
 /// hours ended (S1 2026-11-21, seen only when the input was chosen again).
-/// An ended session is marked for VizRS Live at once; then nothing until new
+/// An ended session is marked for the panel at once; then nothing until new
 /// cookies. Own cookies (`VIZRS_YTDLP_COOKIES`): not this service's to keep.
 fn keepalive(settings: &Settings, every: Duration) {
     let Some(panel) = settings.cookies.is_none().then(|| settings.panel_cookies.clone()) else { return };
@@ -1558,7 +1558,7 @@ mod tests {
         assert!(cookies.file(&from_panel).1.is_some());
         assert_eq!(std::fs::read_to_string(&copy).unwrap(), "second", "new ones from the panel win");
         crate::yt_cookies::remove(&dir).unwrap();
-        assert_eq!(cookies.file(&from_panel), (None, Some("YouTube cookies removed in VizRS Live".into())));
+        assert_eq!(cookies.file(&from_panel), (None, Some("YouTube cookies removed in the panel".into())));
         assert!(!copy.exists());
         crate::yt_cookies::save(&dir, "three").unwrap();
         cookies.file(&from_panel);

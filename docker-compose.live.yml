@@ -1,4 +1,4 @@
-# Panel VizRS CG Playout (panel/, dawny VizRS Live) zamiast web GUI ErsatzTV.
+# Panel VizRS CG Playout (panel/) zamiast web GUI ErsatzTV.
 # Nakładka bez plików z hosta i bez budowania – działa też w Portainerze (stos z GitHuba,
 # „Additional paths”: docker-compose.live.yml, na Ampere po docker-compose.ampere.yml):
 #
@@ -100,6 +100,6 @@ configs:
       	}
       	handle {
       		header Content-Type "text/plain; charset=utf-8"
-      		respond "403: web GUI ErsatzTV legacy jest zamkniete - operatorzy pracuja w panelu VizRS Live." 403
+      		respond "403: web GUI ErsatzTV legacy jest zamkniete - operatorzy pracuja w panelu VizRS CG Playout." 403
       	}
       }

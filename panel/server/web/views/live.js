@@ -1,5 +1,5 @@
-// Widoki „Sloty na żywo” (stanowisko MCR) i „Audycje LIVE” – całe dawne VizRS Live Panel z VizRS CG Playout (`/live`, tam już usunięte)
-// przeniesione do VizRS Live. Logika (odbiór sygnału, przejęcie kanału, pliki audycji) zostaje w CG Playout;
+// Widoki „Sloty na żywo” (stanowisko MCR) i „Audycje LIVE” – dawna strona `/live` sidecara (tam już usunięta)
+// przeniesiona do panelu. Logika (odbiór sygnału, przejęcie kanału, pliki audycji) zostaje w CG Playout;
 // panel rozmawia z nim przez pośrednika serwera /api/cg/live/… (token CG zostaje w serwerze).
 
 import { VIEWS, S, h, head, panel, pill, btn, table, toast, cmd, cmdNote, confirmDlg, dialog, has, route, pad2, hm, pl, operatorName, onChannel } from '../core.js';

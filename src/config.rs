@@ -105,7 +105,7 @@ pub struct Config {
     pub etv_url: String,
     /// The overlay's encoder settings from the environment (`VIZRS_FFMPEG_PRESET`,
     /// `VIZRS_FFMPEG_X264_PARAMS`, `VIZRS_FFMPEG_NVENC_BF`, the same `.env` as the
-    /// ErsatzTV service): only the first filling of `encoder.json`, which VizRS Live edits.
+    /// ErsatzTV service): only the first filling of `encoder.json`, which the panel edits.
     pub ffmpeg_encoder: crate::encoder::Encoder,
     /// The ErsatzTV programs in the image, and the volume they go to; "" = not installed.
     pub client_source: String,
@@ -165,7 +165,7 @@ pub struct Config {
     pub ingest_anytime: bool,
     /// A live source silent this long has ended (seconds, at least 1).
     pub ingest_idle_seconds: f64,
-    /// The listeners' `VIZRS_INGEST` (`kanał=URL; …`), for VizRS Live to show
+    /// The listeners' `VIZRS_INGEST` (`kanał=URL; …`), for the panel to show
     /// publishers where to send; the listener service reads its own copy.
     pub ingest_listeners: String,
     /// Host publishers reach the listeners at ("" = the panel's own host).
@@ -174,9 +174,9 @@ pub struct Config {
     pub ingest_rtmp_port: Option<u16>,
     pub ingest_srt_port: Option<u16>,
     /// Live programmes written as Remote Streams for ErsatzTV's schedule; only
-    /// the first filling of `shows.json`, which VizRS Live edits (live API).
+    /// the first filling of `shows.json`, which the panel edits (live API).
     pub live_shows: Vec<LiveShow>,
-    /// Token of the live API (`/api/live/*`, for VizRS Live); "" = API off.
+    /// Token of the live API (`/api/live/*`, for the panel); "" = API off.
     pub panel_token: String,
     /// Where alarms of the as-run log go (K17): `POST {kind, channel, text, t}`; "" = nowhere.
     pub alert_webhook: String,

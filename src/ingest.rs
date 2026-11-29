@@ -39,7 +39,7 @@
 // second one while the first is live is refused (an active takeover is not
 // pre-empted, as in VizRS ffPlayout System).
 //
-// The live API (src/panel.rs, VizRS Live) decides per channel: a held channel is not live
+// The live API (src/panel.rs, the panel) decides per channel: a held channel is not live
 // for the overlay and its readers, though its source stays connected, and
 // `anytime` of a channel overrides `ingest_anytime`.
 

@@ -22,6 +22,6 @@
 	}
 	handle {
 		header Content-Type "text/plain; charset=utf-8"
-		respond "403: web GUI ErsatzTV legacy jest zamkniete - operatorzy pracuja w panelu VizRS Live." 403
+		respond "403: web GUI ErsatzTV legacy jest zamkniete - operatorzy pracuja w panelu VizRS CG Playout." 403
 	}
 }

@@ -1,8 +1,8 @@
-# Plan rozwoju VizRS Live (PLAN-mcr) – braki wobec legacy, wzorzec Viz Channel Branding, legacy czy Next
+# Plan rozwoju panelu VizRS CG Playout (PLAN-mcr) – braki wobec legacy, wzorzec Viz Channel Branding, legacy czy Next
 
 > **Stan:** gałąź `next-v`, wydanie testowe 1.3.0-test.1 (2026-11-10): K1–K11, K18 zrobione; K12–K14, K17 – panel gotowy, czeka na VizRS CG Playout; K15–K16 – kontrakt; Q1 zamknięte (2026-11-28: OBS sprawdzone ręcznie, test Plexa usunięty decyzją użytkownika); decyzja legacy/Next: **A – legacy** (§6), próba N0/N1 odrzucona (2026-11-28, §8.7). Nagła emisja live (§5): K22–K24 zrobione i wydane w 26.11.36 (K24 drogą W1). K25 – kreator szablonu dnia, K26 – kreator dla playoutu blokowego, K27 – ramówka dnia i K28 – D3, jedna droga zapisu do legacy, zrobione (2026-11-28, wydane w 26.11.37) – cały plan z decyzji 2026-11-28 „dokończ cały plan” wykonany. Stan prac: [../STATUS.md](../STATUS.md), znane braki: [../LUKI.md](../LUKI.md), opis działania: [../DOKUMENTACJA.md](../DOKUMENTACJA.md).
 >
-> **Jedyny dokument planów rozwoju VizRS Live** (decyzja użytkownika 2026-11-09): nowe plany i punkty panelu dopisuj tutaj – nowy punkt w tabeli §4 (w miejscu kolejki, które mu odpowiada) i opis w §5, nowe analizy jako kolejne sekcje – zamiast zakładać nowe pliki `PLAN-*.md`. Zakończone plany [PLAN-rozbudowy.md](archiwum/PLAN-rozbudowy.md) i [PLAN-makieta.md](archiwum/PLAN-makieta.md) zostają jako archiwum.
+> **Jedyny dokument planów rozwoju panelu** (decyzja użytkownika 2026-11-09): nowe plany i punkty panelu dopisuj tutaj – nowy punkt w tabeli §4 (w miejscu kolejki, które mu odpowiada) i opis w §5, nowe analizy jako kolejne sekcje – zamiast zakładać nowe pliki `PLAN-*.md`. Zakończone plany [PLAN-rozbudowy.md](archiwum/PLAN-rozbudowy.md) i [PLAN-makieta.md](archiwum/PLAN-makieta.md) zostają jako archiwum.
 >
 > Treść: §4 tabela punktów (stan – jedyne źródło), §5 punkty otwarte, §7 harmonogram w stylu ffplayout (podstawa K27), §9 zdublowane funkcje (podstawa K28). Analizy §1–§3, §6, §8 i opisy punktów zrobionych – [archiwum/PLAN-mcr-zrobione.md](archiwum/PLAN-mcr-zrobione.md) (sesja planu czyta tylko ten plik; archiwum – gdy punkt się do niego odwołuje).
 
@@ -91,7 +91,7 @@ Decyzja: **A – legacy** (2026-11-09); analiza w archiwum: [PLAN-mcr-zrobione.m
 
 ## 7. Harmonogram w stylu ffplayout – analiza (2026-11-11)
 
-**Pytanie użytkownika:** czy sposób układania ramówki z [ffplayout](https://github.com/ffplayout/ffplayout) da się dodać do VizRS Live? **Krótka odpowiedź:** tak, ale tylko jego część „ramówka dnia jako lista plików z wyliczonymi godzinami” i „generator z szablonu”. Da się to zbudować w samym panelu, na komendach z białej listy, bez nowego kodu C#. Nie przeniesiemy tego, co w ffplayout robi silnik: punktów wejścia i wyjścia klipu, cięcia klipu, przeskoku w czasie i edycji tego, co właśnie leci, ze skutkiem od razu. Ani legacy, ani Next tego nie umieją.
+**Pytanie użytkownika:** czy sposób układania ramówki z [ffplayout](https://github.com/ffplayout/ffplayout) da się dodać do panelu? **Krótka odpowiedź:** tak, ale tylko jego część „ramówka dnia jako lista plików z wyliczonymi godzinami” i „generator z szablonu”. Da się to zbudować w samym panelu, na komendach z białej listy, bez nowego kodu C#. Nie przeniesiemy tego, co w ffplayout robi silnik: punktów wejścia i wyjścia klipu, cięcia klipu, przeskoku w czasie i edycji tego, co właśnie leci, ze skutkiem od razu. Ani legacy, ani Next tego nie umieją.
 
 **Źródła:** `ffplayout/ffplayout` na `main`, commit `5482009` (2026-11-09): README, `docs/playlist_gen.md`, `docs/folder_mode.md`, `crates/app/src/utils/generator.rs`, `crates/app/src/player/input/playlist.rs`, `frontend/src/views/PlayerView.vue`, `components/player/PlaylistGenerator.vue`, `composables/helper.ts` (`processPlaylist`). Legacy: `ErsatzTV/legacy` `main` (2026-11-11), `ErsatzTV.Core/Domain/{ProgramScheduleItem,ProgramScheduleAlternate,CollectionType}.cs`, `Scheduling/PlayoutTemplate.cs`.
 
@@ -143,7 +143,7 @@ Propozycja N0–N7 odrzucona 2026-11-28; analiza w archiwum: [PLAN-mcr-zrobione.
 
 ## 9. Zdublowane funkcje w pakiecie VizRS – analiza i porządki (2026-11-11)
 
-Przegląd VizRS Live wobec VizRS CG Playout i VizRS CG System. Kodu przeniesionego między repozytoriami nie ma (własne HTTP i JSON w każdym to zasada „zero zależności”), ale te same czynności dało się wykonać w kilku miejscach.
+Przegląd panelu (dawny VizRS Live) wobec sidecara CG Playout i VizRS CG System. Kodu przeniesionego między repozytoriami nie ma (własne HTTP i JSON w każdym to zasada „zero zależności”), ale te same czynności dało się wykonać w kilku miejscach.
 
 | # | Dublowanie | Decyzja / stan |
 |---|---|---|

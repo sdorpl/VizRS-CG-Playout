@@ -150,7 +150,7 @@ impl Bridge {
     }
 
     fn call(&self, method: &str, path: &str, body: &[u8], ct: &str) -> Result<Reply, String> {
-        self.call_as(method, path, body, ct, "VizRS Live")
+        self.call_as(method, path, body, ct, "Panel")
     }
 
     /// GET zwykłej ścieżki usługi – bez przedrostka i bez tokenu (strumienie `/iptv/…` legacy,

@@ -1,4 +1,4 @@
-// VizRS Live – rdzeń UI: DOM, API mostu, komunikaty, router, etykiety PL.
+// Panel VizRS CG Playout – rdzeń UI: DOM, API mostu, komunikaty, router, etykiety PL.
 // Cały tekst trafia do DOM przez textContent (dane z legacy są obce).
 
 export const main = document.getElementById('main');
@@ -96,7 +96,7 @@ export const shortError = (msg) => String(msg).replace(/\s+at\s+[A-Z][\w`<>]*(\.
 export function toast(msg, kind) {
   const t = document.getElementById('toast');
   const text = shortError(msg);
-  if (text !== String(msg)) console.warn('VizRS Live – pełny komunikat:', msg);
+  if (text !== String(msg)) console.warn('Panel VizRS CG Playout – pełny komunikat:', msg);
   t.textContent = text;
   t.title = text !== String(msg) ? String(msg) : '';
   t.className = 'toast' + (kind ? ' ' + kind : '');
@@ -125,7 +125,7 @@ export const confirmDlg = (title, text, okText = 'Tak', cls = 'danger') =>
 // ---------- API ----------
 export class ApiError extends Error {}
 
-/** Nazwa stanowiska / operatora (pasek górny) – trafia do dziennika CG Playout jako „VizRS Live · nazwa”. */
+/** Nazwa stanowiska / operatora (pasek górny) – trafia do dziennika CG Playout jako „Panel · nazwa”. */
 export function operatorName(set) {
   try {
     if (set != null) localStorage.setItem('vizrs-live-operator', set);

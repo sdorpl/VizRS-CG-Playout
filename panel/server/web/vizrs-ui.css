@@ -1,4 +1,4 @@
-/* vizrs-ui.css – wspólny rdzeń wyglądu rodziny VizRS (wzór: panel VizRS Live, „Wygląd 1.3”).
+/* vizrs-ui.css – wspólny rdzeń wyglądu rodziny VizRS (wzór: panel VizRS CG Playout, „Wygląd 1.3”).
    Tokeny powierzchni, promieni i cieni; bursztynowy akcent, czerwień = antena; przyciski, pola, pigułki stanu z kropką,
    pasek górny, menu z ikonami (zwijane do paska ikon, na wąskim ekranie ≤ 760 px szuflada spod ☰), tabele, formularze,
    okna (.overlay/.dialog), komunikaty (.toast), karty. Kolory tylko przez zmienne z :root.

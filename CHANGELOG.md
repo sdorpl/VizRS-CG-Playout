@@ -4,6 +4,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+- **Nazwa „VizRS CG Playout” zamiast „VizRS Live” w napisach, logach i dokumentacji (D1).** Podpis operacji panelu w dzienniku CG Playout i nagłówku `X-Operator`: `Panel · stanowisko` (dotąd `VizRS Live · …`; starsze wpisy dziennika bez zmian); komunikaty sidecara o ciasteczkach YouTube mówią „the panel”; klient Jellyfin/Emby przedstawia się jako `VizRS CG Playout`; odpowiedź 403 proxy dla web GUI legacy wskazuje panel VizRS CG Playout. Nazwy plików, obrazów i zmiennych (`vizrs-live`, `VIZRS_LIVE_*`) bez zmian.
+
 ## 26.11.38 (2026-11-29)
 
 - **Okno panelu: tytuł bez licznika z menu, nagłówek „CG Playout”.** Tytuł okna brał cały tekst pozycji menu razem z licznikiem („Kanały1 – VizRS CG Playout”) – teraz sama nazwa ekranu; nagłówek panelu „VizRS Live” zastąpiła nazwa produktu „VizRS CG Playout” (D1).

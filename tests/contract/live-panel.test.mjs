@@ -1,4 +1,4 @@
-// Live API for VizRS Live (DOKUMENTACJA §1, Live API; src/panel.rs): the token
+// Live API for the panel (DOKUMENTACJA §1, Live API; src/panel.rs): the token
 // (no page and no cookie), refusal of other sites, the live programmes wizard against a
 // fake ErsatzTV (file, library scan, smart collection, guide), holding a
 // channel through /ingest/state, and the first filling of shows.json from
@@ -46,7 +46,7 @@ test("the live API is off without a token, needs it and has no page of its own",
   assert.equal((await fetch(`${off.url}/api/live/state`)).status, 404);
 
   const { cg } = await setup(t);
-  assert.equal((await fetch(`${cg.url}/live`)).status, 404, "the operator's page is VizRS Live");
+  assert.equal((await fetch(`${cg.url}/live`)).status, 404, "the operator's page is the panel");
   assert.equal((await fetch(`${cg.url}/live?token=${TOKEN}`)).status, 404);
   assert.equal((await fetch(`${cg.url}/api/live/state`)).status, 401);
   assert.equal((await fetch(`${cg.url}/api/live/state`, { headers: { Cookie: `vizrs_panel=${TOKEN}` } })).status, 401, "no cookie login");
@@ -110,7 +110,7 @@ test("a live programme from the panel is a file, a scan and a smart collection i
   assert.ok(scan.body.steps.every((s) => s.ok));
   assert.equal(etv.collections[0].name, "LIVE · Rozmowa wieczoru");
 
-  // K28: the Reset of a playout is gone (VizRS Live rebuilds with Refresh through its bridge).
+  // K28: the Reset of a playout is gone (the panel rebuilds with Refresh through its bridge).
   assert.equal((await api("POST", "channels/4/rebuild")).status, 404);
   assert.ok(!etv.calls.some((c) => c.url.includes("/playout/reset")));
 
@@ -123,7 +123,7 @@ test("a live programme from the panel is a file, a scan and a smart collection i
   assert.ok(log.some((l) => l.operator === "MCR 1" && l.action === "usunięta audycja „Rozmowa wieczoru”"));
 });
 
-test("with etv_steps: panel the sidecar writes only the file and says what VizRS Live does in ErsatzTV (K28)", async (t) => {
+test("with etv_steps: panel the sidecar writes only the file and says what the panel does in ErsatzTV (K28)", async (t) => {
   const { etv, folder, api } = await setup(t);
   assert.ok((await api("GET", "state")).body.features.includes("shows_panel_steps"));
   assert.equal((await api("PUT", "settings", { library: 7 })).status, 200);
@@ -149,7 +149,7 @@ test("with etv_steps: panel the sidecar writes only the file and says what VizRS
   assert.ok(existsSync(path.join(folder, "vizrs-live", "4-rozmowa-dnia.yml")));
   assert.equal(writes(), before, "nothing written to ErsatzTV");
 
-  // VizRS Live makes the collection through its bridge; the scan with the marker only reads it back.
+  // The panel makes the collection through its bridge; the scan with the marker only reads it back.
   etv.collections.push({ id: 77, name: "LIVE · Rozmowa dnia", query: created.body.etv.collection_query });
   const read = await api("POST", "shows/scan", panel);
   assert.equal(read.status, 200);
@@ -184,10 +184,10 @@ test("with etv_steps: panel the sidecar writes only the file and says what VizRS
   assert.equal(removed.body.etv.collection_id, 77);
   assert.equal(removed.body.etv.library, 7);
   assert.ok(!existsSync(path.join(folder, "vizrs-live", "4-rozmowa-dnia.yml")));
-  assert.equal(etv.collections.length, 1, "the bridge of VizRS Live removes it, not the sidecar");
+  assert.equal(etv.collections.length, 1, "the bridge of the panel removes it, not the sidecar");
   assert.equal(writes(), before, "still nothing written to ErsatzTV");
 
-  // Without the marker (an older VizRS Live) the sidecar makes the steps as before.
+  // Without the marker (an older panel) the sidecar makes the steps as before.
   const old = await api("POST", "shows", { channel: "4", title: "Stara droga", duration: 60, etv_steps: "cg" });
   assert.deepEqual(old.body.steps.map((s) => [s.step, s.ok]), [["file", true], ["scan", true], ["collection", true]]);
   assert.equal(old.body.etv, undefined);
@@ -237,7 +237,7 @@ test("an emergency live window: planned, checked, takes the channel over, surviv
   assert.equal((await api("POST", "channels/4/windows", { start: iso(now + 3.6e6), end: iso(now + 7.2e6), title: " " })).status, 400);
   assert.equal((await api("POST", "channels/4/windows", { start: iso(now + 3.6e6), end: iso(now + 7.2e6), title: "x", input: "0011223344556677" })).status, 400);
   const keep = await api("POST", "channels/4/windows", { start: iso(now + 3.6e6), end: iso(now + 7.2e6), title: "x", under: "keep" });
-  assert.equal(keep.status, 400, "keep needs the alternate schedule VizRS Live put in ErsatzTV");
+  assert.equal(keep.status, 400, "keep needs the alternate schedule the panel put in ErsatzTV");
   assert.equal((await api("POST", "channels/4/windows", { start: iso(now + 3.6e6), end: iso(now + 7.2e6), title: "x", keep: { playout: 1, schedule: 2, date: "2026-11-28" } })).status, 400, "keep only with under: keep");
   assert.equal((await api("POST", "channels/4; x/windows", { start: iso(now + 3.6e6), end: iso(now + 7.2e6), title: "x" })).status, 400);
 
@@ -278,7 +278,7 @@ test("an emergency live window: planned, checked, takes the channel over, surviv
   for (let i = 0; i < 30 && (await ingestState(again.url, "4")).window !== "Pilne: konferencja"; i++) await new Promise((r) => setTimeout(r, 100));
   assert.equal((await ingestState(again.url, "4")).window, "Pilne: konferencja", "the window survives a restart");
 
-  // K24: a window that keeps the episode carries what VizRS Live put in ErsatzTV and stays after its end for the clean-up.
+  // K24: a window that keeps the episode carries what the panel put in ErsatzTV and stays after its end for the clean-up.
   const kept = await api("POST", "channels/5/windows", { start: iso(now), end: iso(now + 2000), title: "Zachowaj", under: "keep", keep: { playout: 3, schedule: 41, date: "2026-11-28" } });
   assert.equal(kept.status, 201, JSON.stringify(kept.body));
   assert.deepEqual(kept.body.window.keep, { playout: 3, schedule: 41, date: "2026-11-28" });
@@ -286,7 +286,7 @@ test("an emergency live window: planned, checked, takes the channel over, surviv
   const after = (await api("GET", "channels/5/windows")).body.windows;
   assert.deepEqual(after.map((w) => [w.title, w.over, w.active]), [["Zachowaj", true, false]], "over, kept for the clean-up");
   assert.equal((await ingestState(cg.url, "5")).window, null);
-  assert.equal((await api("DELETE", `channels/5/windows/${kept.body.window.id}`)).status, 200, "VizRS Live cleaned up");
+  assert.equal((await api("DELETE", `channels/5/windows/${kept.body.window.id}`)).status, 200, "The panel cleaned up");
   assert.equal((await api("GET", "channels/5/windows")).body.windows.length, 0);
 
   // Removed while on: the channel is back to the hold from before at once.
@@ -475,7 +475,7 @@ test("choosing another input takes the source on the channel off at once; the ch
   chosen.socket.destroy();
 });
 
-// K12–K17 of VizRS Live's PLAN-mcr: the layers on air, TAKE / CONTINUE / OUT by
+// K12–K17 of PLAN-mcr: the layers on air, TAKE / CONTINUE / OUT by
 // hand, the as-run log and the alarm webhook. `features` of the state says which
 // of them this build has, so an older sidecar never breaks a newer panel.
 test("the state carries the layers on air and what this build can do", async (t) => {
@@ -528,7 +528,7 @@ test("TAKE, CONTINUE and OUT by hand reach VizRS and the as-run log", async (t) 
   const kinds = log.entries.map((e) => e.kind);
   assert.deepEqual(kinds, ["take", "continue", "out"], JSON.stringify(log.entries));
   assert.equal(log.entries[0].page, "101");
-  assert.equal(log.entries[0].operator, "MCR 1", "the operator as VizRS Live sent it (it adds its own prefix)");
+  assert.equal(log.entries[0].operator, "MCR 1", "the operator as the panel sent it (it adds its own prefix)");
   assert.equal(log.entries[1].layer, 10);
   assert.ok(existsSync(path.join(folder, "vizrs-live", "asrun", `asrun-${day}.jsonl`)));
 

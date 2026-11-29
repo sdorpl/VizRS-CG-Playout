@@ -1,4 +1,4 @@
-// VizRS Live – „kiedy obowiązuje”: dni tygodnia, dni miesiąca, miesiące, zakres dat.
+// Panel VizRS CG Playout – „kiedy obowiązuje”: dni tygodnia, dni miesiąca, miesiące, zakres dat.
 // Wspólne dla harmonogramów zastępczych playoutu klasycznego (ReplacePlayoutAlternateSchedule)
 // i kalendarza szablonów playoutu blokowego (ReplacePlayoutTemplate) – legacy wybiera jedne i drugie
 // tym samym selektorem (AlternateScheduleSelector): pierwsza pasująca pozycja wg kolejności wygrywa.

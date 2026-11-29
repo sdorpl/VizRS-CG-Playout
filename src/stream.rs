@@ -355,7 +355,7 @@ pub fn stream_carried(
         at.unwrap_or(base)
     };
     let frame_at = |base: Instant, n: u64| source.frame_at(moment(base, n));
-    // Graphics off the air (VizRS Live): transparent frames, whatever the source has.
+    // Graphics off the air (the panel): transparent frames, whatever the source has.
     let off = crate::frames::graphics_off;
     let kept = Duration::from_secs_f64(lead_s) + SAMPLE_DELAY + if raw { RAW_LATE } else { LATE };
 

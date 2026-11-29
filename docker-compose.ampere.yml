@@ -9,7 +9,7 @@
 # (FFmpeg profile: Hardware Acceleration None). The next streaming engine
 # ignores the profile's preset (x264 would run at medium, too slow here), so
 # the ffmpeg overlay sets it: VIZRS_FFMPEG_PRESET, ultrafast by default (S1 and
-# S2, two channels each with a continuous ticker; VizRS Live sets it per server
+# S2, two channels each with a continuous ticker; the panel sets it per server
 # afterwards, encoder.json). Frame blending off: too heavy for these cores.
 #
 # CPU split for 4 OCPUs: the sidecar (Chromium, PNG decode, scaling) is
@@ -40,7 +40,7 @@ services:
       VIZRS_BROWSER_ARGS: ${VIZRS_BROWSER_ARGS:---num-raster-threads=2 --disable-smooth-scrolling}
       # A1 cores are slower per thread than x86: a little more player buffer.
       LEAD_SECONDS: ${LEAD_SECONDS:-5}
-      # First filling of the encoder VizRS Live sets (encoder.json), as for ersatztv below.
+      # First filling of the encoder the panel sets (encoder.json), as for ersatztv below.
       VIZRS_FFMPEG_PRESET: ${VIZRS_FFMPEG_PRESET:-ultrafast}
 
   ersatztv:
@@ -53,7 +53,7 @@ services:
       # keeps to the clock and the graphics do not jump (S1, 2026-11-13; DOKUMENTACJA §5).
       VIZRS_FFMPEG_SYNC_RAM: ${VIZRS_FFMPEG_SYNC_RAM:-1}
       # s1 and s2 broadcast at 25 fps (1600x900@25) unless set: set empty, each channel's
-      # frame rate comes from its FFmpeg profile (VizRS Live: Profile kodowania → Klatkaż),
+      # frame rate comes from its FFmpeg profile (the panel: Profile kodowania → Klatkaż),
       # e.g. 30 for a 60 fps YouTube relay (S1, 2026-11-20).
       VIZRS_FFMPEG_FPS: ${VIZRS_FFMPEG_FPS-25}
       VIZRS_FFMPEG_FPS_BLEND: ${VIZRS_FFMPEG_FPS_BLEND:-}

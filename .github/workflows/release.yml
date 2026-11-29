@@ -3,7 +3,7 @@ name: Release
 #   binarka vizrs-cg (Rust) z client/ (vizrs-etv-client i vizrs-ffmpeg, statyczne musl) i etv/: Linux x86_64 i arm64 (.tar.gz)
 #   obraz Docker ghcr.io/<właściciel>/vizrs-cg:<wersja> i :latest (amd64 + arm64)
 #   obraz ghcr.io/<właściciel>/vizrs-seed:<wersja> i :latest (dane startowe i programy ErsatzTV; stosy s1 i s2)
-#   panel (panel/, dawny VizRS Live): binarka vizrs-live (musl, x86_64 i arm64), obrazy
+#   panel (panel/): binarka vizrs-live (musl, x86_64 i arm64), obrazy
 #   ghcr.io/<właściciel>/vizrs-live:<wersja> i vizrs-live-legacy:<wersja>[-legacy<wersja>] (amd64 + arm64), AppImage okna panelu
 #   VizRS-CG-Playout-<wersja>-x86_64.AppImage; jedna wersja produktu: Cargo.toml = panel/server = panel/desktop = tauri.conf.json = most
 #   wydanie na GitHubie z sumami SHA256SUMS.txt (ręcznie bez `publish`: szkic)

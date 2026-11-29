@@ -1,4 +1,4 @@
-// VizRS Live – panel kanału. Wejście UI: start, stan mostu w pasku górnym, router.
+// Panel VizRS CG Playout. Wejście UI: start, stan mostu w pasku górnym, router.
 // Dane: komendy ErsatzTV legacy przez most (POST /api/cmd/{Nazwa}); moduły:
 //   core.js (DOM, API, komunikaty, router, PL) · form.js (formularz z metadanych)
 //   parts.js („lista + edytor”, edytor pozycji, wybór treści, grupy, oś doby) · when.js (dni, miesiące, zakres dat)

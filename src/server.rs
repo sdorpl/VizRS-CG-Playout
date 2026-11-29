@@ -31,13 +31,13 @@
 //                         a further frame stream of the session in those
 //                         zones (empty = the whole channel), its frame 0 at
 //                         S seconds into the piece; it replaces the one before
-//   GET /ingest/listeners  the listeners in force (VIZRS_INGEST or VizRS Live), for vizrs-ingest
+//   GET /ingest/listeners  the listeners in force (VIZRS_INGEST or the panel), for vizrs-ingest
 //   POST /ingest/listeners/done?channel=&url=  a YouTube video input is over: off the list
 //   POST /ingest?channel=1, GET /ingest?channel=1, GET /ingest/state?channel=1
 //                         live ingest: a live source of the channel in, out
 //                         to the overlay, its state (src/ingest.rs)
 //   GET  /health          captures, sessions and live sources
-//   /api/live/*           the live API for VizRS Live (src/panel.rs), with `panel_token`
+//   /api/live/*           the live API for the panel (src/panel.rs), with `panel_token`
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Read;
@@ -378,7 +378,7 @@ impl Server {
         }
     }
 
-    /// The own graphics of the input the channel's live source comes from (VizRS Live).
+    /// The own graphics of the input the channel's live source comes from (the panel).
     fn input_on_live(&self, channel: &str) -> Option<String> {
         self.ingest.input_of(channel).and_then(|input| self.panel.input_on_live(channel, &input))
     }
@@ -710,7 +710,7 @@ impl Server {
         let mut channels = self.channels.lock().unwrap_or_else(|e| e.into_inner());
         if let Some((seen, events)) = channels.get_mut(channel) {
             if *seen != generation {
-                // VizRS Live replaced the graphics rules: from this clip on.
+                // The panel replaced the graphics rules: from this clip on.
                 let (config, ads, shows) = self.rules_for(channel);
                 events.set_rules(&config, ads, shows);
                 *seen = generation;

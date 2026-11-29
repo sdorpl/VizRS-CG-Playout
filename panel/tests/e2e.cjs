@@ -1,4 +1,4 @@
-// Test e2e panelu VizRS Live na działającym panelu + legacy z mostem (np. po tests/stack.sh up).
+// Test e2e panelu VizRS CG Playout na działającym panelu + legacy z mostem (np. po tests/stack.sh up).
 // Użycie: PLAYWRIGHT_DIR=<katalog z node_modules/playwright> node tests/e2e.cjs [http://127.0.0.1:18090]
 // Zakłada kanał przez formularz, zmienia go, usuwa; przechodzi przez wszystkie widoki bez błędów JS.
 
@@ -134,7 +134,7 @@ function check(cond, msg) {
         if (!/(Z|[+-]\d\d:\d\d)$/.test(body.start || '') || !(end > start)) return send(400, { error: 'koniec musi być po początku' });
         if (!String(body.title || '').trim()) return send(400, { error: 'tytuł: wpisz tytuł emisji' });
         if ((body.under === 'keep') !== !!body.keep) return send(400, { error: 'keep tylko z under: keep' });
-        const w = { id: (Date.now().toString(16) + '0000').slice(-16).padStart(16, '0'), channel: '24', start, end, input: body.input || null, title: body.title.trim(), under: body.under || 'replace', created_by: 'VizRS Live', keep: body.keep || null, over: false, active: start <= Date.now() && Date.now() < end, held: false };
+        const w = { id: (Date.now().toString(16) + '0000').slice(-16).padStart(16, '0'), channel: '24', start, end, input: body.input || null, title: body.title.trim(), under: body.under || 'replace', created_by: 'Panel', keep: body.keep || null, over: false, active: start <= Date.now() && Date.now() < end, held: false };
         CG.windows.push(w);
         return send(201, { window: w });
       }
@@ -149,7 +149,7 @@ function check(cond, msg) {
         cgActions.push(`${m[1]} ${JSON.stringify(body)}`);
         if (m[1] === 'take') CG.layers.push({ layer: 30, page: String(body.page), name: 'ręcznie', manual: true, since: now });
         if (m[1] === 'out') CG.layers = CG.layers.filter((l) => l.layer !== body.layer);
-        CG.asrun.push({ t: now, kind: m[1], page: body.page, layer: body.layer, operator: 'VizRS Live' });
+        CG.asrun.push({ t: now, kind: m[1], page: body.page, layer: body.layer, operator: 'Panel' });
         return send(200, { ok: true });
       }
       if (/^\/api\/live\/asrun\?channel=24&day=\d{4}-\d{2}-\d{2}$/.test(u)) return send(200, { entries: CG.asrun });
@@ -2218,7 +2218,7 @@ function check(cond, msg) {
   await rerender(() => page.click('button:has-text("■ POTWIERDŹ ZDJĘCIE")'));
   await page.waitForSelector('button:has-text("▶ WPUŚĆ")');
   check(CG.hold === true && /WSTRZYMANY/.test(await page.textContent('main')), 'sloty: ZDEJMIJ (dwa kliknięcia) wstrzymuje studio w CG Playout');
-  check(CG.operators.includes('VizRS Live · MCR Łódź'), `sloty: nazwa stanowiska trafia do CG Playout (${CG.operators.slice(-1)})`);
+  check(CG.operators.includes('Panel · MCR Łódź'), `sloty: nazwa stanowiska trafia do CG Playout (${CG.operators.slice(-1)})`);
   await rerender(() => page.click('button:has-text("▶ WPUŚĆ")'));
   check(CG.hold === false, 'sloty: WPUŚĆ');
   await rerender(() => page.click('input[aria-label="Studio poza audycjami 24"]'));

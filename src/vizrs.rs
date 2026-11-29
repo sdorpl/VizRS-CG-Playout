@@ -175,7 +175,7 @@ pub fn on_air(state_reply: &str) -> Option<(String, Vec<String>)> {
     (!names.is_empty()).then(|| (format!("OUT {}", names.join(",")), pages))
 }
 
-/// The layers on air in a `STATE` reply, for VizRS Live (K12): `[{layer, page, name?, scene?}]`.
+/// The layers on air in a `STATE` reply, for the panel (K12): `[{layer, page, name?, scene?}]`.
 /// VizRS reports a page as an object (`{id, number, name}`) or, in older builds, as its number.
 pub fn layers(state_reply: &str) -> Vec<Value> {
     let Some(rest) = state_reply.strip_prefix("OK") else { return Vec::new() };
@@ -393,14 +393,14 @@ struct Batch {
     /// Pages taken out for a break come back first (not before an `OUT`).
     restore: bool,
     commands: Vec<String>,
-    /// All graphics off or back (VizRS Live), or a live takeover of the channel.
+    /// All graphics off or back (the panel), or a live takeover of the channel.
     switch: Option<Switch>,
 }
 
 /// What holds the schedule's graphics of a channel.
 #[derive(Clone, Debug, PartialEq)]
 enum Switch {
-    /// VizRS Live took all graphics off (`true`) or back (`false`).
+    /// The panel took all graphics off (`true`) or back (`false`).
     Graphics(bool),
     /// A live takeover with the channel's `on_live` commands (`Some`), or its end (`None`).
     Live(Option<Vec<String>>),
@@ -538,7 +538,7 @@ pub struct ChannelEvents {
     /// The ErsatzTV channel these events belong to (the as-run log, K14).
     channel: String,
     config: Arc<Config>,
-    /// Graphics rules; VizRS Live replaces them (src/graphics.rs), from the next clip.
+    /// Graphics rules; the panel replaces them (src/graphics.rs), from the next clip.
     rules: RwLock<Arc<ClipRules>>,
     state: Mutex<State>,
     /// Bumped by every ad: graphics scheduled before it are not sent.
@@ -559,7 +559,7 @@ impl ChannelEvents {
             .spawn(move || {
                 // Pages taken out for the break, owned by the sender as in the Node.js queue.
                 let mut cleared: Option<Vec<String>> = None;
-                // While VizRS Live keeps the graphics off or a live takes the channel over.
+                // While the panel keeps the graphics off or a live takes the channel over.
                 let mut hold = Hold::default();
                 for batch in batches {
                     match batch.switch {
@@ -634,7 +634,7 @@ impl ChannelEvents {
     /// A live takeover of the channel began (`true`: the overlay put the studio on
     /// air) or ended: the schedule's graphics are held meanwhile and the channel's
     /// `on_live` (a LIVE logo) goes on air instead – or `own`, the graphics of the
-    /// input on air (`on_live` of an input, VizRS Live); after it, the schedule's pages of now.
+    /// input on air (`on_live` of an input, the panel); after it, the schedule's pages of now.
     pub fn live_takeover(&self, on: bool, own: Option<&str>) {
         let switch = if on {
             let on_live = own.filter(|o| !o.trim().is_empty()).map_or_else(|| self.rules().on_live.clone(), str::to_owned);
@@ -964,7 +964,7 @@ impl ClipRules {
     }
 }
 
-/// All graphics off the air (VizRS Live), and every channel's events to tell.
+/// All graphics off the air (the panel), and every channel's events to tell.
 static GRAPHICS_OFF: AtomicBool = AtomicBool::new(false);
 static SWITCHES: AtomicU64 = AtomicU64::new(0);
 static CHANNELS: Mutex<Vec<Weak<ChannelEvents>>> = Mutex::new(Vec::new());
@@ -975,7 +975,7 @@ pub fn out_animation() -> Duration {
     Duration::from_secs_f64(seconds.clamp(0.0, 30.0))
 }
 
-/// VizRS Live's ZDEJMIJ / PRZYWRÓĆ GRAFIKĘ. Off: every channel's antenna plays
+/// the panel's ZDEJMIJ / PRZYWRÓĆ GRAFIKĘ. Off: every channel's antenna plays
 /// OUT for its layers on air (STATE → OUT), then, after `out_animation`, the
 /// frames go transparent (a safety net for anything left). Clip commands that
 /// come meanwhile are not sent; the sender only follows which pages they would
@@ -1610,7 +1610,7 @@ mod tests {
             foreign_changes(&before, &after, &[]),
             [("take", "main".to_owned(), "1002".to_owned()), ("out", "bug".to_owned(), "7".to_owned())]
         );
-        // The same, sent by the sidecar (rules or VizRS Live): nothing to log.
+        // The same, sent by the sidecar (rules or the panel): nothing to log.
         assert!(foreign_changes(&before, &after, &["TAKE 1002 a=b".into(), "OUT bug".into()]).is_empty());
         assert!(foreign_changes(&before, &on(&[]), &["OUT main,bug".into()]).is_empty());
         assert!(foreign_changes(&before, &on(&[]), &["CLEAR".into()]).is_empty());

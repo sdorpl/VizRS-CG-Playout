@@ -436,7 +436,7 @@ fn without_element(settings: &Settings, args: &[OsString], job: &Job, state: Liv
         return programme_without_element(settings, args, job, (on, audio));
     }
     let graphics = PieceGraphics::for_piece(job);
-    // The studio off: graphics taken in on the channel (Trio, VizRS Live) go over
+    // The studio off: graphics taken in on the channel (Trio, the panel) go over
     // the piece as in `piece_without_element` – live ingest ready at any time
     // (`anytime`) must not keep them off the air.
     let watch = state.graphics.map(|on| GraphicsWatch::start(&settings.sidecar, &job.channel, on));
@@ -670,7 +670,7 @@ fn graphics_job(settings: &Settings, args: &[OsString]) -> Option<Job> {
 
 /// A piece whose item has no VizRS element, live not taking it over: ErsatzTV's
 /// command as it is while the channel has no VizRS graphics on air. Graphics
-/// taken in on the channel (by hand in VizRS Live, from Trio) restart the run
+/// taken in on the channel (by hand in the panel, from Trio) restart the run
 /// from where it is, with the channel's graphics (the overlay's own session,
 /// `LiveGraphics`) over the picture and under ErsatzTV's watermarks, to the
 /// end of the piece; a piece starting with them on air has them from its

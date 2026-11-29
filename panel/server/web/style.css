@@ -1,4 +1,4 @@
-/* VizRS Live – style własne panelu. Tokeny, kontrolki, pasek górny, menu, tabele, okna i szuflada są we wspólnym
+/* Panel VizRS CG Playout – style własne. Tokeny, kontrolki, pasek górny, menu, tabele, okna i szuflada są we wspólnym
    rdzeniu rodziny VizRS: vizrs-ui.css (źródło w VizRS CG System, source/web/; kopia: scripts/sync-ui.sh).
    Kolory tylko przez zmienne z :root rdzenia. */
 
@@ -187,7 +187,7 @@ td.log { font-family: var(--mono, monospace); font-size: 12px; white-space: pre-
 .inputs h4 { margin: 0 0 6px; font-size: 13px; }
 .inputs dd.bar input { flex: 1; min-width: 0; }
 
-/* Sloty na żywo – stanowisko MCR (przeniesione z dawnego VizRS Live Panel CG Playout) */
+/* Sloty na żywo – stanowisko MCR (przeniesione z dawnej strony /live sidecara) */
 .live-status { margin: 0 0 10px; }
 .live-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
 .live-ch { display: grid; gap: 10px; padding-bottom: 14px; border-width: 2px; }

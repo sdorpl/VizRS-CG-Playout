@@ -1,4 +1,4 @@
-// VizRS Live – formularz z metadanych komend mostu (GET /api/commands).
+// Panel VizRS CG Playout – formularz z metadanych komend mostu (GET /api/commands).
 //
 // form(komenda, pola, wartości) buduje formularz: rodzaj kontrolki wynika z typu parametru komendy
 // (tekst, liczba, tak/nie, wyliczenie, TimeSpan, data/godzina, lista id), opis pola daje etykietę PL,

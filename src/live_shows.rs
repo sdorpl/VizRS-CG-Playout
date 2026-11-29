@@ -208,7 +208,7 @@ pub fn load(etv_config: &str, configured: &[LiveShow]) -> io::Result<Vec<LiveSho
             }
             let shows: Vec<LiveShow> = configured.iter().map(|s| LiveShow { file: id(s), ..s.clone() }).collect();
             save(etv_config, &shows)?;
-            crate::info!("{} live programmes of VIZRS_LIVE_SHOWS moved to {}; VizRS Live edits them now", shows.len(), path.display());
+            crate::info!("{} live programmes of VIZRS_LIVE_SHOWS moved to {}; the panel edits them now", shows.len(), path.display());
             Ok(shows)
         }
         Err(e) => Err(e),

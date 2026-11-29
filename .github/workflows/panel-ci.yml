@@ -1,4 +1,4 @@
-# CI panelu VizRS CG Playout (dawny VizRS Live, katalog panel/): serwer (fmt, clippy, testy), oba obrazy, stos testowy z proxy, e2e z Playwright.
+# CI panelu VizRS CG Playout (katalog panel/): serwer (fmt, clippy, testy), oba obrazy, stos testowy z proxy, e2e z Playwright.
 # Te same kroki co panel/tests/gate.sh. Niczego nie publikuje (obrazy tylko lokalnie na maszynie CI), binarka panelu jako artefakt.
 # Obrazy na ghcr i wydanie: release.yml (znacznik v* albo ręcznie) wywołuje ten workflow (workflow_call), publikuje
 # dopiero po zielonym i wydaje AppImage z joba appimage (artefakt vizrs-cg-playout-appimage).
@@ -116,7 +116,7 @@ jobs:
           docker logs vizrs-live-test-legacy 2>&1 | tail -200 || true
           cat "${VIZRS_LIVE_TEST_DIR:-$HOME/.cache/vizrs-live-test}/panel.log" || true
 
-  # aplikacja VizRS Live na Tauri 2 (desktop/, osobny workspace z zależnościami; serwer panelu bez zmian)
+  # okno panelu VizRS CG Playout na Tauri 2 (desktop/, osobny workspace z zależnościami; serwer panelu bez zmian)
   desktop:
     # A: jak w serwer – commit wydania na main liczy release.yml
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Wydanie ')) }}

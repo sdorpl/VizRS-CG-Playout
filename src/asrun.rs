@@ -1,4 +1,4 @@
-// As-run log (K14 of VizRS Live's PLAN-mcr): what actually went on the air of a
+// As-run log (K14 of PLAN-mcr): what actually went on the air of a
 // channel — items starting and ending, pages taken and taken out, the studio
 // taking a channel over and giving it back, all graphics off and back.
 //
@@ -6,7 +6,7 @@
 //
 // One file per day, `<etv_config>/vizrs-live/asrun/asrun-YYYY-MM-DD.jsonl`, so a
 // day is read without scanning everything and old days go away on their own
-// (`KEEP_DAYS`). Days are UTC, as every time the sidecar writes; VizRS Live says
+// (`KEEP_DAYS`). Days are UTC, as every time the sidecar writes; the panel says
 // so next to the date. Writing never blocks the air: errors only reach the log.
 
 use std::fs::{self, OpenOptions};
@@ -18,11 +18,11 @@ use crate::json::{self, Value};
 use crate::live_shows;
 use crate::time;
 
-/// Where alarms go (K17 of VizRS Live): `alert_webhook` / `VIZRS_ALERT_WEBHOOK`.
+/// Where alarms go (K17 of the panel): `alert_webhook` / `VIZRS_ALERT_WEBHOOK`.
 static WEBHOOK: RwLock<String> = RwLock::new(String::new());
 
 /// The kinds worth waking somebody for: the signal gone, the studio held off,
-/// all graphics off the air. VizRS Live shows its own alarms in the browser;
+/// all graphics off the air. The panel shows its own alarms in the browser;
 /// this is for everything outside it (a bell in the gallery, a message).
 pub const ALARMS: &[&str] = &[LIVE_OFF, HOLD, GRAPHICS_OFF];
 
@@ -241,7 +241,7 @@ mod tests {
         let dir = temp();
         let config = dir.to_string_lossy().into_owned();
         log(&config, "24", &Entry::of(ITEM_START).title("Serwis"));
-        log(&config, "24", &Entry::of(TAKE).page("101").layer(Some(10.0)).operator("VizRS Live · MCR"));
+        log(&config, "24", &Entry::of(TAKE).page("101").layer(Some(10.0)).operator("Panel · MCR"));
         log(&config, "25", &Entry::of(ITEM_START).title("Teledyski"));
         let today = day_of(time::now_ms());
 

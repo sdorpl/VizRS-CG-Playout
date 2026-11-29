@@ -1,5 +1,5 @@
-// Encoder settings of the ffmpeg overlay, set in VizRS Live (DOKUMENTACJA §1
-// „Koder z VizRS Live”): the x264/x265 preset, the H.264 profile of every H.264
+// Encoder settings of the ffmpeg overlay, set in the panel (DOKUMENTACJA §1
+// „Koder z panelu”): the x264/x265 preset, the H.264 profile of every H.264
 // encoder, libx264 options, the presets of NVENC and QSV and the B-frames of the
 // hardware encoders (NVENC, QSV, VAAPI). ErsatzTV's next streaming engine passes
 // none of these to ffmpeg. The sidecar keeps them in
@@ -13,7 +13,7 @@
 // older version) and a missing file take the environment's value
 // (`VIZRS_FFMPEG_PRESET`, `VIZRS_FFMPEG_X264_PARAMS`, `VIZRS_FFMPEG_NVENC_BF`).
 // The sidecar fills the file from the environment once, at its start, like
-// `inputs.json` from `VIZRS_INGEST`; VizRS Live writes every key.
+// `inputs.json` from `VIZRS_INGEST`; the panel writes every key.
 //
 // The file is checked again on reading: a value outside the lists below is
 // left out (the default counts), never passed to ffmpeg.

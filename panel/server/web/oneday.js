@@ -1,4 +1,4 @@
-// VizRS Live – harmonogram zastępczy playoutu klasycznego na jedną datę z rokiem, na pierwszym miejscu.
+// Panel VizRS CG Playout – harmonogram zastępczy playoutu klasycznego na jedną datę z rokiem, na pierwszym miejscu.
 // Wspólne dla nagłej emisji „zachowaj odcinek” (K24, views/live.js) i ramówki dnia (K27, views/dzien.js).
 // Legacy wybiera harmonogram dnia selektorem AlternateScheduleSelector – pierwsza pasująca pozycja wg Index wygrywa;
 // pozycja z najwyższym Index to harmonogram główny playoutu (ReplacePlayoutAlternateScheduleItems zapisuje go wprost

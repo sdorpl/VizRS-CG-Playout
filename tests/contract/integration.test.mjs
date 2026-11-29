@@ -475,7 +475,7 @@ process.stdout.write(JSON.stringify(result) + "\\n");
 /** Runs the wrapper like ErsatzTV runs ffmpeg; resolves with the stand-in's report. */
 function runWrapper(args, env) {
   return new Promise((resolve, reject) => {
-    // No encoder.json of VizRS Live unless a test gives one (VIZRS_FFMPEG_SETTINGS).
+    // No encoder.json of the panel unless a test gives one (VIZRS_FFMPEG_SETTINGS).
     const child = spawn(WRAPPER, args, { env: { ...process.env, VIZRS_FFMPEG_SETTINGS: "", ...env } });
     const out = [];
     const err = [];
@@ -647,7 +647,7 @@ test("ffmpeg overlay at a forced rate, blending, preset and catch-up: the media 
     (await runWrapper(["-i", "/m/Ad.mp4", "-vcodec", "libx264", ...hls], env)).args,
     ["-i", "/m/Ad.mp4", "-vcodec", "libx264", "-preset:v", "superfast", "-g", "50", "-r", "50", "-f", "hls", "-hls_time", "4", "/t/ffmpeg.m3u8"],
   );
-  // Preset, profile and x264 options set in VizRS Live (encoder.json): the file
+  // Preset, profile and x264 options set in the panel (encoder.json): the file
   // as a whole instead of the environment; a value outside the lists is left out.
   const settings = path.join(dir, "encoder.json");
   writeFileSync(settings, JSON.stringify({ preset: "veryfast", profile: "main", x264_params: "bframes=0:subme=0" }));

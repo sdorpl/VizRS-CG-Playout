@@ -1,4 +1,4 @@
-// Thumbnails of VizRS pages for VizRS Live (`GET /api/live/thumbs/<number>.png`):
+// Thumbnails of VizRS pages for the panel (`GET /api/live/thumbs/<number>.png`):
 // the panel shows them next to the graphics elements of ErsatzTV that are VizRS
 // pages (`page-<number>.yml`). The native renderer draws them
 // (`vizrs-render thumb`, VizRS DOKUMENTACJA §10.1): the page after its way in,

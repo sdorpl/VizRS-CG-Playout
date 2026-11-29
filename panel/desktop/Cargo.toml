@@ -1,4 +1,4 @@
-# vizrs-live-desktop – aplikacja VizRS Live na Tauri 2 (WebView systemowy: WebKitGTK / WebView2 / WKWebView).
+# vizrs-live-desktop – okno panelu VizRS CG Playout na Tauri 2 (WebView systemowy: WebKitGTK / WebView2 / WKWebView).
 #
 # Osobny workspace z własnym Cargo.lock: serwer panelu (`../server`, `vizrs-live`) zostaje BEZ zależności,
 # obraz Docker i jego CI nie widzą tego katalogu. Aplikacja nie wkompilowuje panelu – uruchamia `vizrs-live`
@@ -14,7 +14,7 @@ name = "vizrs-live-desktop"
 version = "26.11.38"
 license = "MIT"
 edition = "2021"
-description = "VizRS Live – aplikacja panelu kanału (Tauri 2)"
+description = "VizRS CG Playout – okno panelu kanału (Tauri 2)"
 repository = "https://github.com/sdorpl/VizRS-Live"
 publish = false
 

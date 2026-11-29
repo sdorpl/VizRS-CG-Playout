@@ -119,7 +119,7 @@ fn creds(b: &Bridge, fresh: bool) -> Result<(Target, String), String> {
 }
 
 fn auth(key: &str) -> String {
-    format!("Authorization: MediaBrowser Client=\"VizRS Live\", Token=\"{key}\"\r\nX-Emby-Token: {key}\r\n")
+    format!("Authorization: MediaBrowser Client=\"VizRS CG Playout\", Token=\"{key}\"\r\nX-Emby-Token: {key}\r\n")
 }
 
 /// Kodowanie wartości w zapytaniu URL.

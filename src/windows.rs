@@ -1,4 +1,4 @@
-// Emergency live windows (K23 of VizRS Live's PLAN-mcr): a live broadcast
+// Emergency live windows (K23 of PLAN-mcr): a live broadcast
 // announced the same day, at an hour the schedule already fills. ErsatzTV and
 // its schedule stay as they are (variant B); within the window the channel
 // behaves as with `anytime` and without `hold`: a source takes the antenna
@@ -13,7 +13,7 @@
 // `…Z`) or epoch milliseconds. Windows live in `control.json` with the
 // decisions on channels (src/panel.rs), so a restart before the window does
 // not lose it; windows already over go away when read – except those that keep
-// the episode (K24): VizRS Live put a one-day alternate schedule in ErsatzTV for
+// the episode (K24): the panel put a one-day alternate schedule in ErsatzTV for
 // them (`keep`) and removes it the day after; until it does (at most
 // `KEEP_FOR_MS` after the end) the window stays on the list as `over`.
 
@@ -31,12 +31,12 @@ pub const PAST_SLACK_MS: i64 = 60_000;
 pub const MAX_AHEAD_MS: i64 = 30 * 86_400_000;
 /// Longest title (characters).
 pub const TITLE_MAX: usize = 200;
-/// A window over that kept the episode stays this long for VizRS Live to clean ErsatzTV up.
+/// A window over that kept the episode stays this long for the panel to clean ErsatzTV up.
 pub const KEEP_FOR_MS: i64 = 7 * 86_400_000;
 /// Largest id of ErsatzTV (playout, schedule): a 32-bit integer.
 const MAX_ETV_ID: f64 = 2_147_483_647.0;
 
-/// What VizRS Live put in ErsatzTV so that the episode under the window airs
+/// What the panel put in ErsatzTV so that the episode under the window airs
 /// next time (K24, variant W1): a copy of the day's schedule without the item,
 /// as the playout's alternate schedule for that one date.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,7 +71,7 @@ impl Keep {
 pub enum Under {
     /// The item plays under the window and its episode is lost (ErsatzTV unchanged).
     Replace,
-    /// The episode goes in the next airing (K24: done by VizRS Live in ErsatzTV).
+    /// The episode goes in the next airing (K24: done by the panel in ErsatzTV).
     Keep,
 }
 
@@ -104,7 +104,7 @@ pub struct Window {
     pub title: String,
     pub under: Under,
     pub created_by: String,
-    /// With `Under::Keep`: what VizRS Live put in ErsatzTV for it.
+    /// With `Under::Keep`: what the panel put in ErsatzTV for it.
     pub keep: Option<Keep>,
 }
 
@@ -360,7 +360,7 @@ mod tests {
             m.push(("input".into(), "00112233aabbccdd".into()));
             m.push(("under".into(), "keep".into()));
         }
-        assert!(with(&b, true).unwrap_err().contains("keep"), "keep needs what VizRS Live put in ErsatzTV");
+        assert!(with(&b, true).unwrap_err().contains("keep"), "keep needs what the panel put in ErsatzTV");
         if let Value::Object(m) = &mut b {
             m.push(("keep".into(), json::parse(r#"{"playout": 3, "schedule": 41, "date": "2026-11-28"}"#).unwrap()));
         }
@@ -369,7 +369,7 @@ mod tests {
         assert_eq!(w.keep, Some(Keep { playout: 3, schedule: 41, date: "2026-11-28".into() }));
         let back = Window::from_value(&json::parse(&w.to_value(None).to_string()).unwrap()).unwrap();
         assert_eq!(back, w, "keep stored and read back");
-        // Kept on the list after the end until VizRS Live cleans ErsatzTV up, at most a week.
+        // Kept on the list after the end until the panel cleans ErsatzTV up, at most a week.
         assert!(w.kept(w.end_ms + 1) && w.kept(w.end_ms + KEEP_FOR_MS - 1) && !w.kept(w.end_ms + KEEP_FOR_MS));
         if let Value::Object(m) = &mut b {
             m.retain(|(k, _)| k != "keep");

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stos testowy VizRS Live na osobnych portach (nie rusza produkcyjnego ErsatzTV):
+# Stos testowy panelu VizRS CG Playout na osobnych portach (nie rusza produkcyjnego ErsatzTV):
 #   legacy z mostem: 127.0.0.1:18409, proxy dla widzów (R10): 127.0.0.1:18410, panel: 127.0.0.1:18090, dane: $VIZRS_LIVE_TEST_DIR (domyślnie ~/.cache/vizrs-live-test)
 #
 #   tests/stack.sh up      # buduje obraz mostu i panel, uruchamia, sprawdza most (smoke)

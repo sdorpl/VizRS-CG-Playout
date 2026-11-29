@@ -1,4 +1,4 @@
-// VizRS Live – wspólne części ekranów: „lista + edytor”, edytor listy pozycji, wybór treści.
+// Panel VizRS CG Playout – wspólne części ekranów: „lista + edytor”, edytor listy pozycji, wybór treści.
 
 import { h, btn, head, panel, cmdNote, table, toast, dialog, confirmDlg, cmd, argsFor, missing, missingNote, route, pl } from './core.js';
 

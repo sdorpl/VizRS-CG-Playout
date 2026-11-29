@@ -293,7 +293,7 @@ test("live takes a piece over: RTMP listener, overlay with graphics, live graphi
   }
   assert.ok(logo > 0, `on_live on air during the takeover: ${JSON.stringify(vizrs.received)}\n${cg.logs()}`);
   assert.deepEqual(vizrs.received.slice(logo - 2, logo), ["STATE", "OUT main"], "the schedule's graphics out first");
-  // VizRS Live sees the takeover on the channel.
+  // The panel sees the takeover on the channel.
   const live = await (await fetch(`${cg.url}/api/live/state`, { headers: { "X-Panel-Token": "panel-test" } })).json();
   assert.ok(live.features.includes("on_live"));
   assert.equal(live.channels.find((c) => c.number === "1")?.takeover, true, JSON.stringify(live.channels));

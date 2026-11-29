@@ -152,19 +152,19 @@ services:
       # service's VIZRS_INGEST_IDLE_MS must stay longer).
       VIZRS_INGEST_IDLE_SECONDS: ${VIZRS_INGEST_IDLE_SECONDS:-8}
       # The same listeners as the ingest service and the host publishers reach them
-      # at: VizRS Live shows them (live API) where to send.
+      # at: the panel shows them (live API) where to send.
       VIZRS_INGEST: ${VIZRS_INGEST:-1=rtmp://0.0.0.0:1936/live/change-me}
       VIZRS_INGEST_PUBLIC: ${VIZRS_INGEST_PUBLIC:-}
       VIZRS_INGEST_RTMP_PORT: ${INGEST_RTMP_PORT:-1936}
       VIZRS_INGEST_SRT_PORT: ${INGEST_SRT_PORT:-9000}
       # Live programmes as Remote Streams for the ErsatzTV schedule (/config/vizrs-live); only the
-      # first filling of vizrs-live/shows.json, which VizRS Live edits. JSON:
+      # first filling of vizrs-live/shows.json, which the panel edits. JSON:
       # [{"channel":"1","title":"Wiadomości","duration":"00:30:00","plot":"…"}]
       VIZRS_LIVE_SHOWS: ${VIZRS_LIVE_SHOWS:-}
-      # Live API on :7700/api/live for VizRS Live (studio on/off air, live programmes in ErsatzTV); empty = off.
+      # Live API on :7700/api/live for the panel (studio on/off air, live programmes in ErsatzTV); empty = off.
       VIZRS_PANEL_TOKEN: ${VIZRS_PANEL_TOKEN:-}
       # Only the first filling of the overlay's encoder (vizrs-live/encoder.json): from then
-      # on VizRS Live sets the x264 preset, H.264 profile, x264 options, NVENC/QSV presets
+      # on the panel sets the x264 preset, H.264 profile, x264 options, NVENC/QSV presets
       # and hardware B-frames (Profile kodowania).
       VIZRS_FFMPEG_PRESET: ${VIZRS_FFMPEG_PRESET:-}
       VIZRS_FFMPEG_X264_PARAMS: ${VIZRS_FFMPEG_X264_PARAMS:-}
@@ -200,11 +200,11 @@ services:
       VIZRS_FFMPEG_FPS: ${VIZRS_FFMPEG_FPS:-}
       # x264/x265 preset added by the overlay, e.g. veryfast; empty = ErsatzTV's
       # (the next streaming engine passes none: x264 runs at medium). Only while there is
-      # no /config/vizrs-live/encoder.json: VizRS Live sets the encoder there.
+      # no /config/vizrs-live/encoder.json: the panel sets the encoder there.
       VIZRS_FFMPEG_PRESET: ${VIZRS_FFMPEG_PRESET:-}
       # libx264 options added by the overlay, e.g. bframes=0:subme=0 (Ampere, 900p25:
       # -20% CPU, -1.4 dB SSIM; DOKUMENTACJA §1). Empty = none. Like the preset: only
-      # while there is no encoder.json of VizRS Live.
+      # while there is no encoder.json of the panel.
       VIZRS_FFMPEG_X264_PARAMS: ${VIZRS_FFMPEG_X264_PARAMS:-}
       # Catch-up rate of the MPEG-TS channel stream (ErsatzTV reads its own HLS at
       # -readrate 1): without it each stall is lost and the stream lags. Empty = none.
@@ -231,7 +231,7 @@ services:
       VIZRS_FFMPEG_CUDA_MIN_FREE: ${VIZRS_FFMPEG_CUDA_MIN_FREE:-}
       # B-frames of hardware encoders (NVENC, QSV, VAAPI) without their own, e.g. 0: each
       # B-frame keeps reference frames on the card (1080p50 NVENC: 139 MiB by default,
-      # 79 MiB with 0). Empty = ffmpeg's. Only while encoder.json of VizRS Live has no
+      # 79 MiB with 0). Empty = ffmpeg's. Only while encoder.json of the panel has no
       # B-frames: they are set there.
       VIZRS_FFMPEG_NVENC_BF: ${VIZRS_FFMPEG_NVENC_BF:-}
       # 1 = without -shortest where the output ends at -t anyway: with loudnorm it
@@ -279,7 +279,7 @@ services:
       VIZRS_INGEST_TOKEN: ${VIZRS_INGEST_TOKEN:-}
       # channel=URL, separated by ";": rtmp://0.0.0.0:1936/live/<key> (the key is the
       # password), srt://0.0.0.0:9000?passphrase=<10-79 characters> (MPEG-TS, mode=caller).
-      # Only the first filling: once inputs are set in VizRS Live, the sidecar's
+      # Only the first filling: once inputs are set in the panel, the sidecar's
       # list (/config/vizrs-live/inputs.json) is in force, taken over without a restart.
       VIZRS_INGEST: ${VIZRS_INGEST:-1=rtmp://0.0.0.0:1936/live/change-me}
       # A publisher silent this long has ended (ms). Keep it above the sidecar's
@@ -289,11 +289,11 @@ services:
       # The log also in a file next to the sidecar's (vizrs-cg.log): it outlives the container.
       VIZRS_INGEST_LOG: /etv-config/vizrs-live/logs/vizrs-ingest.log
       # YouTube inputs (https://www.youtube.com/…): yt-dlp, installed by the sidecar in
-      # /vizrs. A server YouTube asks to sign in: the cookies uploaded in VizRS Live
+      # /vizrs. A server YouTube asks to sign in: the cookies uploaded in the panel
       # (Ciasteczka YouTube; /etv-config/vizrs-live/youtube-cookies.txt, yt-dlp gets a
       # copy). Set: an own cookies file (Netscape format, writable) instead of those.
       VIZRS_YTDLP_COOKIES: ${VIZRS_YTDLP_COOKIES:-}
-      # The session of the cookies from VizRS Live is kept alive this often (minutes; 0 = never).
+      # The session of the cookies from the panel is kept alive this often (minutes; 0 = never).
       VIZRS_YTDLP_KEEPALIVE_MIN: ${VIZRS_YTDLP_KEEPALIVE_MIN:-30}
     volumes:
       - vizrs-client:/vizrs:ro
@@ -301,13 +301,13 @@ services:
     ports:
       - "${INGEST_RTMP_PORT:-1936}:1936"
       - "${INGEST_SRT_PORT:-9000}:9000/udp"
-      # More inputs (VizRS Live): RTMP 1937-1943, SRT 9001-9007, the same ports on the host.
+      # More inputs (the panel): RTMP 1937-1943, SRT 9001-9007, the same ports on the host.
       - "1937-1943:1937-1943"
       - "9001-9007:9001-9007/udp"
 
 # Names of the volumes and the network: the project's by default; STACK_PREFIX
 # keeps those of an older stack (s2: repo_*). ERSATZTV_CONFIG can be a host path
-# (s2: /etc/ersatz), MEDIA_MOUNT where ErsatzTV and VizRS Live see MEDIA_DIR
+# (s2: /etc/ersatz), MEDIA_MOUNT where ErsatzTV and the panel see MEDIA_DIR
 # (s2: /media/tv). DOKUMENTACJA §4, „Stosy s1 i s2”.
 networks:
   default:

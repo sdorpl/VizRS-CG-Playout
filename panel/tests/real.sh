@@ -4,7 +4,7 @@
 #   Emby      127.0.0.1:18896   (http://vizrs-live-test-emby:8096)
 #   Plex      127.0.0.1:18324   (http://vizrs-live-test-plex:32400; logowanie PIN przez plex.tv – ręcznie)
 #   VizRS CG Playout 127.0.0.1:18701 (binarka z korzenia repozytorium VizRS CG Playout, live API z tokenem, etv_config = dane stosu)
-#   drugi panel VizRS Live 127.0.0.1:18092 podłączony do prawdziwego CG Playout (panel 18090 zostaje na atrapie e2e)
+#   drugi panel 127.0.0.1:18092 podłączony do prawdziwego CG Playout (panel 18090 zostaje na atrapie e2e)
 #
 #   tests/stack.sh up && tests/stack.sh seed   # najpierw stos (legacy, wideo testowe)
 #   tests/real.sh up       # uruchamia usługi; Jellyfin i Emby konfiguruje sam (konto, biblioteka z wideo testowym, klucz API)
@@ -46,7 +46,7 @@ setup_mb() { # setup_mb NAZWA PORT PREFIKS_NAGŁÓWKA
   local keyfile="$R/$name.key"
   [ -s "$keyfile" ] && { say "$name: już skonfigurowany (klucz w $keyfile)"; return 0; }
   wait_http "$base/System/Info/Public" 120
-  local auth="$scheme Client=\"VizRS Live test\", Device=\"real.sh\", DeviceId=\"vizrs-real-sh\", Version=\"1.0\""
+  local auth="$scheme Client=\"VizRS CG Playout test\", Device=\"real.sh\", DeviceId=\"vizrs-real-sh\", Version=\"1.0\""
   local j=(-sf -H 'Content-Type: application/json' -H "X-Emby-Authorization: $auth")
   if [ "$(curl -s "$base/System/Info/Public" | sed -n 's/.*"StartupWizardCompleted":\(true\|false\).*/\1/p')" != "true" ]; then
     curl "${j[@]}" -X POST "$base/Startup/Configuration" -d '{"UICulture":"pl","MetadataCountryCode":"PL","PreferredMetadataLanguage":"pl"}' >/dev/null
@@ -115,7 +115,7 @@ JSON
         --stream-url http://127.0.0.1:18410 --cg-url http://127.0.0.1:18701 --cg-token "$CG_TOKEN" >"$R/panel.log" 2>&1 &
       echo $! >"$R/panel.pid"
       wait_http "$PANEL/api/status" 30
-      say "ok   panel VizRS Live z prawdziwym CG Playout: $PANEL/"
+      say "ok   panel z prawdziwym CG Playout: $PANEL/"
     fi
     setup_mb jellyfin 18196 MediaBrowser
     setup_mb emby 18896 Emby

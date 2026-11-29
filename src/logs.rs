@@ -1,4 +1,4 @@
-// Emission logs for VizRS Live's "Dziennik emisji" next to the as-run log: the
+// Emission logs for the panel's "Dziennik emisji" next to the as-run log: the
 // files the sidecar, the live ingest listeners and the channel takeover write on
 // the ErsatzTV config volume, read for one channel and one (UTC) day.
 //
@@ -207,7 +207,7 @@ mod tests {
              2026-11-14T00:09:19.590Z INFO ingest: channel 1: source connected\n\
              2026-11-14T00:09:20.000Z INFO ingest: channel 2: source connected\n\
              2026-11-14T00:10:00.000Z WARN graphics stream: late\n\
-             2026-11-14T00:11:00.000Z INFO live API: VizRS Live: studio wpuszczone (WPUŚĆ) (channel 1)\n",
+             2026-11-14T00:11:00.000Z INFO live API: Panel: studio wpuszczone (WPUŚĆ) (channel 1)\n",
         )
         .unwrap();
         std::fs::write(
@@ -235,7 +235,7 @@ mod tests {
         let texts: Vec<String> = cg.iter().map(text).collect();
         assert_eq!(
             texts,
-            ["ingest: channel 1: source connected", "graphics stream: late", "live API: VizRS Live: studio wpuszczone (WPUŚĆ) (channel 1)"]
+            ["ingest: channel 1: source connected", "graphics stream: late", "live API: Panel: studio wpuszczone (WPUŚĆ) (channel 1)"]
         );
         assert_eq!(level(&cg[1]), "warn");
 

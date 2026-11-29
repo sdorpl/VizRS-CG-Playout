@@ -48,11 +48,11 @@ Wydania od 26.11.11 (wspólne z sidecarem) opisuje [CHANGELOG.md](../CHANGELOG.m
 
 ### Wydanie 26.11.10 (2026-11-14, gałąź `main`)
 
-Aplikacja VizRS Live (okno): przy NVIDIA rysowanie Skia na CPU – rasteryzacja na GPU wywracała proces strony (puste okno); po awarii procesu strony okno wczytuje stronę od nowa (`panel/desktop/src/gpu.rs`, `main.rs` – jak VizRS CG Artist 26.11.8 i okno Trio). Panel (`panel/server/`) bez zmian względem 26.11.9.
+Okno panelu: przy NVIDIA rysowanie Skia na CPU – rasteryzacja na GPU wywracała proces strony (puste okno); po awarii procesu strony okno wczytuje stronę od nowa (`panel/desktop/src/gpu.rs`, `main.rs` – jak VizRS CG Artist 26.11.8 i okno Trio). Panel (`panel/server/`) bez zmian względem 26.11.9.
 
 ### Wydanie 26.11.9 (2026-11-14)
 
-Aplikacja VizRS Live (okno): na KDE Plasma Wayland przy niecałkowitej skali okno otwiera się przez XWayland – ostre piksele zamiast bufora ×2 zmniejszanego przez kompozytor (`panel/desktop/src/scale.rs`, `gpu.rs` – jak VizRS CG Artist 26.11.7); pierwszy AppImage aplikacji w wydaniu. Panel (`panel/server/`) bez zmian względem 26.11.8.
+Okno panelu: na KDE Plasma Wayland przy niecałkowitej skali okno otwiera się przez XWayland – ostre piksele zamiast bufora ×2 zmniejszanego przez kompozytor (`panel/desktop/src/scale.rs`, `gpu.rs` – jak VizRS CG Artist 26.11.7); pierwszy AppImage aplikacji w wydaniu. Panel (`panel/server/`) bez zmian względem 26.11.8.
 
 ### Wydanie 26.11.8 (2026-11-14)
 

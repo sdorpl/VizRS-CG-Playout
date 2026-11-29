@@ -1,4 +1,4 @@
-//! VizRS Live – panel kanału nad ErsatzTV legacy.
+//! VizRS CG Playout – panel kanału nad ErsatzTV legacy.
 //!
 //! Serwer podaje UI panelu i przekazuje komendy do mostu VizRS Bridge (w procesie legacy).
 //! Token mostu zostaje po stronie serwera; przeglądarka zna tylko (opcjonalny) token panelu.
@@ -644,16 +644,16 @@ mod tests {
         );
         assert_eq!(cg_path("DELETE", "live/encoder"), None);
         assert_eq!(cg_path("PUT", "live/encoder/x"), None);
-        assert_eq!(operator_for("", None), "VizRS Live");
-        assert_eq!(operator_for("", Some("  ")), "VizRS Live");
+        assert_eq!(operator_for("", None), "Panel");
+        assert_eq!(operator_for("", Some("  ")), "Panel");
         assert_eq!(
             operator_for("", Some("Stanowisko%20%C5%81%0D%0AX-Evil:%201")),
-            "VizRS Live · Stanowisko ŁX-Evil: 1"
+            "Panel · Stanowisko ŁX-Evil: 1"
         );
-        assert_eq!(operator_for("", Some("a%zz")), "VizRS Live · a%zz");
+        assert_eq!(operator_for("", Some("a%zz")), "Panel · a%zz");
         assert_eq!(
             operator_for("", Some(&"x".repeat(99))).chars().count(),
-            13 + 40
+            8 + 40
         );
         assert_eq!(cg_path("GET", "ingest/24&x=1"), None);
         assert_eq!(cg_path("GET", "pages/.."), None);
@@ -1287,12 +1287,12 @@ mod tests {
 
     #[test]
     fn operator_signature_with_account() {
-        assert_eq!(operator_for("jan", None), "VizRS Live · jan");
+        assert_eq!(operator_for("jan", None), "Panel · jan");
         assert_eq!(
             operator_for("jan", Some("Studio%201")),
-            "VizRS Live · jan (Studio 1)"
+            "Panel · jan (Studio 1)"
         );
-        assert_eq!(operator_for("jan", Some("JAN")), "VizRS Live · jan");
+        assert_eq!(operator_for("jan", Some("JAN")), "Panel · jan");
     }
 
     #[test]

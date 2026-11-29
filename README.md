@@ -72,7 +72,7 @@ i `VIZRS_OUTPUT_TOKEN`.
 | [docs/API.md](docs/API.md) | specyfikacja interfejsów HTTP: Live API sidecara (§1), API panelu (§2), VizRS Bridge (§3) |
 | [docs/INSTRUKCJA.md](docs/INSTRUKCJA.md) | codzienna praca operatora kanału |
 | [docs/RUNBOOK.md](docs/RUNBOOK.md) | runbook administratora: wdrożenie, Docker/Portainer, akceleracja sprzętowa, kopie, awarie, wydania |
-| [docs/STATUS.md](docs/STATUS.md) | stan prac, połączenie z VizRS Live i plan najbliższych kroków |
+| [docs/STATUS.md](docs/STATUS.md) | stan prac i plan najbliższych kroków |
 | [docs/LUKI.md](docs/LUKI.md) | znane braki i ograniczenia uszeregowane G1 → G2 → G3 |
 | [CHANGELOG.md](CHANGELOG.md) | historia wydań produktu oraz historia wydań panelu |
 | [docs/plany/](docs/plany/README.md) | plany rozwoju ([PLAN-mcr](docs/plany/PLAN-mcr.md)) i archiwum zakończonych planów |

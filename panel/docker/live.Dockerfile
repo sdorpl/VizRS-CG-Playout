@@ -1,4 +1,4 @@
-# Panel VizRS Live: statyczna binarka musl w obrazie scratch (jak VizRS CG System).
+# Panel VizRS CG Playout: statyczna binarka musl w obrazie scratch (jak VizRS CG System).
 # Budowa (z katalogu repozytorium): docker build -f docker/live.Dockerfile -t vizrs-live .
 # Wiele architektur (release.yml): docker buildx build --platform linux/amd64,linux/arm64 … – kompilacja krzyżowa
 # na platformie budującej (rust-lld, serwer bez zależności), bez emulacji QEMU.

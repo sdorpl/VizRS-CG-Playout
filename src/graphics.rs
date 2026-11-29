@@ -273,7 +273,7 @@ impl Store {
                         for problem in rules.problems() {
                             crate::warn!("{}: {problem}", path.display());
                         }
-                        crate::info!("graphics rules from {} (VizRS Live edits them; config.json rules are not used)", path.display());
+                        crate::info!("graphics rules from {} (the panel edits them; config.json rules are not used)", path.display());
                         state.rules = rules;
                         state.from_file = true;
                     }

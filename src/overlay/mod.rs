@@ -41,7 +41,7 @@
 //     VIZRS_FFMPEG_FPS   channel frame rate, e.g. 50 (empty: the media's rate)
 //     VIZRS_FFMPEG_PRESET  x264/x265 preset, e.g. veryfast (empty: ErsatzTV's)
 //     VIZRS_FFMPEG_X264_PARAMS  libx264 options, e.g. bframes=0:subme=0 (empty: none)
-//     VIZRS_FFMPEG_SETTINGS  encoder settings set in VizRS Live (x264 preset, H.264 profile,
+//     VIZRS_FFMPEG_SETTINGS  encoder settings set in the panel (x264 preset, H.264 profile,
 //                        x264 options, NVENC and QSV presets, hardware B-frames); each key
 //                        the file has instead of the variables
 //                        (default /config/vizrs-live/encoder.json, src/encoder.rs)

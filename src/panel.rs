@@ -1,5 +1,5 @@
 // Live API (DOKUMENTACJA §1 „Live API”): the live sources of the channels and
-// the live programmes of ErsatzTV's schedule, for VizRS Live (the operator's
+// the live programmes of ErsatzTV's schedule, for the panel (the operator's
 // panel, a separate application). The sidecar has no page of its own here.
 //
 //   GET    /api/live/state                channels: source, on air, hold, takeover, anytime,
@@ -15,7 +15,7 @@
 //   POST   /api/live/shows/scan           scan the library, make missing collections
 //                                         With `"etv_steps": "panel"` (K28, feature
 //                                         `shows_panel_steps`) the four above write only the
-//                                         file: VizRS Live makes the steps in ErsatzTV through
+//                                         file: the panel makes the steps in ErsatzTV through
 //                                         its bridge from what `etv` of the reply says, and
 //                                         the scan only reads the collections back.
 //   GET    /api/live/graphics             graphics rules in force (src/graphics.rs)
@@ -45,7 +45,7 @@
 //   DELETE /api/live/youtube-cookies      remove it
 //
 // `features` of `/api/live/state` says what this build can do, so an older
-// sidecar never breaks a newer VizRS Live: it shows only what is listed.
+// sidecar never breaks a newer panel: it shows only what is listed.
 //
 // The token (`panel_token`) comes in `X-Panel-Token` or `Authorization:
 // Bearer`. Requests that change something are refused when a browser says they
@@ -85,9 +85,9 @@ struct Settings {
     /// ErsatzTV's library of the live programmes (a Remote Streams library of `/config/vizrs-live`).
     library: Option<u64>,
     channels: BTreeMap<String, ChannelControl>,
-    /// All graphics taken off the air (ZDEJMIJ GRAFIKĘ in VizRS Live), on every channel.
+    /// All graphics taken off the air (ZDEJMIJ GRAFIKĘ in the panel), on every channel.
     graphics_off: bool,
-    /// When they were taken off (epoch ms), for the alarms of VizRS Live (K17).
+    /// When they were taken off (epoch ms), for the alarms of the panel (K17).
     graphics_off_since: Option<i64>,
     /// Emergency live windows (K23), all channels.
     windows: Vec<Window>,
@@ -247,7 +247,7 @@ pub struct Panel {
     token: String,
     /// The sidecar's configuration: VizRS of each channel (layers, TAKE/OUT) and the alert webhook.
     config: Config,
-    /// Live ingest listeners in force: `inputs.json` (VizRS Live) or `VIZRS_INGEST`, and whether from the file.
+    /// Live ingest listeners in force: `inputs.json` (the panel) or `VIZRS_INGEST`, and whether from the file.
     listeners: Mutex<(Vec<crate::listener::Listener>, bool)>,
     /// Graphics of the inputs (`on_live` of an input in `inputs.json`).
     input_graphics: Mutex<InputGraphics>,
@@ -286,7 +286,7 @@ struct Layers {
     by_channel: BTreeMap<String, Vec<Value>>,
     /// `channel|layer` → the page there and when it was first seen (epoch ms).
     since: BTreeMap<String, (String, i64)>,
-    /// `channel|layer` of pages a person took in from VizRS Live (K13); until the
+    /// `channel|layer` of pages a person took in from the panel (K13); until the
     /// next read shows the layer, the key is `channel|page`.
     manual: BTreeMap<String, String>,
     /// The latest successful read of each channel: `(layer, page)` and when (epoch ms).
@@ -294,7 +294,7 @@ struct Layers {
     seen: BTreeMap<String, (Vec<(String, String)>, i64)>,
 }
 
-/// Who changed the antenna, in the as-run log, when neither the sidecar nor VizRS Live did.
+/// Who changed the antenna, in the as-run log, when neither the sidecar nor the panel did.
 const FOREIGN_OPERATOR: &str = "VizRS (poza panelem)";
 /// A command counts for the read after it even when it was sent this long before the read before.
 const SENT_SLACK_MS: i64 = 5_000;
@@ -370,7 +370,7 @@ fn show_of(body: &Value, file: &str) -> Result<LiveShow, String> {
 }
 
 /// Who makes the steps of a live programme in ErsatzTV (`etv_steps`, K28): the sidecar
-/// (no field or `"cg"` – what an older VizRS Live sends) or VizRS Live through its bridge
+/// (no field or `"cg"` – what an older panel sends) or the panel through its bridge
 /// (`"panel"`); then the sidecar writes only the programme's file.
 fn panel_steps(body: &Value) -> Result<bool, String> {
     match body.get("etv_steps") {
@@ -382,7 +382,7 @@ fn panel_steps(body: &Value) -> Result<bool, String> {
 }
 
 /// The programme's smart collection as last read from ErsatzTV: the one it keeps when
-/// ErsatzTV has it, else one of its name (made by VizRS Live), else the kept id unchecked.
+/// ErsatzTV has it, else one of its name (made by the panel), else the kept id unchecked.
 fn resolve_collection(collections: Option<&[Collection]>, show: &LiveShow) -> Option<u64> {
     let Some(list) = collections else { return show.collection };
     let name = etv_api::collection_name(&show.title);
@@ -559,7 +559,7 @@ impl Panel {
             return;
         }
         match fs::create_dir_all(live_shows::folder(&self.etv_config)).and_then(|()| crate::sync::write_atomic(&path, &env.to_json())) {
-            Ok(()) => crate::info!("{}: filled from the environment; VizRS Live sets the encoder from now on", path.display()),
+            Ok(()) => crate::info!("{}: filled from the environment; the panel sets the encoder from now on", path.display()),
             Err(e) => crate::warn!("{}: {e}", path.display()),
         }
     }
@@ -1028,7 +1028,7 @@ impl Panel {
             state.since.retain(|key, _| !key.starts_with(&format!("{channel}|")) || keys.contains(key));
             state.manual.retain(|key, _| !key.starts_with(&format!("{channel}|")) || keys.contains(key));
             // As-run (K14): what changed on air since the previous read and was not
-            // sent by the sidecar (rules, VizRS Live) came from Trio, a macro and so on.
+            // sent by the sidecar (rules, the panel) came from Trio, a macro and so on.
             if let Some((before, at)) = state.seen.insert(channel.clone(), (read.clone(), now)) {
                 let sent = crate::vizrs::sent_since(&config.vizrs.address, &config.command_prefix, at - SENT_SLACK_MS);
                 for (kind, layer, page) in crate::vizrs::foreign_changes(&before, &read, &sent) {
@@ -1055,7 +1055,7 @@ impl Panel {
     }
 
     /// `POST /api/live/channels/<n>/take|continue|out` (K13): one page or layer
-    /// on the channel's antenna, by hand from VizRS Live. A page taken in this
+    /// on the channel's antenna, by hand from the panel. A page taken in this
     /// way stays until it is taken out: the rules put their own pages on other
     /// layers, and the next `OUT` of this one lets them have it back.
     fn command(&self, channel: &str, action: &str, body: &Value, stream: &mut TcpStream, ingest: &Ingest, who: &str) -> io::Result<()> {
@@ -1313,7 +1313,7 @@ impl Panel {
         }
     }
 
-    /// What this build can do, for VizRS Live (an older sidecar simply lists less).
+    /// What this build can do, for the panel (an older sidecar simply lists less).
     fn features(&self) -> Vec<Value> {
         let mut features = vec![
             Value::from("layers"),
@@ -1783,7 +1783,7 @@ impl Panel {
         Step::of("collection", result, |id| format!("{name} (ID {id})"))
     }
 
-    /// What VizRS Live needs for the steps in ErsatzTV it makes itself (K28): the library to
+    /// What the panel needs for the steps in ErsatzTV it makes itself (K28): the library to
     /// scan, the collection's name and query, the collection the sidecar knows (checked by
     /// the panel against ErsatzTV) and whether another programme shares it (then it stays).
     fn panel_etv(&self, show: &LiveShow, collection: Option<u64>, shared: bool) -> Value {
@@ -1797,7 +1797,7 @@ impl Panel {
         ])
     }
 
-    /// The reply when VizRS Live makes the steps in ErsatzTV: only the file step is done.
+    /// The reply when the panel makes the steps in ErsatzTV: only the file step is done.
     fn done_for_panel(&self, stream: &mut TcpStream, show: &LiveShow, steps: &[Step], etv: Value, keep: bool) -> io::Result<()> {
         let show_json = keep.then(|| {
             json::object([
@@ -2006,7 +2006,7 @@ impl Panel {
         self.done(stream, None, &steps)
     }
 
-    /// `POST /api/live/shows/scan` `{"etv_steps": "panel"}` (K28): after VizRS Live made the
+    /// `POST /api/live/shows/scan` `{"etv_steps": "panel"}` (K28): after the panel made the
     /// collections through its bridge, ErsatzTV is read again (nothing written there) and the
     /// programmes keep the ids of their collections, found by name, in `shows.json`.
     fn read_collections(&self, stream: &mut TcpStream) -> io::Result<()> {
@@ -2080,7 +2080,7 @@ mod tests {
     #[test]
     fn who_makes_the_steps_in_ersatztv() {
         let body = |text: &str| json::parse(text).unwrap();
-        assert_eq!(panel_steps(&body("{}")), Ok(false), "an older VizRS Live sends nothing");
+        assert_eq!(panel_steps(&body("{}")), Ok(false), "an older panel sends nothing");
         assert_eq!(panel_steps(&body(r#"{"etv_steps":null}"#)), Ok(false));
         assert_eq!(panel_steps(&body(r#"{"etv_steps":"cg"}"#)), Ok(false));
         assert_eq!(panel_steps(&body(r#"{"etv_steps":"panel"}"#)), Ok(true));
@@ -2102,7 +2102,7 @@ mod tests {
         let c = |id, name: &str| Collection { id, name: name.into(), query: String::new() };
         let list = [c(3, "LIVE · Inna"), c(5, "LIVE · Rozmowa")];
         assert_eq!(resolve_collection(Some(&list), &show(Some(3))), Some(3), "the kept one first");
-        assert_eq!(resolve_collection(Some(&list), &show(None)), Some(5), "one VizRS Live made, by name");
+        assert_eq!(resolve_collection(Some(&list), &show(None)), Some(5), "one made by the panel, by name");
         assert_eq!(resolve_collection(Some(&list), &show(Some(9))), Some(5));
         assert_eq!(resolve_collection(Some(&[]), &show(Some(9))), Some(9), "gone: the kept id, shown as missing");
         assert_eq!(resolve_collection(None, &show(Some(9))), Some(9), "ErsatzTV not read yet");
