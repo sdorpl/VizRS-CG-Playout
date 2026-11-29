@@ -447,14 +447,20 @@ fn handle(ctx: &Ctx, mut s: TcpStream) -> Result<(), String> {
             return reply(&mut s, 403, &[], "obca strona").map_err(|e| e.to_string());
         }
     }
-    // pierwsza strona okna: sekret z adresu → ciasteczko tylko dla tego pośrednika
+    // pierwsza strona okna: sekret z adresu → ciasteczko tylko dla tego pośrednika; `&lang=<kod>` (język okna,
+    // lang.rs) idzie dalej do strony panelu
     if let Some(q) = req.target.strip_prefix("/__vizrs_desktop?k=") {
-        if eq_ct(q, &ctx.secret) {
+        let (key, rest) = q.split_once('&').unwrap_or((q, ""));
+        if eq_ct(key, &ctx.secret) {
             let cookie = format!("{COOKIE}={}; Path=/; HttpOnly; SameSite=Strict", ctx.secret);
+            let location = match lang_param(rest) {
+                Some(l) => format!("/?lang={l}"),
+                None => "/".to_string(),
+            };
             return reply(
                 &mut s,
                 302,
-                &[("Location", "/"), ("Set-Cookie", &cookie)],
+                &[("Location", &location), ("Set-Cookie", &cookie)],
                 "",
             )
             .map_err(|e| e.to_string());
@@ -465,6 +471,13 @@ fn handle(ctx: &Ctx, mut s: TcpStream) -> Result<(), String> {
         return reply(&mut s, 403, &[], "tylko okno VizRS CG Playout").map_err(|e| e.to_string());
     }
     forward(ctx, &req, &mut s)
+}
+
+/// Kod języka z reszty adresu pierwszej strony (`lang=en`, `lang=auto`); inny tekst – brak.
+fn lang_param(rest: &str) -> Option<&str> {
+    rest.split('&')
+        .find_map(|p| p.strip_prefix("lang="))
+        .filter(|l| (2..=4).contains(&l.len()) && l.bytes().all(|b| b.is_ascii_lowercase()))
 }
 
 fn forward(ctx: &Ctx, req: &Req, s: &mut TcpStream) -> Result<(), String> {
@@ -887,6 +900,15 @@ mod tests {
             first.starts_with("HTTP/1.1 302") && first.contains("HttpOnly"),
             "{first}"
         );
+        // język okna przechodzi do strony panelu; śmieci w parametrze – bez języka
+        let with_lang = get(&format!("/__vizrs_desktop?k={}&lang=en", p.secret), "");
+        assert!(
+            with_lang.starts_with("HTTP/1.1 302") && with_lang.contains("Location: /?lang=en\r\n"),
+            "{with_lang}"
+        );
+        let bad = get(&format!("/__vizrs_desktop?k={}&lang=x%22y", p.secret), "");
+        assert!(bad.contains("Location: /\r\n"), "{bad}");
+        assert!(get("/__vizrs_desktop?k=zly&lang=en", "").starts_with("HTTP/1.1 403"));
         let ok = get(
             "/api/status",
             &format!("Cookie: {COOKIE}={}; other=1\r\n", p.secret),

@@ -4,6 +4,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+- **Okno panelu: język okna przez pośrednika.** Pierwsza strona okna (`/__vizrs_desktop?k=…`) przyjmuje `&lang=<kod>` i przekazuje go stronie panelu (`/?lang=<kod>`); w 26.11.42–26.11.43 dopisany do niej język psuł sprawdzenie klucza (403 – okno bez panelu).
+
 ## 26.11.43 (2026-11-29)
 
 - **Wydanie wielojęzycznego panelu (zmiany z 26.11.42 niżej).** Znacznik `v26.11.42` został bez wydania: testy okna panelu i e2e panelu sprawdzają polskie napisy, a runnery CI mają system po angielsku. Testy wymuszają teraz polski (przeglądarka `locale: pl-PL`, okna `VIZRS_LANG=pl`). Kopie z VizRS CG System 26.11.19.
