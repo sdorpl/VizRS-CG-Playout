@@ -4,6 +4,7 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+- **Okno panelu (`vizrs-cg-playout`) na Tauri 2.13** (z 2.12.5; plan pakietu PLAN-gtk4 K0): `wry` 0.58, `gtk` 0.19, `glib` 0.22, `webkit2gtk` 3 (bezpośrednia zależność "2.0" → "3", bez zmian w kodzie). `cargo audit` bez ostrzeżenia *unsound* `glib` 0.18 (RUSTSEC-2024-0429) i bez `proc-macro-error`. `tauri-plugin-dialog` tymczasowo z gita (`[patch.crates-io]`, PR tauri-apps/plugins-workspace#3779 z `rfd` 0.18 – wydana wtyczka 2.8.4 ciągnie jeszcze `gtk` 0.18, z którym Tauri 2.13 się nie łączy; decyzja użytkownika 2026-11-29); po wydaniu wtyczki – powrót na crates.io.
 ## 26.11.39 (2026-11-29)
 
 - **Okno panelu na Windows i macOS.** Wydanie zawiera instalator Windows `VizRS-CG-Playout-<wersja>-windows-x86_64-setup.exe` (NSIS, dla bieżącego użytkownika, WebView2 pobiera się sam) i obraz macOS `VizRS-CG-Playout-<wersja>-macos-arm64.dmg` (Apple Silicon, macOS 11+); obie paczki bez podpisu. CI panelu (job `bundles`) instaluje je jak użytkownik i uruchamia okno z instalacji (`panel/desktop/tests/paczka.cjs`: okno połączenia, panel przez pośrednika z tokenem); na Windows także deinstalacja. DOKUMENTACJA §11 „Aplikacja okienna panelu”.
