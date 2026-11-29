@@ -4,6 +4,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+## 26.11.39 (2026-11-29)
+
 - **Okno panelu na Windows i macOS.** Wydanie zawiera instalator Windows `VizRS-CG-Playout-<wersja>-windows-x86_64-setup.exe` (NSIS, dla bieżącego użytkownika, WebView2 pobiera się sam) i obraz macOS `VizRS-CG-Playout-<wersja>-macos-arm64.dmg` (Apple Silicon, macOS 11+); obie paczki bez podpisu. CI panelu (job `bundles`) instaluje je jak użytkownik i uruchamia okno z instalacji (`panel/desktop/tests/paczka.cjs`: okno połączenia, panel przez pośrednika z tokenem); na Windows także deinstalacja. DOKUMENTACJA §11 „Aplikacja okienna panelu”.
 - **Audyt zależności:** `.github/workflows/audit.yml` – `cargo audit` (RustSec) dla sidecara, serwera i okna panelu co tydzień i przy zmianie zależności, osobno od CI i wydania.
 - **Okno panelu: program `vizrs-cg-playout`, identyfikator `pl.vizrs.CgPlayout` (D1).** Dotąd `vizrs-live-desktop` i `pl.vizrs.Live`. Lista zapisanych połączeń to teraz `cg-playout-connections.json`: okno czyta dawny `live-connections.json`, dopóki nowego nie ma (zapisane panele, tokeny i sesje zostają), a pierwszy zapis go usuwa; zapis listy atomowy (plik tymczasowy, `fsync`, `rename`). Zmienna `VIZRS_LIVE_CONNECT` i protokół strony bez zmian – okno działa ze starszymi panelami. DOKUMENTACJA §11 „Aplikacja okienna panelu”.
