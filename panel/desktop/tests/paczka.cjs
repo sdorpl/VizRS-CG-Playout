@@ -10,6 +10,8 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
+// okna w teście po polsku (lang.rs: VIZRS_LANG wygrywa z językiem systemu, a CI ma en-US); dziedziczą je procesy potomne
+process.env.VIZRS_LANG = 'pl';
 
 const APP = path.resolve(process.argv[2] || '');
 const TOKEN = 'paczka-panel-0123456789';

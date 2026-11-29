@@ -10,6 +10,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const net = require('net');
+// okna w teście po polsku (lang.rs: VIZRS_LANG wygrywa z językiem systemu, a CI ma en-US); dziedziczą je procesy potomne
+process.env.VIZRS_LANG = 'pl';
 
 const ROOT = path.join(__dirname, '..', '..');
 const LIVE = path.resolve(process.argv[2] || path.join(ROOT, 'server/target/release/vizrs-live'));

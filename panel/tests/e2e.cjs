@@ -19,6 +19,8 @@ function check(cond, msg) {
 
 (async () => {
   const browser = await chromium.launch();
+  // testy sprawdzają polskie napisy: przeglądarka po polsku (i18n.js wybiera język z przeglądarki, a CI ma en-US)
+  for (const k of ['newContext', 'newPage']) { const f = browser[k].bind(browser); browser[k] = (o = {}) => f({ locale: 'pl-PL', ...o }); }
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   const errors = [];
   let expectFail = false; // testy negatywne API z poziomu strony: zamierzone 4xx nie są błędami

@@ -30,6 +30,8 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'BŁĄD'} ${msg}`); if
 
 (async () => {
   const browser = await chromium.launch();
+  // testy sprawdzają polskie napisy: przeglądarka po polsku (i18n.js wybiera język z przeglądarki, a CI ma en-US)
+  for (const k of ['newContext', 'newPage']) { const f = browser[k].bind(browser); browser[k] = (o = {}) => f({ locale: 'pl-PL', ...o }); }
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   const blocked = [];
   const errors = [];
