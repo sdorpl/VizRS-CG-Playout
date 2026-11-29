@@ -93,7 +93,7 @@ Od 2026-11-15 w tym repo jest też **panel kanału** – do tej pory osobne repo
 
 - **VizRS Bridge** (`panel/bridge/`, C#): wtyczka ładowana do niezmienionego legacy (`DOTNET_STARTUP_HOOKS`), dyspozytor komend MediatR z białą listą `panel/bridge/commands.txt`.
 - **vizrs-live** (`panel/server/`, Rust bez zależności): UI panelu i pośrednik do mostu i Live API sidecara; tokeny nie trafiają do przeglądarki.
-- **Okno panelu** (`panel/desktop/`, Tauri 2, AppImage): natywny klient panelu na serwerze – łączy się z panelem (np. przez proxy z TLS i domeną na serwerze produkcyjnym) za pomocą tokenu (`VIZRS_LIVE_TOKEN`).
+- **Okno panelu** (`panel/desktop/`, Tauri 2; Linux AppImage, Windows instalator `-setup.exe`, macOS `.dmg` – od wydania po 26.11.38): natywny klient panelu na serwerze – łączy się z panelem (np. przez proxy z TLS i domeną na serwerze produkcyjnym) za pomocą tokenu (`VIZRS_LIVE_TOKEN`).
 - Wdrożenie: jedna nakładka `docker-compose.live.yml` (Portainer i docker compose) oraz `docker-compose.yml` z profilami. Lokalna budowa: `panel/compose.build.yml`. Dokumentacja: [docs/DOKUMENTACJA.md](docs/DOKUMENTACJA.md) (§9–§15), [docs/INSTRUKCJA.md](docs/INSTRUKCJA.md), [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 ## Licencja

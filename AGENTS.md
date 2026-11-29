@@ -5,7 +5,7 @@ Sidecar (jeden plik binarny w Ruście + bezgłowy Chromium) łączący **ErsatzT
 reklamy bez grafiki i wtapianie `/output` – przez nakładkę ffmpeg (grafika wprost do ffmpeg ErsatzTV) albo element grafiki „script” ErsatzTV –
 oraz live ingest (RTMP/SRT przejmuje kanał). Kod ErsatzTV zostaje niezmieniony.
 
-**Panel** (`panel/`, do 2026-11-15 osobne repo VizRS Live – połączone, plan: sdorpl/VizRS §3): polski panel kanału nad **ErsatzTV legacy** – operator nie korzysta z web GUI legacy; logika (baza, skaner, planowanie, nadawanie przez ErsatzTV Next) zostaje w legacy, panel ją pokazuje i nią steruje przez **VizRS Bridge** (C#, w procesie legacy); grafikę kanału i sloty na żywo daje sidecar przez Live API. Do tego **natywny klient panelu** (Tauri 2, AppImage) dla stanowiska operatora.
+**Panel** (`panel/`, do 2026-11-15 osobne repo VizRS Live – połączone, plan: sdorpl/VizRS §3): polski panel kanału nad **ErsatzTV legacy** – operator nie korzysta z web GUI legacy; logika (baza, skaner, planowanie, nadawanie przez ErsatzTV Next) zostaje w legacy, panel ją pokazuje i nią steruje przez **VizRS Bridge** (C#, w procesie legacy); grafikę kanału i sloty na żywo daje sidecar przez Live API. Do tego **natywny klient panelu** (Tauri 2: AppImage, instalator Windows, `.dmg` macOS) dla stanowiska operatora.
 
 Sidecar: kod, komentarze i komunikaty logu po angielsku; panel: po polsku. Dokumentacja i rozmowa po polsku.
 

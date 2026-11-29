@@ -1,7 +1,8 @@
 # CI panelu VizRS CG Playout (katalog panel/): serwer (fmt, clippy, testy), oba obrazy, stos testowy z proxy, e2e z Playwright.
 # Te same kroki co panel/tests/gate.sh. Niczego nie publikuje (obrazy tylko lokalnie na maszynie CI), binarka panelu jako artefakt.
 # Obrazy na ghcr i wydanie: release.yml (znacznik v* albo ręcznie) wywołuje ten workflow (workflow_call), publikuje
-# dopiero po zielonym i wydaje AppImage z joba appimage (artefakt vizrs-cg-playout-appimage).
+# dopiero po zielonym i wydaje AppImage z joba appimage (artefakt vizrs-cg-playout-appimage) oraz instalatory
+# Windows i macOS z joba bundles (artefakty vizrs-cg-playout-bundle-<system>).
 name: CI panelu
 
 on:
@@ -193,4 +194,69 @@ jobs:
         with:
           name: vizrs-cg-playout-appimage
           path: panel/desktop/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+
+  # Instalatory okna panelu z bundlera Tauri: Windows – NSIS (instalacja dla użytkownika, WebView2 pobiera się sam),
+  # macOS – .dmg (Apple Silicon, bez podpisu Apple). Instalacja jak u użytkownika i okno z instalacji
+  # (desktop/tests/paczka.cjs: okno połączenia, panel przez pośrednika z tokenem). Te pliki trafiają do wydania (release.yml).
+  bundles:
+    # A: jak w serwer – commit wydania na main liczy release.yml
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Wydanie ')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x86_64, bundle: nsis }
+          - { os: macos-latest, name: macos-arm64, bundle: dmg }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: panel
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: panel/desktop
+          key: bundle-${{ matrix.bundle }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Paczka (bundler Tauri)
+        working-directory: panel/desktop
+        run: npx --yes @tauri-apps/cli@2 build --ci --bundles ${{ matrix.bundle }}
+      - name: Instalator, okno z instalacji, deinstalacja (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          set -e
+          setup=$(ls desktop/target/release/bundle/nsis/*-setup.exe | head -1)
+          [ -n "$setup" ] || { echo "::error::brak instalatora NSIS"; exit 1; }
+          "$setup" //S
+          dir="$LOCALAPPDATA/VizRS CG Playout"
+          for i in $(seq 1 30); do [ -f "$dir/vizrs-cg-playout.exe" ] && break; sleep 1; done
+          [ -f "$dir/vizrs-cg-playout.exe" ] || { echo "::error::brak $dir/vizrs-cg-playout.exe po instalacji"; ls -la "$dir" || true; exit 1; }
+          node desktop/tests/paczka.cjs "$dir/vizrs-cg-playout.exe"
+          "$dir/uninstall.exe" //S
+          for i in $(seq 1 30); do [ ! -f "$dir/vizrs-cg-playout.exe" ] && break; sleep 1; done
+          [ ! -f "$dir/vizrs-cg-playout.exe" ] || { echo "::error::deinstalacja nie usunęła programu"; exit 1; }
+      - name: Obraz .dmg, okno z aplikacji (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          set -e
+          dmg=$(ls desktop/target/release/bundle/dmg/*.dmg | head -1)
+          [ -n "$dmg" ] || { echo "::error::brak .dmg"; exit 1; }
+          mnt=$(mktemp -d); apps=$(mktemp -d)
+          hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt" >/dev/null
+          cp -R "$mnt/VizRS CG Playout.app" "$apps/"
+          hdiutil detach "$mnt" -quiet
+          app="$apps/VizRS CG Playout.app"
+          [ "$(defaults read "$app/Contents/Info" CFBundleIdentifier)" = pl.vizrs.CgPlayout ] || { echo "::error::zły CFBundleIdentifier"; exit 1; }
+          node desktop/tests/paczka.cjs "$app/Contents/MacOS/vizrs-cg-playout"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vizrs-cg-playout-bundle-${{ matrix.name }}
+          path: |
+            panel/desktop/target/release/bundle/nsis/*-setup.exe
+            panel/desktop/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
