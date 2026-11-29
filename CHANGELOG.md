@@ -4,6 +4,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+## 26.11.38 (2026-11-29)
+
 - **Okno panelu: tytuł bez licznika z menu, nagłówek „CG Playout”.** Tytuł okna brał cały tekst pozycji menu razem z licznikiem („Kanały1 – VizRS CG Playout”) – teraz sama nazwa ekranu; nagłówek panelu „VizRS Live” zastąpiła nazwa produktu „VizRS CG Playout” (D1).
 
 ## 26.11.37 (2026-11-28)
