@@ -1,4 +1,4 @@
-// Most panelu z aplikacją VizRS Live (desktop/, Tauri 2); w przeglądarce nic nie robi.
+// Most panelu z oknem VizRS CG Playout (desktop/, Tauri 2); w przeglądarce nic nie robi.
 // Protokół jak okna VizRS CG System i VizRS CG Artist: window.__vizrsPost('app:' + JSON) – aplikacja przyjmuje
 // tylko { t: 'state', title, alert } i { t: 'fullscreen', on } (biała lista: desktop/src/bridge.rs). Własny moduł zamiast native.js CG System:
 // tamten buduje okno pytania przez innerHTML i style w wierszu, czego panel nie robi (CSP, tekst przez textContent).
@@ -16,7 +16,7 @@ export function desktopBridge() {
   document.documentElement.classList.add('native');
   // tytuł okna: ekran (w pasku zadań widać, co jest otwarte); alarm (nie samo ostrzeżenie) – okno w tle prosi o uwagę
   const state = () => {
-    const screen = document.querySelector('.side a.on')?.textContent?.trim();
+    const screen = document.querySelector('.side a.on')?.firstChild?.textContent?.trim(); // bez licznika .n z menu
     const alarm = document.querySelector('#alarm:not([hidden]):not(.warn-only)');
     return { t: 'state', title: (alarm ? '● ALARM – ' : '') + (screen ? screen + ' – ' : '') + 'VizRS CG Playout', alert: !!alarm };
   };
