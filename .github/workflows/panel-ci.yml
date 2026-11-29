@@ -31,13 +31,13 @@ jobs:
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Wydanie ')) }}
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # wspólny rdzeń wyglądu (vizrs-ui.css) i moduły okna (desktop/src/gpu.rs, scale.rs, screen.rs, conn_url.rs)
       # = kopie z VizRS CG System w wersji z server/web/CG_SYSTEM
       - name: Wersja CG System dla vizrs-ui.css i modułów okna
         id: cg
         run: echo "ref=$(cat panel/server/web/CG_SYSTEM)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: sdorpl/VizRS-CG-System
           ref: ${{ steps.cg.outputs.ref }}
@@ -70,12 +70,12 @@ jobs:
           cargo build --release --locked
           ./target/release/vizrs-live --version
           sha256sum target/release/vizrs-live
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vizrs-live-linux-x86_64
           path: panel/server/target/release/vizrs-live
       # release.yml buduje obrazy na amd64 i arm64 – tu kontrola, że oba Dockerfile budują się krzyżowo (bez publikacji)
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - name: obrazy arm64 (budowa krzyżowa)
         working-directory: panel
         run: |
@@ -87,12 +87,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: panel/server
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: ./.github/actions/playwright
@@ -126,7 +126,7 @@ jobs:
         os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -163,13 +163,13 @@ jobs:
       run:
         working-directory: panel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: panel/desktop
           key: appimage
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file desktop-file-utils
@@ -189,7 +189,7 @@ jobs:
           a=$(find desktop/target/release/bundle/appimage -maxdepth 1 -name '*.AppImage' | head -1)
           [ -n "$a" ] || { echo "::error::brak AppImage"; exit 1; }
           scripts/check-appimage.sh "$a"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vizrs-cg-playout-appimage
           path: panel/desktop/target/release/bundle/appimage/*.AppImage

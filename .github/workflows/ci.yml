@@ -27,14 +27,14 @@ jobs:
       # Chromium z obrazu runnera, bez piaskownicy (AppArmor w Ubuntu 24.04), jak w obrazie Dockera.
       VIZRS_BROWSER_NO_SANDBOX: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2   # tools/check-docs.sh porównuje CHANGELOG z HEAD~1
       # zasady pakietu (CLAUDE.md – bloki pakiet:*, GEMINI.md, docs/AGENCI.md) = CG System w wersji z docs/ZASADY_CG_SYSTEM
       - name: Wersja CG System dla zasad pakietu
         id: zasady
         run: echo "ref=$(cat docs/ZASADY_CG_SYSTEM)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: sdorpl/VizRS-CG-System
           ref: ${{ steps.zasady.outputs.ref }}
@@ -56,7 +56,7 @@ jobs:
       - run: cargo test --locked
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo build --release --locked
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vizrs-cg-linux-x86_64
           path: |
@@ -64,7 +64,7 @@ jobs:
             target/release/vizrs-etv-client
             target/release/vizrs-ffmpeg
       # Testy kontraktu: binarki jako czarne skrzynki, udawany VizRS.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       # ffmpeg dla testów live ingest (bez niego są pomijane: odbiornik RTMP, przejęcie, slot live).

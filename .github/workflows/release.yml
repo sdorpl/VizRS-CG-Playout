@@ -46,7 +46,7 @@ jobs:
       owner: ${{ steps.w.outputs.owner }}
       latest: ${{ steps.w.outputs.latest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Wersje
         id: w
         env:
@@ -93,7 +93,7 @@ jobs:
           - { os: ubuntu-22.04-arm, name: linux-arm64, musl: aarch64-unknown-linux-musl, rustflags: "-C target-cpu=neoverse-n1 -C opt-level=3" }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.musl }}
@@ -107,7 +107,7 @@ jobs:
           mkdir dist/$d/client
           cp target/${{ matrix.musl }}/release/vizrs-etv-client target/${{ matrix.musl }}/release/vizrs-ffmpeg dist/$d/client/
           cd dist && tar czf $d.tar.gz $d && rm -rf $d && ls -la
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bin-${{ matrix.name }}
           path: dist/*
@@ -122,11 +122,11 @@ jobs:
       # bez artefaktu „*.dockerbuild” (zapis budowy) – download-artifact w jobie release nie umiał go pobrać
       DOCKER_BUILD_RECORD_UPLOAD: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Binarka powstaje krzyżowo na platformie budującej; QEMU tylko dla apt-get w etapie arm64.
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -134,7 +134,7 @@ jobs:
       - name: Nazwa obrazu
         id: img
         run: echo "name=ghcr.io/$(echo '${{ github.repository_owner }}' | tr 'A-Z' 'a-z')/vizrs-cg" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -144,7 +144,7 @@ jobs:
           tags: |
             ${{ steps.img.outputs.name }}:${{ env.TAG }}
             ${{ env.LATEST == 'true' && format('{0}:latest', steps.img.outputs.name) || '' }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: seed/Dockerfile
@@ -169,7 +169,7 @@ jobs:
       run:
         working-directory: panel
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.musl }}
@@ -184,7 +184,7 @@ jobs:
           d=VizRS-CG-Playout-panel-$V-${{ matrix.name }}; mkdir -p "dist/$d"
           cp "$b" ../README.md ../CHANGELOG.md .env.example ../docker-compose.live.yml "dist/$d/"
           cd dist && tar czf "$d.tar.gz" "$d" && rm -rf "$d" && ls -la
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: panel-bin-${{ matrix.name }}
           path: panel/dist/*
@@ -204,15 +204,15 @@ jobs:
       LV: ${{ needs.panel_wersja.outputs.lv }}
       LATEST: ${{ needs.panel_wersja.outputs.latest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Bez QEMU: panel kompiluje się krzyżowo, DLL mostu to IL – oba Dockerfile budują na platformie budującej.
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: panel
           file: panel/docker/live.Dockerfile
@@ -223,7 +223,7 @@ jobs:
           tags: |
             ${{ env.IMG }}/vizrs-live:${{ env.V }}
             ${{ env.LATEST == 'true' && format('{0}/vizrs-live:latest', env.IMG) || '' }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: panel
           file: panel/docker/legacy-bridge.Dockerfile
@@ -242,18 +242,18 @@ jobs:
       V: ${{ needs.panel_wersja.outputs.v }}
       TAG: ${{ needs.panel_wersja.outputs.tag }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: 'bin-*'
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: 'panel-*'
           merge-multiple: true
       # AppImage okna z CI panelu (job appimage: GStreamer w paczce sprawdzony)
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: vizrs-cg-playout-appimage
           path: appimage
@@ -271,7 +271,7 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq ".[] | select(.draft and .name == \"$TAG\") | .id" |
             xargs -r -I{} gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/{}"
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.panel_wersja.outputs.tag }}
           # znacznik tworzony przy publikacji wskazuje zbudowany commit, nie gałąź domyślną
