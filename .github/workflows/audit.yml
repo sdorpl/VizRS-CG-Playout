@@ -1,0 +1,31 @@
+# Audyt zależności Rusta (RustSec, cargo audit): czerwony przy znanej podatności w Cargo.lock;
+# ostrzeżenia „unmaintained” i „unsound” tylko wypisuje. Osobno od CI i wydania, żeby nowe ostrzeżenie
+# nie blokowało pilnego wydania – co tydzień i przy każdej zmianie zależności.
+name: Audyt zależności
+
+on:
+  push:
+    branches: [main]
+    paths: ['**/Cargo.lock', '**/Cargo.toml', '.github/workflows/audit.yml']
+  pull_request:
+    paths: ['**/Cargo.lock', '**/Cargo.toml', '.github/workflows/audit.yml']
+  schedule:
+    - cron: '37 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cargo-audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lock: [Cargo.lock, panel/server/Cargo.lock, panel/desktop/Cargo.lock]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit --file "${{ matrix.lock }}"

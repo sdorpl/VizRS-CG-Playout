@@ -4,6 +4,7 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+- **Audyt zależności:** `.github/workflows/audit.yml` – `cargo audit` (RustSec) dla sidecara, serwera i okna panelu co tydzień i przy zmianie zależności, osobno od CI i wydania.
 - **Okno panelu: program `vizrs-cg-playout`, identyfikator `pl.vizrs.CgPlayout` (D1).** Dotąd `vizrs-live-desktop` i `pl.vizrs.Live`. Lista zapisanych połączeń to teraz `cg-playout-connections.json`: okno czyta dawny `live-connections.json`, dopóki nowego nie ma (zapisane panele, tokeny i sesje zostają), a pierwszy zapis go usuwa; zapis listy atomowy (plik tymczasowy, `fsync`, `rename`). Zmienna `VIZRS_LIVE_CONNECT` i protokół strony bez zmian – okno działa ze starszymi panelami. DOKUMENTACJA §11 „Aplikacja okienna panelu”.
 - **Nazwa „VizRS CG Playout” zamiast „VizRS Live” w napisach, logach i dokumentacji (D1).** Podpis operacji panelu w dzienniku CG Playout i nagłówku `X-Operator`: `Panel · stanowisko` (dotąd `VizRS Live · …`; starsze wpisy dziennika bez zmian); komunikaty sidecara o ciasteczkach YouTube mówią „the panel”; klient Jellyfin/Emby przedstawia się jako `VizRS CG Playout`; odpowiedź 403 proxy dla web GUI legacy wskazuje panel VizRS CG Playout. Nazwy plików, obrazów i zmiennych (`vizrs-live`, `VIZRS_LIVE_*`) bez zmian.
 
