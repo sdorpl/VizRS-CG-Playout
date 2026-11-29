@@ -4,7 +4,11 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
-## 26.11.42 (2026-11-29)
+## 26.11.43 (2026-11-29)
+
+- **Wydanie wielojęzycznego panelu (zmiany z 26.11.42 niżej).** Znacznik `v26.11.42` został bez wydania: testy okna panelu i e2e panelu sprawdzają polskie napisy, a runnery CI mają system po angielsku. Testy wymuszają teraz polski (przeglądarka `locale: pl-PL`, okna `VIZRS_LANG=pl`). Kopie z VizRS CG System 26.11.19.
+
+## 26.11.42 (2026-11-29, bez wydania – zawartość w 26.11.43)
 
 - **Wielojęzyczny panel (sdorpl/VizRS PLAN-i18n I5).** Panel kanału jest po polsku albo po angielsku: język wykrywa się z przeglądarki, lista w pasku u góry pozwala wybrać „Auto”, „Polski” albo „English”; `?lang=<kod>` w adresie. Okno panelu (`vizrs-cg-playout`): menu **Widok → Język · Language** (język systemu, plik `lang` katalogu konfiguracji pakietu, `VIZRS_LANG`), okno połączenia i okna błędów w języku okna. Polski zostaje językiem źródłowym; nazwy z ErsatzTV w tabelach nie są tłumaczone, komunikaty sidecara i logi – bez zmian. Słownik `panel/server/web/i18n-en.js`; z VizRS CG System (`panel/scripts/sync-ui.sh`) dochodzą `panel/server/web/i18n.js`, `panel/desktop/src/lang.rs` i `panel/scripts/i18n-extract.mjs`; bramka `panel/scripts/i18n-check.sh` w CI panelu.
 - **Wydanie:** AppImage okna szukany w podkatalogu artefaktu (od `.deb`/`.rpm` artefakt ma `appimage/`, `deb/`, `rpm/`).
