@@ -1,6 +1,6 @@
 [package]
 name = "vizrs-live"
-version = "26.11.41"
+version = "26.11.42"
 edition = "2021"
 rust-version = "1.80"
 description = "VizRS CG Playout – panel kanału nad ErsatzTV legacy (przez most VizRS Bridge)"

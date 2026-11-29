@@ -4,4 +4,4 @@ version = 3
 
 [[package]]
 name = "vizrs-live"
-version = "26.11.41"
+version = "26.11.42"
