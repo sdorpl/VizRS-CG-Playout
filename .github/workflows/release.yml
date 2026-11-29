@@ -259,7 +259,8 @@ jobs:
           path: appimage
       - name: AppImage okna panelu
         run: |
-          a=$(find appimage -maxdepth 1 -name '*.AppImage' | head -1)
+          # artefakt joba appimage ma podkatalogi appimage/, deb/, rpm/ (kilka ścieżek w upload-artifact)
+          a=$(find appimage -name '*.AppImage' | head -1)
           [ -n "$a" ] || { echo "::error::brak AppImage z CI panelu"; exit 1; }
           cp "$a" "dist/VizRS-CG-Playout-$V-x86_64.AppImage" && chmod +x dist/*.AppImage
           d=$(find appimage -name '*.deb' | head -1); r=$(find appimage -name '*.rpm' | head -1)
