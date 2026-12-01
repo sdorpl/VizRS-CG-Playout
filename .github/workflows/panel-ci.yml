@@ -52,6 +52,7 @@ jobs:
             source/shell/src/lang.rs
             source/web/i18n.js
             source/tools/i18n-extract.mjs
+            deploy/appimage/update-info.sh
           sparse-checkout-cone-mode: false
       - name: vizrs-ui.css i moduły okna zgodne z CG System
         working-directory: panel
