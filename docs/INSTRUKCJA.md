@@ -1,3 +1,5 @@
+**Polski** · [English](GUIDE.en.md)
+
 # VizRS CG Playout – instrukcja operatora
 
 Dla osoby, która prowadzi kanał na co dzień. Wdrożenie i administracja: [RUNBOOK.md](RUNBOOK.md); szczegóły techniczne: [DOKUMENTACJA.md](DOKUMENTACJA.md); interfejsy HTTP: [API.md](API.md).

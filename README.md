@@ -1,3 +1,5 @@
+**Polski** · [English](README.en.md)
+
 # VizRS CG Playout — grafika VizRS na kanałach ErsatzTV
 
 > Do 2026-10-31 projekt nazywał się **VirtRS CG Playout** (repozytorium `sdorpl/VirtRS-CG-Playout`, GitHub przekierowuje stary adres). Nazwy techniczne bez zmian – binarka `vizrs-cg`, obraz `ghcr.io/sdorpl/vizrs-cg`; zmienne środowiskowe `VIZRS_*`.

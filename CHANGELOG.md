@@ -4,6 +4,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+- **Instrukcje po angielsku:** przekład README i instrukcji użytkownika (`README.en.md`, `docs/GUIDE.en.md`) z przełącznikiem języka w pierwszym wierszu; GitHub domyślnie pokazuje polski. Bramka `tools/check-en.sh` (w `tools/check-docs.sh`) zatrzymuje zmianę polskiego źródła bez przekładu (zasada pakietu Z11).
+
 ## 26.11.44 (2026-11-29)
 
 - Zawiera zmiany z 26.11.42 i 26.11.43 (niżej) – oba znaczniki bez wydania; z 26.11.43 wyszedł tylko obraz sidecara `vizrs-cg:v26.11.43` (kod sidecara jak w 26.11.41).

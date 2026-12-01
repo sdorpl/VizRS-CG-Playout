@@ -4,7 +4,8 @@
 # Sprawdza (zasady bloku A „Dokumentacja stanu”):
 #   1. CHANGELOG.md nie jest pusty, ma sekcję „## Niewydane” i nagłówek wersji z manifestu (`## 26.11.13 …`);
 #   2. CHANGELOG.md nie zgubił nagłówka żadnej wersji z poprzedniego commita (HEAD~1, gdy jest w historii);
-#   3. docs/STATUS.md: „Ostatnia aktualizacja” nie starsza niż data wydania bieżącej wersji w CHANGELOG.
+#   3. docs/STATUS.md: „Ostatnia aktualizacja” nie starsza niż data wydania bieżącej wersji w CHANGELOG;
+#   4. przekłady angielskie instrukcji użytkownika aktualne wobec polskiego źródła (tools/check-en.sh).
 # Wersja: pierwsze `version = "…"` z source/Cargo.toml, a bez niego z Cargo.toml.
 set -e
 TOP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -47,6 +48,9 @@ else
     fi
   fi
 fi
+
+# 4. przekłady angielskie
+"$TOP/tools/check-en.sh" || bad=1
 
 [ $bad = 0 ] || exit 1
 echo "Dokumentacja stanu zgodna z wersją $VER"
