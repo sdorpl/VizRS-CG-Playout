@@ -5,7 +5,7 @@ name: Release
 #   obraz ghcr.io/<właściciel>/vizrs-seed:<wersja> i :latest (dane startowe i programy ErsatzTV; stosy s1 i s2)
 #   panel (panel/): binarka vizrs-live (musl, x86_64 i arm64), obrazy
 #   ghcr.io/<właściciel>/vizrs-live:<wersja> i vizrs-live-legacy:<wersja>[-legacy<wersja>] (amd64 + arm64), AppImage okna panelu
-#   VizRS-CG-Playout-<wersja>-x86_64.AppImage (z informacją o aktualizacji i .zsync – panel/scripts/appimage-update-info.sh), -amd64.deb i -x86_64.rpm, instalatory okna -windows-x86_64-setup.exe i -macos-arm64.dmg; jedna wersja produktu: Cargo.toml = panel/server = panel/desktop = tauri.conf.json = most
+#   VizRS-CG-Playout-<wersja>-x86_64.AppImage (z informacją o aktualizacji i .zsync – panel/scripts/appimage-update-info.sh), -amd64.deb i -x86_64.rpm, instalatory okna -windows-x86_64-setup.exe, -macos-arm64.dmg i -macos-x86_64.dmg; jedna wersja produktu: Cargo.toml = panel/server = panel/desktop = tauri.conf.json = most
 #   wydanie na GitHubie z sumami SHA256SUMS.txt (ręcznie bez `publish`: szkic)
 # Bramka: CI sidecara (ci.yml) i CI panelu (panel-ci.yml: serwer, okno na 3 systemach, gate.sh, hwaccel, AppImage)
 # przez workflow_call – obrazy i wydanie powstają dopiero po zielonym CI tego commita; AppImage z joba appimage CI panelu.
@@ -288,9 +288,11 @@ jobs:
         run: |
           w=$(find bundles/vizrs-cg-playout-bundle-windows-x86_64 -name '*-setup.exe' | head -1)
           m=$(find bundles/vizrs-cg-playout-bundle-macos-arm64 -name '*.dmg' | head -1)
-          [ -n "$w" ] && [ -n "$m" ] || { echo "::error::brak instalatora Windows albo .dmg z CI panelu"; exit 1; }
+          mi=$(find bundles/vizrs-cg-playout-bundle-macos-x86_64 -name '*.dmg' | head -1)
+          [ -n "$w" ] && [ -n "$m" ] && [ -n "$mi" ] || { echo "::error::brak instalatora Windows albo .dmg (arm64, x86_64) z CI panelu"; exit 1; }
           cp "$w" "dist/VizRS-CG-Playout-$V-windows-x86_64-setup.exe"
           cp "$m" "dist/VizRS-CG-Playout-$V-macos-arm64.dmg"
+          cp "$mi" "dist/VizRS-CG-Playout-$V-macos-x86_64.dmg"
           ls -la dist
       - name: Sumy kontrolne
         run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
@@ -315,5 +317,5 @@ jobs:
             **Docker (amd64 / arm64):** `ghcr.io/${{ github.repository_owner }}/vizrs-cg:${{ needs.panel_wersja.outputs.tag }}` – stos: `docker compose pull && docker compose up -d` (docs/DOKUMENTACJA.md §4).
             **Panel (amd64 / arm64):** `ghcr.io/${{ needs.panel_wersja.outputs.owner }}/vizrs-live:${{ needs.panel_wersja.outputs.v }}` i `ghcr.io/${{ needs.panel_wersja.outputs.owner }}/vizrs-live-legacy:${{ needs.panel_wersja.outputs.v }}${{ needs.panel_wersja.outputs.lv }}` (ErsatzTV legacy `${{ needs.panel_wersja.outputs.legacy }}` z mostem; powered by ErsatzTV) – nakładka `docker-compose.live.yml`, `COMPOSE_PROFILES=grafika,ingest`.
             **Linux – okno panelu:** `VizRS-CG-Playout-*-amd64.deb` (Debian / Ubuntu: `sudo apt install ./…deb`, z GStreamerem z systemu), `VizRS-CG-Playout-*-x86_64.rpm` (Fedora / openSUSE) albo `VizRS-CG-Playout-*-x86_64.AppImage` (aktualizacje przez Gear Lever, AppImageUpdate albo VizRS AppManager – plik `.zsync` obok) – natywny klient panelu na serwerze (adres panelu, np. przez proxy z TLS, i token; wymaga WebKitGTK 4.1).
-            **Windows 10/11 – okno panelu:** `VizRS-CG-Playout-*-windows-x86_64-setup.exe` (instalacja dla wszystkich – zgoda administratora; kopię dla użytkownika z 26.11.39–26.11.40 odinstaluj; WebView2 pobiera się sam). **macOS 11+ (Apple Silicon):** `VizRS-CG-Playout-*-macos-arm64.dmg` – przeciągnij do Programów; bez podpisu Apple (pierwsze uruchomienie: Ustawienia systemowe → Prywatność i ochrona → „Otwórz mimo to”). Instalator Windows też bez podpisu (SmartScreen: „Więcej informacji” → „Uruchom mimo to”).
+            **Windows 10/11 – okno panelu:** `VizRS-CG-Playout-*-windows-x86_64-setup.exe` (instalacja dla wszystkich – zgoda administratora; kopię dla użytkownika z 26.11.39–26.11.40 odinstaluj; WebView2 pobiera się sam). **macOS 11+:** `VizRS-CG-Playout-*-macos-arm64.dmg` (Apple Silicon) albo `VizRS-CG-Playout-*-macos-x86_64.dmg` (Intel) – przeciągnij do Programów; bez podpisu Apple (pierwsze uruchomienie: Ustawienia systemowe → Prywatność i ochrona → „Otwórz mimo to”). Instalator Windows też bez podpisu (SmartScreen: „Więcej informacji” → „Uruchom mimo to”).
             **Linux x86_64 / arm64:** archiwum z `vizrs-cg` (wymaga Chromium w PATH albo `VIZRS_BROWSER`), programami ErsatzTV (`client/`: klient elementu `vizrs-etv-client` i nakładka ffmpeg `vizrs-ffmpeg`, statyczne) i elementem grafiki (`etv/`).

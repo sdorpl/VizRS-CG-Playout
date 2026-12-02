@@ -222,7 +222,7 @@ jobs:
           if-no-files-found: error
 
   # Instalatory okna panelu z bundlera Tauri: Windows – NSIS (instalacja dla wszystkich w Program Files – UAC; WebView2 pobiera się sam),
-  # macOS – .dmg (Apple Silicon, bez podpisu Apple). Instalacja jak u użytkownika i okno z instalacji
+  # macOS – .dmg (Apple Silicon i Intel – natywny runner macos-15-intel, bez podpisu Apple). Instalacja jak u użytkownika i okno z instalacji
   # (desktop/tests/paczka.cjs: okno połączenia, panel przez pośrednika z tokenem). Te pliki trafiają do wydania (release.yml).
   bundles:
     # A: jak w serwer – commit wydania na main liczy release.yml
@@ -233,6 +233,7 @@ jobs:
         include:
           - { os: windows-latest, name: windows-x86_64, bundle: nsis }
           - { os: macos-latest, name: macos-arm64, bundle: dmg }
+          - { os: macos-15-intel, name: macos-x86_64, bundle: dmg }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
