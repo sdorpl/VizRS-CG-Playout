@@ -4,6 +4,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+- **Mozaika bez podglądu kanałów bez playoutu.** Kanał bez playoutu nic nie nadaje, więc jego kafel w mozaice (Na antenie → Mozaika) nie uruchamia już podglądu. Wcześniej był czarny kafel i powtarzane żądania strumienia kończące się 404. Teraz kafel ma napis „kanał nie ma playoutu – podgląd wyłączony” i znacznik BRAK PLAYOUTU, a do limitu podglądów `VIZRS_LIVE_MULTIVIEW_MAX` liczą się tylko kanały, które nadają.
+
 ## 26.12.1 (2026-12-02)
 
 - **Aktualizacja AppImage przez menedżery AppImage (Gear Lever, AppImageUpdate) i VizRS AppManagera.** AppImage okna panelu ma w sekcji `.upd_info` informację o aktualizacji `gh-releases-zsync|sdorpl|VizRS-CG-Playout|latest|VizRS-CG-Playout-*-x86_64.AppImage.zsync`, a wydanie – plik `.zsync` obok (pełna suma pliku, po której menedżer rozpoznaje nową wersję). Wpisuje ją `panel/scripts/appimage-update-info.sh` (kopia z VizRS CG System przez `panel/scripts/sync-ui.sh`) przed liczeniem `SHA256SUMS.txt`. Ten sam mechanizm czyta VizRS AppManager i aktualizuje taki AppImage na miejscu (sdorpl/VizRS `STYKI.md` §10).

@@ -272,6 +272,8 @@ details.how[open] summary { margin-bottom: 8px; }
 .mv-tile:hover { border-color: var(--line-strong); }
 .mv-tile.bad { border-color: var(--red); box-shadow: 0 0 0 1px var(--red) inset; }
 .mv-tile video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.mv-tile.idle { cursor: default; }
+.mv-idle { display: grid; place-items: center; aspect-ratio: 16 / 9; padding: 12px; color: var(--dim); font-size: 13px; text-align: center; }
 .mv-cap { display: flex; gap: 6px; align-items: center; padding: 5px 8px; background: rgba(0, 0, 0, .75); font-size: 12px; }
 .mv-err { position: absolute; left: 0; right: 0; top: 0; padding: 4px 8px; background: rgba(120, 20, 20, .85); color: #ffd7d7; font-size: 12px; }
 .imp-prev { max-width: 1000px; max-height: 65vh; overflow: auto; }

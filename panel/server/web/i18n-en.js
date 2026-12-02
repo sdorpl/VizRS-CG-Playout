@@ -875,6 +875,7 @@ VizRSI18n.add('en', {
   "Kanał nadaje w trybie „na żądanie” – legacy nie pozwala na harmonogramy zastępcze.": "Channel broadcasts in \"on demand\" mode – legacy does not allow fallback schedules.",
   "kanał nie ma playoutu – nic nie nadaje z ramówki": "channel has no playout – nothing broadcasting from schedule",
   "kanał nie ma playoutu – nic nie nadaje z ramówki.": "channel has no playout – nothing broadcasting from schedule.",
+  "kanał nie ma playoutu – podgląd wyłączony": "channel has no playout – preview off",
   "kanał nie ma playoutu – załóż go w widoku Playouty": "channel has no playout – create it in Playouts view",
   "Kanał podglądu": "Preview channel",
   "Kanał reguły {x1}": "Rule channel {x1}",

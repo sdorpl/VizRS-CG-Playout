@@ -799,16 +799,22 @@ function check(cond, msg) {
   // Strumienie podmienione na pustą playlistę na czas testu: każdy kafel to sesja Next, która koduje – kilka naraz przekracza limit
   // pamięci legacy w stosie testowym (VIZRS_LIVE_TEST_MEM); sam podgląd sprawdza osobny test niżej.
   const noStream = (route) => route.fulfill({ status: 200, contentType: 'application/vnd.apple.mpegurl', body: '#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n' });
-  await page.route('**/api/stream/**', noStream);
+  // kanał bez playoutu: kafel bez podglądu, bez żądania strumienia, poza limitem podglądów
+  const mvStreams = new Set();
+  const noStreamSeen = (route) => { mvStreams.add((route.request().url().match(/\/api\/stream\/([^/.]+)/) || [])[1]); return noStream(route); };
+  await page.route('**/api/stream/**', noStreamSeen);
   await rerender(() => page.click('#mosaic-toggle'));
   await page.waitForSelector('[data-mosaic] .mv-tile');
-  const mvN = await page.$$eval('[data-mosaic] .mv-tile', (t) => t.length);
-  check(mvN >= 1 && mvN <= 4, `K10: mozaika z ${mvN} kaflami (limit 4)`);
-  await page.click('[data-mosaic] .mv-tile');
-  check(await page.$eval('[data-mosaic] .mv-tile video', (v) => !v.muted), 'K10: klik w kafel włącza jego dźwięk');
+  await page.waitForTimeout(1500);
+  const mvN = await page.$$eval('[data-mosaic] .mv-tile:not([data-mv-idle])', (t) => t.length);
+  check(mvN >= 1 && mvN <= 4, `K10: mozaika z ${mvN} kaflami podglądu (limit 4)`);
+  const mvIdle = await page.$$eval('[data-mosaic] .mv-tile[data-mv-idle]', (t) => t.map((x) => ({ n: x.dataset.mv, video: !!x.querySelector('video') })));
+  check(mvIdle.every((t) => !t.video && !mvStreams.has(t.n)), `K10: kanały bez playoutu bez podglądu w mozaice (${mvIdle.map((t) => t.n).join(', ') || 'brak takich'})`);
+  await page.click('[data-mosaic] .mv-tile:not([data-mv-idle])');
+  check(await page.$eval('[data-mosaic] .mv-tile:not([data-mv-idle]) video', (v) => !v.muted), 'K10: klik w kafel włącza jego dźwięk');
   await rerender(() => page.click('#mosaic-toggle'));
   check(!(await page.$('[data-mosaic]')), 'K10: mozaika wyłączona');
-  await page.unroute('**/api/stream/**', noStream);
+  await page.unroute('**/api/stream/**', noStreamSeen);
   check(/Poranek na żywo/.test(await page.textContent('main .panel:has(h2:text-is("Najbliższe zdarzenia"))')), 'antena: audycja LIVE z CG w najbliższych zdarzeniach');
   check(/LIVE \d\d:\d\d · Poranek na żywo/.test(await page.textContent('.panel:has(h2:text-is("24 · INFO24")) [data-cg-state]') || ''),
     'antena: stan studia z CG na karcie kanału (najbliższy slot LIVE)');

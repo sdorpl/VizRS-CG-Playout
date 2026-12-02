@@ -51,11 +51,21 @@ function mosaicStorage(val) {
 }
 mosaicOn = mosaicStorage();
 
-/** Kafle mozaiki dla kanałów; zwraca { el, mark(numer → [błędy]) }. Podglądy zatrzymuje zmiana ekranu (S.cleanup). */
-function mosaic(channels) {
+/**
+ * Kafle mozaiki dla kanałów; zwraca { el, mark(numer → [błędy]) }. Podglądy zatrzymuje zmiana ekranu (S.cleanup).
+ * Kanał bez playoutu nie nadaje – kafel bez podglądu (legacy i tak odpowiedziałby 404), nie zajmuje limitu podglądów.
+ */
+function mosaic(channels, hasPlayout) {
   const max = S.status?.multiviewMax ?? 4;
-  const shown = channels.slice(0, max);
+  let playing = 0;
+  const shown = channels.filter((c) => !hasPlayout(c) || playing++ < max);
   const tiles = shown.map((c) => {
+    if (!hasPlayout(c)) {
+      const el = h('div', { class: 'mv-tile idle', 'data-mv': String(c.Number), 'data-mv-idle': '' },
+        h('div', { class: 'mv-idle' }, 'kanał nie ma playoutu – podgląd wyłączony'),
+        h('div', { class: 'mv-cap' }, h('b', null, `${c.Number} · ${c.Name}`), h('span', { class: 'grow' }), pill('BRAK PLAYOUTU', 'warn')));
+      return { el, err: null, preview: null, num: String(c.Number) };
+    }
     const video = h('video', { muted: true, playsinline: true, 'aria-label': `Podgląd kanału ${c.Number}` });
     video.muted = mosaicSound !== String(c.Number);
     const st = h('span', { class: 'pill' }, 'ŁĄCZĘ');
@@ -67,7 +77,7 @@ function mosaic(channels) {
     const preview = new Preview(video, (text, kind = '') => { st.textContent = LABEL[kind] ?? kind; st.className = 'pill' + (kind ? ' ' + kind : ''); st.title = text; });
     const toggle = () => {
       mosaicSound = mosaicSound === String(c.Number) ? null : String(c.Number);
-      for (const t of tiles) {
+      for (const t of tiles.filter((x) => x.preview)) {
         t.video.muted = mosaicSound !== t.num;
         t.snd.textContent = t.video.muted ? 'wycisz.' : 'dźwięk';
         t.snd.className = 'pill' + (t.video.muted ? '' : ' on');
@@ -77,8 +87,9 @@ function mosaic(channels) {
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
     return { el, video, snd, err, preview, num: String(c.Number) };
   });
-  tiles.forEach((t) => t.preview.start(t.num));
-  S.cleanup.push(() => tiles.forEach((t) => t.preview.stop()));
+  const live = tiles.filter((t) => t.preview);
+  live.forEach((t) => t.preview.start(t.num));
+  S.cleanup.push(() => live.forEach((t) => t.preview.stop()));
   const more = channels.length > shown.length
     ? h('div', { class: 'hint pad' }, `Pokazuję ${shown.length} z ${channels.length} kanałów – limit podglądów VIZRS_LIVE_MULTIVIEW_MAX=${max} (każdy podgląd to sesja Next, która koduje; wybierz kanał w pasku górnym, by zobaczyć inne).`)
     : null;
@@ -86,7 +97,7 @@ function mosaic(channels) {
     el: panel('Mozaika', h('span', { class: 'dim' }, 'wyciszone – klik w kafel włącza jego dźwięk; czerwona ramka = błąd ramówki'),
       h('div', { class: 'mv', 'data-mosaic': '' }, tiles.map((t) => t.el)), more,
       h('div', { class: 'cmd' }, 'Podgląd: /api/stream/{kanał}.m3u8 (jak „Podgląd ▶”) · każdy kafel = sesja segmentera Next kanału')),
-    mark: (errs) => tiles.forEach((t) => {
+    mark: (errs) => live.forEach((t) => {
       const e = errs(t.num);
       t.el.classList.toggle('bad', !!e.length);
       t.err.hidden = !e.length;
@@ -137,7 +148,7 @@ VIEWS.antena = async () => {
   const eventsBox = h('div');
   const notesBox = h('div');
   const mvMax = S.status?.multiviewMax ?? 4;
-  const mv = mosaicOn && mvMax > 0 && d.channels.length ? mosaic(d.channels) : null;
+  const mv = mosaicOn && mvMax > 0 && d.channels.length ? mosaic(d.channels, (c) => d.byNumber.has(c.Number)) : null;
   // K9: kontrola ramówki – przy wejściu, co 5 min i na żądanie (24 h pozycji każdego kanału – za drogo co 30 s)
   let chk = null;
   const runCheck = async (manual) => {
