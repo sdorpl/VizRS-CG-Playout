@@ -4,6 +4,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+## 26.12.1 (2026-12-02)
+
 - **Aktualizacja AppImage przez menedżery AppImage (Gear Lever, AppImageUpdate) i VizRS AppManagera.** AppImage okna panelu ma w sekcji `.upd_info` informację o aktualizacji `gh-releases-zsync|sdorpl|VizRS-CG-Playout|latest|VizRS-CG-Playout-*-x86_64.AppImage.zsync`, a wydanie – plik `.zsync` obok (pełna suma pliku, po której menedżer rozpoznaje nową wersję). Wpisuje ją `panel/scripts/appimage-update-info.sh` (kopia z VizRS CG System przez `panel/scripts/sync-ui.sh`) przed liczeniem `SHA256SUMS.txt`. Ten sam mechanizm czyta VizRS AppManager i aktualizuje taki AppImage na miejscu (sdorpl/VizRS `STYKI.md` §10).
 - **Instrukcje po angielsku:** przekład README i instrukcji użytkownika (`README.en.md`, `docs/GUIDE.en.md`) z przełącznikiem języka w pierwszym wierszu; GitHub domyślnie pokazuje polski. Bramka `tools/check-en.sh` (w `tools/check-docs.sh`) zatrzymuje zmianę polskiego źródła bez przekładu (zasada pakietu Z11).
 - **Okno panelu na macOS Intel.** Wydanie zawiera obok `…-macos-arm64.dmg` (Apple Silicon) obraz `VizRS-CG-Playout-<wersja>-macos-x86_64.dmg` dla Maców z procesorem Intel (macOS 11+, bez podpisu Apple). Budowa na natywnym runnerze `macos-15-intel`; CI panelu (job `bundles`) instaluje go i uruchamia okno z instalacji jak na Apple Silicon.

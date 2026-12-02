@@ -2,11 +2,11 @@
 
 > Aktualizuj w tym samym commicie, który zmienia stan. Plan: [plany/PLAN-mcr.md](plany/PLAN-mcr.md), znane braki: [LUKI.md](LUKI.md), opis działania: [DOKUMENTACJA.md](DOKUMENTACJA.md), specyfikacja API: [API.md](API.md), zmiany wydań: [CHANGELOG.md](../CHANGELOG.md).
 >
-> **Ostatnia aktualizacja:** 2026-11-29
+> **Ostatnia aktualizacja:** 2026-12-02
 
 ## Bieżący etap
 
-**Wydanie 26.11.44** (2026-11-29; 26.11.42–26.11.43 bez wydania – testy po polsku na CI po angielsku, język okna przez pośrednika; wielojęzyczny panel i okno panelu – polski i angielski, wykrywanie języka i wybór ręczny; plan pakietu PLAN-i18n I5); na stosach s1, s2 i s3 – 26.11.36, nowe wydanie przy najbliższym `stack-refresh` (Portainer, obrazy `:latest`; s3 – stos `vizplay-s3` od 2026-11-21). Sidecar i panel wychodzą razem (jedna wersja `vizrs-cg` = `vizrs-live`, wydanie z bramką CI od 26.11.32); wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md), zmiany – [CHANGELOG.md](../CHANGELOG.md).
+**Wydanie 26.12.1** (2026-12-02): okno panelu na macOS Intel (`…-macos-x86_64.dmg`), AppImage okna z informacją o aktualizacji i `.zsync`, README i instrukcja operatora po angielsku; na stosach s1, s2 i s3 – 26.11.36, nowe wydanie przy najbliższym `stack-refresh` (Portainer, obrazy `:latest`; s3 – stos `vizplay-s3` od 2026-11-21). Sidecar i panel wychodzą razem (jedna wersja `vizrs-cg` = `vizrs-live`, wydanie z bramką CI od 26.11.32); wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md), zmiany – [CHANGELOG.md](../CHANGELOG.md).
 
 Ostatnie wydania (szczegóły w CHANGELOG):
 - 26.11.29–26.11.30 – zdarzenia wtórne (K15) z ważnością i zatwierdzaniem (K16), symbol `{next_start_iso}` (Za chwilę Z4), okno AppImage logowane kontem (K20), renderer natywny z VizRS CG System 26.11.13;
@@ -18,7 +18,8 @@ Ostatnie wydania (szczegóły w CHANGELOG):
 - 26.11.39 – okno panelu `vizrs-cg-playout` (`pl.vizrs.CgPlayout`) z instalatorem NSIS i `.dmg`, podpis operacji `Panel · stanowisko`, audyt zależności (`cargo audit`);
 - 26.11.40 – okno panelu na Tauri 2.13 (`glib` 0.22, `webkit2gtk` 3; `tauri-plugin-dialog` tymczasowo z gita);
 - 26.11.41 – okno panelu jako `.deb` (z GStreamerem z systemu) i `.rpm`, instalator NSIS dla wszystkich (Program Files);
-- 26.11.44 (26.11.42–26.11.43 bez wydania) – wielojęzyczny panel i okno panelu (lista języków w pasku, menu Widok → Język), AppImage okna w podkatalogu artefaktu.
+- 26.11.44 (26.11.42–26.11.43 bez wydania) – wielojęzyczny panel i okno panelu (lista języków w pasku, menu Widok → Język), AppImage okna w podkatalogu artefaktu;
+- 26.12.1 – okno panelu na macOS Intel, AppImage okna z aktualizacją przez Gear Lever / AppImageUpdate / AppManager, instrukcje po angielsku.
 
 **PLAN-mcr** ([plany/PLAN-mcr.md](plany/PLAN-mcr.md)): K1–K28 zrobione i wydane (K22–K24 – nagła emisja live, w 26.11.36; K25–K28 w 26.11.37); sloty na żywo i nagła emisja z prawdziwym OBS sprawdzone ręcznie przez użytkownika (2026-11-28), test Plexa usunięty (Q1 zamknięte); K25 (kreator szablonu dnia w Harmonogramach), K26 (kreator dla playoutu blokowego – bloki i szablon dnia, przypisanie w kalendarzu), K27 (ramówka dnia – lista plików na datę jako harmonogram zastępczy z rokiem) i K28 (D3 – kroki audycji LIVE w legacy przez most, CG tylko plik i odczyt, trasa `rebuild` usunięta) zrobione (2026-11-28, wydane w 26.11.37); propozycje bez decyzji: §8.
 
