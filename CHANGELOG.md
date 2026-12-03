@@ -6,6 +6,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+## 26.12.5 (2026-12-04)
+
 - **Own app icon:** a screen with the channel schedule and a live dot above the stylised **VizRS** wordmark – the panel window and packages, and the panel page in the browser (`/icon.svg`, favicon). Source: `panel/desktop/icons/icon.svg`.
 
 ## 26.12.4 (2026-12-03)
