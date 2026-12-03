@@ -4,6 +4,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Niewydane
 
+## 26.12.2 (2026-12-03)
+
 - **Mozaika bez podglądu kanałów bez playoutu.** Kanał bez playoutu nic nie nadaje, więc jego kafel w mozaice (Na antenie → Mozaika) nie uruchamia już podglądu. Wcześniej był czarny kafel i powtarzane żądania strumienia kończące się 404. Teraz kafel ma napis „kanał nie ma playoutu – podgląd wyłączony” i znacznik BRAK PLAYOUTU, a do limitu podglądów `VIZRS_LIVE_MULTIVIEW_MAX` liczą się tylko kanały, które nadają. Z tego samego powodu karta takiego kanału w „Na antenie” nie ma już przycisku „Podgląd ▶”.
 
 ## 26.12.1 (2026-12-02)
