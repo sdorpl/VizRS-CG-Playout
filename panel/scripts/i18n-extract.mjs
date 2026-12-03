@@ -11,15 +11,16 @@
 // pliku; nowy język: `missing` z nieistniejącym słownikiem (wszystkie teksty), przekład, `merge` (zakłada plik), kod
 // w `data-langs` znacznika rdzenia na stronach. Źródła: *.html, *.js, *.mjs (katalogi
 // rekurencyjnie, bez node_modules, vendor, fonts, tests). Z HTML – teksty między znacznikami i atrybuty title /
-// placeholder / aria-label / alt; z JS – napisy i szablony (`${x}` → wzorzec {x}, HTML w szablonie rozbierany jak
-// wyżej). Teksty są kandydatami: kod (selektory, adresy, CSS, identyfikatory) odsiewa heurystyka, resztę – człowiek
+// placeholder / aria-label / alt / data-hint; z JS – napisy i szablony (`${x}` → wzorzec {x}, HTML w szablonie rozbierany
+// jak wyżej; szablon zagnieżdżony we wstawce – osobny tekst, a wstawka ze znacznikami HTML dzieli tekst jak znacznik),
+// wartości obiektów `…LABELS = { klucz: 'etykieta' }` – także pojedyncze słowa. Teksty są kandydatami: kod (selektory, adresy, CSS, identyfikatory) odsiewa heurystyka, resztę – człowiek
 // albo tłumacz przy przekładzie (pusty przekład = „to nie jest tekst interfejsu”, zapisywany jako klucz = klucz).
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const PL = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/;
-const ATTR = /\b(?:title|placeholder|aria-label|alt)\s*=\s*("([^"]*)"|'([^']*)')/g;
+const ATTR = /\b(?:title|placeholder|aria-label|alt|data-hint)\s*=\s*("([^"]*)"|'([^']*)')/g;
 const SKIP_DIR = new Set(['node_modules', 'vendor', 'fonts', 'tests', 'target', 'gen', '.git']);
 
 export const norm = (s) => s.replace(/\s+/g, ' ').trim();
@@ -39,13 +40,19 @@ function files(paths) {
 }
 
 const ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ', '&hellip;': '…', '&ndash;': '–', '&mdash;': '—', '&middot;': '·', '&rarr;': '→', '&larr;': '←' };
+const TAG = /<\/?[a-z][^>]*>/i;
+const ATTRS_ONLY = /^\s*[\w-]+\s*=\s*["']/; // sam fragment atrybutów (`stroke-dasharray="6 4"`, `title="…"`) – jak wnętrze znacznika
 const unent = (s) => s.replace(/&[#\w]+;/g, (e) => ENT[e] ?? e);
 
 /** Czy napis wygląda na tekst dla człowieka (a nie kod). */
 export function human(s) {
   if (!s || s.length < 2 || s.length > 600) return false;
   if (!/\p{L}{2}/u.test(s.replace(/\{\w+\}/g, ''))) return false;
-  if (PL.test(s)) return !/^[\w.-]+\.(js|css|html|json|rs|png|svg)$/.test(s);
+  if (/^[\w.{}-]+\.(js|mjs|css|html|json|rs|png|svg|jpe?g|webp|dmg|deb|rpm|exe|msi|AppImage|zip|gz)$/i.test(s)) return false; // nazwa pliku
+  if (PL.test(s)) return true;
+  // wartość CSS (`inset(0 {x1}% 0 0)`, `0 .16em`, `{size}px "{font}"`, `transform {dur}s`) – wstawka liczona jak liczba
+  const css = s.replace(/\{\w+\}/g, '0');
+  if (/^[\w-]+\(|^(transform|transition|animation|font|border)\b|\b(sans-serif|monospace)\b/.test(css) || /\d(px|em|rem|deg|vh|vw|ms)\b/.test(css)) return false;
   if (/^(https?:|\/|\.\/|#|\.|\[|@|data:|mailto:)/.test(s)) return false;
   if (/[{};]|=>|==|&&|\|\||\(\)|^<|\$\{/.test(s.replace(/\{\w+\}/g, ''))) return false;
   if (/^[\w-]+(\s*:\s*[^ ]+)?$/.test(s) && !/^[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+$/.test(s)) return false; // identyfikator, klasa, styl
@@ -72,31 +79,92 @@ function fromJs(src, add) {
   let i = 0;
   const n = src.length;
   let prev = '';
+  let depth = 0; // zagnieżdżenie { } poza napisami
+  let labels = -1; // głębokość obiektu etykiet albo -1
+  let pend = false; // po `…LABELS =` czekamy na `{`
   const nameOf = (expr, k) => {
     const m = /([A-Za-z_$][\w$]*)\s*(\(\))?\s*$/.exec(expr.replace(/\?\?.*$|\|\|.*$/s, '').trim());
     return m && !/[?:]/.test(expr) ? m[1] : 'x' + k;
   };
   // napis: z HTML – rozebrany jak strona, inaczej cały
-  const addStr = (s) => (/<\/?[a-z][^>]*>/i.test(s) ? fromHtml(s, add) : add(s));
+  // napis jako wartość atrybutu technicznego (`{ class: 'bar pad' }`, `type: 'date'`) – nie tekst UI
+  const TECH = /\b(?:class|className|id|type|role|for|key|lang|dir|href|src|method|inputmode|autocomplete)\s*:\s*$/;
+  const tech = (at) => TECH.test(src.slice(Math.max(0, at - 24), at));
+  // wartość pola opisu (`{ label: 'odstęp liter' }`, `short: ['szer.', 'wys.']`) – tekst UI, także jedno słowo
+  const UI = /\b(?:label|title|placeholder|hint|short)\s*:\s*(?:\[\s*(?:'[^'\n]*'\s*,\s*)*)?$/;
+  const ui = (at) => UI.test(src.slice(Math.max(0, at - 80), at));
+  const addStr = (s) => (TAG.test(s) ? fromHtml(s, add) : ATTRS_ONLY.test(s) ? fromHtml(`<x ${s}>`, add) : add(s));
+  // szablon: wstawki → {nazwa}; wstawka ze znacznikami HTML (zagnieżdżony html`<b>…` albo napis z HTML) to znacznik –
+  // w DOM dzieli tekst, więc i tu (inaczej klucz „czas s{x2}” nie pasuje do węzła „czas s”)
+  const emit = (parts, names, markup) => {
+    const joined = parts.map((p, k) => (k ? (markup[k - 1] ? '<i18n-x>' : '\u0000' + (k - 1) + '\u0000') : '') + p).join('');
+    const back = (s) => s.replace(/\u0000(\d+)\u0000/g, (_, k) => '{' + names[+k] + '}');
+    if (ATTRS_ONLY.test(joined) && !TAG.test(joined)) fromHtml(`<x ${joined}>`, (s, l) => add(back(s), l));
+    else if (TAG.test(joined)) fromHtml(joined, (s, l) => add(back(s), l));
+    else add(back(joined));
+  };
+  // wyrażenie regularne po znaku `prev` (i wskazuje `/`); true, gdy pominięte
+  const RX_PREV = /[(,=:[!&|?{};+\-*%<>~^]|^$|return$|typeof$/;
+  const skipRegex = (p) => {
+    if (src[i] !== '/' || src[i + 1] === '/' || src[i + 1] === '*' || !RX_PREV.test(p)) return false;
+    i++;
+    let cls = false;
+    while (i < n && src[i] !== '\n') {
+      if (src[i] === '\\') { i += 2; continue; }
+      if (src[i] === '[') cls = true;
+      else if (src[i] === ']') cls = false;
+      else if (src[i] === '/' && !cls) break;
+      i++;
+    }
+    i++;
+    return true;
+  };
+  const skipComment = () => {
+    if (src[i] !== '/') return false;
+    if (src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; return true; }
+    if (src[i + 1] === '*') { i = src.indexOf('*/', i + 2); i = i < 0 ? n : i + 2; return true; }
+    return false;
+  };
   const template = () => {
-    // i wskazuje znak po `; zwraca [kawałki, nazwy]
+    // i wskazuje znak po `; zwraca [kawałki, nazwy, wstawki-znaczniki]; szablony zagnieżdżone emituje od razu
     const parts = [''];
     const names = [];
+    const markup = [];
+    const exprs = []; // wyrażenia wstawek: ta sama nazwa tylko dla tego samego wyrażenia (`{t}` dwa razy – tak; `a.length`, `b.length` – nie)
     while (i < n && src[i] !== '`') {
       if (src[i] === '\\') { parts[parts.length - 1] += src[i + 1] ?? ''; i += 2; continue; }
       if (src[i] === '$' && src[i + 1] === '{') {
         i += 2;
         let depth = 1;
+        let tag = false;
+        let p = '{'; // poprzedni znaczący znak / słowo – rozpoznanie wyrażeń regularnych jak niżej
         const start = i;
         while (i < n && depth) {
           const c = src[i];
+          if (skipComment()) continue;
+          if (skipRegex(p)) { p = 'x'; continue; }
+          if (/\s/.test(c)) { i++; continue; }
+          if (/[\w$]/.test(c)) { const m = /^[\w$]+/.exec(src.slice(i, i + 64)); p = m[0]; i += m[0].length; continue; }
+          p = c;
           if (c === '{') depth++;
           else if (c === '}') depth--;
-          else if (c === '`') { i++; template(); continue; }
-          else if (c === '"' || c === "'") { addStr(str(c)); continue; } // napis we wstawce (np. warunkowe zdanie)
+          else if (c === '`') {
+            i++;
+            const [p2, n2, m2] = template();
+            emit(p2, n2, m2);
+            if (TAG.test(p2.join('')) || m2.some(Boolean)) tag = true;
+            p = 'x';
+            continue;
+          } else if (c === '"' || c === "'") { const at = i; const s2 = str(c); if (tech(at)) { p = 'x'; continue; } if (TAG.test(s2)) tag = true; addStr(s2); p = 'x'; continue; } // napis we wstawce (np. warunkowe zdanie)
           if (depth) i++;
         }
-        names.push(nameOf(src.slice(start, i), names.length + 1));
+        const ex = src.slice(start, i).replace(/\s+/g, '');
+        let nm = nameOf(src.slice(start, i), names.length + 1);
+        const j = names.indexOf(nm);
+        if (j >= 0 && exprs[j] !== ex) nm = 'x' + (names.length + 1);
+        names.push(nm);
+        exprs.push(ex);
+        markup.push(tag);
         i++;
         parts.push('');
         continue;
@@ -104,7 +172,7 @@ function fromJs(src, add) {
       parts[parts.length - 1] += src[i++];
     }
     i++;
-    return [parts, names];
+    return [parts, names, markup];
   };
   const str = (q) => {
     i++;
@@ -123,42 +191,31 @@ function fromJs(src, add) {
   };
   while (i < n) {
     const c = src[i];
-    if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
-    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2); i = i < 0 ? n : i + 2; continue; }
-    if (c === '/' && /[(,=:[!&|?{};+\-*%<>~^]|^$|return$|typeof$/.test(prev)) {
-      // wyrażenie regularne
-      i++;
-      let cls = false;
-      while (i < n && src[i] !== '\n') {
-        if (src[i] === '\\') { i += 2; continue; }
-        if (src[i] === '[') cls = true;
-        else if (src[i] === ']') cls = false;
-        else if (src[i] === '/' && !cls) break;
-        i++;
-      }
-      i++;
-      prev = 'x';
-      continue;
-    }
+    if (skipComment()) continue;
+    if (skipRegex(prev)) { prev = 'x'; continue; }
     if (c === '"' || c === "'") {
-      addStr(str(c));
+      const at = i;
+      const s2 = str(c);
+      if (tech(at)) { prev = 'x'; continue; }
+      // w obiekcie etykiet (`…LABELS = {`) wartość to tekst UI, także pojedyncze słowo („przenikanie”); klucz – nie
+      if ((labels >= 0 && !/^\s*:/.test(src.slice(i, i + 8))) || ui(at)) add(s2, true);
+      else addStr(s2);
       prev = 'x';
       continue;
     }
     if (c === '`') {
       i++;
-      const [parts, names] = template();
-      const joined = parts.map((p, k) => (k ? '\u0000' + (k - 1) + '\u0000' : '') + p).join('');
-      const back = (s) => s.replace(/\u0000(\d+)\u0000/g, (_, k) => '{' + names[+k] + '}');
-      if (/<\/?[a-z][^>]*>/i.test(joined)) fromHtml(joined, (s, l) => add(back(s), l));
-      else add(back(joined));
+      emit(...template());
       prev = 'x';
       continue;
     }
+    if (c === '{') { depth++; if (pend) { labels = depth; pend = false; } }
+    else if (c === '}') { if (depth === labels) labels = -1; depth--; }
     if (/\s/.test(c)) { i++; continue; }
     if (/[\w$]/.test(c)) {
       const m = /^[\w$]+/.exec(src.slice(i, i + 64));
       prev = m[0];
+      if (/LABELS?$/.test(m[0]) && /^\s*=\s*\{/.test(src.slice(i + m[0].length, i + m[0].length + 8))) pend = true;
       i += m[0].length;
       continue;
     }
@@ -170,7 +227,9 @@ function fromJs(src, add) {
 /** Napisy Rusta: plik podany wprost – wszystkie (menu, zasobnik), z katalogu – `t("…")`, `tf("…"`, `tr("…"` (lang.rs)
  *  i `error(app, "…")` (okno dialogowe błędu). */
 function fromRust(src, all, add) {
-  src = src.replace(/'(?:\\.|[^'\\\n])'/g, "' '").replace(/\/\/[^\n]*/g, '');
+  src = src.split(/#\[cfg\(test\)\]\s*mod\b/)[0]; // moduł testów (komunikaty asercji) – nie UI
+  // komentarze `//` poza napisami (adres „https://…” w napisie zostaje); znaki 'x' – na spację
+  src = src.replace(/'(?:\\.|[^'\\\n])'/g, "' '").replace(/"(?:[^"\\]|\\.)*"|\/\/[^\n]*/g, (m) => (m[0] === '"' ? m : ''));
   // z katalogu: lang::t/tf/tr("…") i komunikaty okien dialogowych error(app, "…" | &format!("…"))
   const re = all
     ? /"((?:[^"\\]|\\.)*)"/g
@@ -185,7 +244,7 @@ export function extract(paths) {
     // loose – tekst z HTML (między znacznikami, title/placeholder): także pojedyncze słowo z małej litery („szablon”, „szukaj…”)
     const add = (s, loose) => {
       s = norm(s);
-      const word = loose && /^\p{Ll}[\p{L}.…]{1,30}$/u.test(s);
+      const word = loose && /^\p{L}[\p{L}.…]{1,30}$/u.test(s); // także „SEKWENCJA” (wersaliki z HTML)
       if ((human(s) || word) && !found.has(s)) found.set(s, f);
     };
     if (f.endsWith('.html')) fromHtml(src, add);

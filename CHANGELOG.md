@@ -6,6 +6,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+- **Panel in English: about 140 more texts translated** (as-run log, schedule import, media browser, trash, multiview, calendar…). The translation extractor and `i18n.js` from VizRS CG System (synced by `panel/scripts/sync-ui.sh`) no longer lose texts after a regular expression inside a template insert, and keep different numbers apart in one text (`{length} of {x2}`).
+
 ## 26.12.3 (2026-12-03)
 
 - **English is the default documentation language.** `README.md` and the operator guide (`docs/GUIDE.md`, formerly `docs/GUIDE.en.md`) are the English sources; the Polish versions are translations next to them (`README.pl.md`, `docs/INSTRUKCJA.md`). Commits and this changelog are in English from now on; developer documentation stays in Polish.

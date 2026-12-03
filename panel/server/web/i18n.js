@@ -100,18 +100,21 @@
   function addPattern(k, v) {
     var names = [];
     var src = '';
+    var srcG = ''; // wariant zachłanny – drugi możliwy podział (nawias w wartości: „maska (węzeł) (mask)”)
     var last = 0;
     PH.lastIndex = 0;
     var m;
     while ((m = PH.exec(k))) {
-      src += esc(k.slice(last, m.index)) + '([\\s\\S]+?)';
+      src += esc(k.slice(last, m.index)) + '([\\s\\S]*?)'; // wstawka bywa pusta (warunkowy dopisek „{x4}”)
+      srcG += esc(k.slice(last, m.index)) + '([\\s\\S]*)';
       names.push(m[1]);
       last = m.index + m[0].length;
     }
     src += esc(k.slice(last));
+    srcG += esc(k.slice(last));
     var head = k.charAt(0) === '{' ? '' : k.charAt(0);
     if (!pats.has(head)) pats.set(head, []);
-    pats.get(head).push({ re: new RegExp('^' + src + '$'), names: names, out: v });
+    pats.get(head).push({ re: new RegExp('^' + src + '$'), reG: names.length > 1 ? new RegExp('^' + srcG + '$') : null, names: names, out: v });
   }
 
   function add(l, dict) {
@@ -179,6 +182,20 @@
 
   // Przekład tekstu z DOM: zachowuje białe znaki dookoła, w środku zwija do spacji (HTML łamie wiersze); dokładny
   // klucz, potem wzorce.
+  function inserts(names, r) {
+    var p = {};
+    var hits = 0;
+    for (var x = 0; x < names.length; x++) {
+      // wartość wstawki też bywa tekstem UI (np. warunkowe zdanie „ Możesz też…”) – dokładny klucz, bez wzorców
+      var val = r[x + 1];
+      var vm = /^(\s*)([\s\S]*?)(\s*)$/.exec(val);
+      var vk = vm[2].replace(/\s+/g, ' ');
+      if (exact.has(vk)) hits++;
+      p[names[x]] = exact.has(vk) ? vm[1] + exact.get(vk) + vm[3] : val;
+    }
+    return { p: p, hits: hits };
+  }
+
   function tr(text) {
     if (lang === 'pl' || !text) return text;
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
@@ -192,15 +209,11 @@
       for (var j = 0; j < list.length; j++) {
         var r = list[j].re.exec(core);
         if (!r) continue;
-        var p = {};
-        for (var x = 0; x < list[j].names.length; x++) {
-          // wartość wstawki też bywa tekstem UI (np. warunkowe zdanie „ Możesz też…”) – dokładny klucz, bez wzorców
-          var val = r[x + 1];
-          var vm = /^(\s*)([\s\S]*?)(\s*)$/.exec(val);
-          var vk = vm[2].replace(/\s+/g, ' ');
-          p[list[j].names[x]] = exact.has(vk) ? vm[1] + exact.get(vk) + vm[3] : val;
-        }
-        return m[1] + fill(list[j].out, p) + m[3];
+        var a = inserts(list[j].names, r);
+        // dwa podziały (najkrótszy i najdłuższy) – wygrywa ten, w którym więcej wstawek ma przekład
+        var g = list[j].reG && list[j].reG.exec(core);
+        if (g) { var b = inserts(list[j].names, g); if (b.hits > a.hits) a = b; }
+        return m[1] + fill(list[j].out, a.p) + m[3];
       }
     }
     return text;
