@@ -213,13 +213,21 @@ pub(crate) fn on_menu(app: &AppHandle, id: &str) {
                     ),
                     Mode::None => lang::t("nie połączono"),
                 };
+                // treść jak w pozostałych aplikacjach pakietu (sdorpl/VizRS ZASADY.md Z14)
+                let data = crate::connect::config_dir().map_or_else(
+                    || lang::t("brak katalogu konfiguracji użytkownika"),
+                    |d| d.display().to_string(),
+                );
                 format!(
-                    "{}\n{mode}\n\n{}",
+                    "{}\n{mode}\n{}\n\n{}\n{}\n{}",
                     lang::tf(
                         "VizRS CG Playout – natywny klient panelu (vizrs-cg-playout {v}, Tauri 2)",
                         &[("v", env!("CARGO_PKG_VERSION"))]
                     ),
-                    lang::t("Powered by ErsatzTV (https://ersatztv.org) – playout kanałów; licencja MIT, składniki zewnętrzne: THIRD-PARTY.md")
+                    lang::tf("Dane: {d}", &[("d", &data)]),
+                    lang::t("Powered by ErsatzTV (https://ersatztv.org) – playout kanałów"),
+                    lang::t("© VizRS · licencja MIT, składniki zewnętrzne: THIRD-PARTY.md"),
+                    lang::tf("Wydania: {url}", &[("url", RELEASES)])
                 )
             };
             app.dialog()

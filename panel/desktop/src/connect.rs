@@ -47,8 +47,8 @@ pub const FILE: &str = "cg-playout-connections.json";
 /// Nazwa sprzed połączenia z VizRS CG Playout (D1, do 26.11.38) – czytana, gdy nowej jeszcze nie ma; pierwszy zapis ją usuwa.
 pub const OLD_FILE: &str = "live-connections.json";
 
-/// Katalog konfiguracji użytkownika (wspólny z oknem Trio: `vizrs` / `VizRS`).
-fn config_dir() -> Option<PathBuf> {
+/// Katalog konfiguracji użytkownika (wspólny z oknem Trio: `vizrs` / `VizRS`); też w oknie „O programie”.
+pub(crate) fn config_dir() -> Option<PathBuf> {
     let env = |k: &str| {
         std::env::var_os(k)
             .filter(|v| !v.is_empty())
