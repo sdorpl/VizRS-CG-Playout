@@ -195,7 +195,7 @@ VIEWS.antena = async () => {
         cgPills(cg, now) || '',
         layersRow(c, cg, d.cgState, refresh) || '',
         h('div', { class: 'bar' },
-          btn('Podgląd ▶', () => openMonitor(c.Number)),
+          p ? btn('Podgląd ▶', () => openMonitor(c.Number)) : null, // bez playoutu kanał nie nadaje – podgląd dałby 404
           ses ? null : btn('Uruchom emisję', () => session(c, 'start', refresh)),
           ses === null ? null : btn('Restart emisji', () => session(c, 'restart', refresh)),
           ses === null ? null : btn('Zatrzymaj emisję', () => session(c, 'stop', refresh), 'danger'),

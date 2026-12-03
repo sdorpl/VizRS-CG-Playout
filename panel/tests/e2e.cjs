@@ -795,6 +795,10 @@ function check(cond, msg) {
   // K9: kontrola ramówki na żądanie (24 h pozycji, koniec playoutu, kosz, nakładanie) – wynik w tostach i „Uwagach”
   await page.click('main .head button:has-text("Sprawdź ramówkę")');
   check(await page.waitForFunction(() => /Kontrola ramówki/.test(document.querySelector('#toast')?.textContent || ''), null, { timeout: 30000 }).then(() => true, () => false), 'K9: „Sprawdź ramówkę” – wynik kontroli');
+  // kanał bez playoutu nie nadaje: na jego karcie nie ma „Podgląd ▶” (dałby 404)
+  const noPlayoutCards = await page.$$eval('main .panel', (ps) => ps.filter((x) => /BRAK PLAYOUTU/.test(x.querySelector('.head, h2')?.parentElement?.innerText || ''))
+    .map((x) => ({ name: x.querySelector('h2')?.textContent, preview: [...x.querySelectorAll('button')].some((b) => b.textContent.startsWith('Podgląd')) })));
+  check(noPlayoutCards.every((x) => !x.preview), `antena: bez „Podgląd ▶” na kartach kanałów bez playoutu (${noPlayoutCards.map((x) => x.name).join(', ') || 'brak takich'})`);
   // K10: mozaika – kafle podglądu (najwyżej VIZRS_LIVE_MULTIVIEW_MAX), wyłączenie zatrzymuje podglądy.
   // Strumienie podmienione na pustą playlistę na czas testu: każdy kafel to sesja Next, która koduje – kilka naraz przekracza limit
   // pamięci legacy w stosie testowym (VIZRS_LIVE_TEST_MEM); sam podgląd sprawdza osobny test niżej.
