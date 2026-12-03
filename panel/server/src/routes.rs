@@ -204,6 +204,11 @@ pub(crate) const STATIC: &[(&str, &str, &str)] = &[
         include_str!("../web/i18n-en.js"),
     ),
     (
+        "/icon.svg",
+        "image/svg+xml",
+        include_str!("../web/icon.svg"),
+    ),
+    (
         "/vizrs-ui.css",
         "text/css; charset=utf-8",
         include_str!("../web/vizrs-ui.css"),

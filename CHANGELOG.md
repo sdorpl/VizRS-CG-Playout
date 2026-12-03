@@ -6,6 +6,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+- **Own app icon:** a screen with the channel schedule and a live dot above the stylised **VizRS** wordmark – the panel window and packages, and the panel page in the browser (`/icon.svg`, favicon). Source: `panel/desktop/icons/icon.svg`.
+
 ## 26.12.4 (2026-12-03)
 
 - **Panel in English: about 140 more texts translated** (as-run log, schedule import, media browser, trash, multiview, calendar…). The translation extractor and `i18n.js` from VizRS CG System (synced by `panel/scripts/sync-ui.sh`) no longer lose texts after a regular expression inside a template insert, and keep different numbers apart in one text (`{length} of {x2}`).

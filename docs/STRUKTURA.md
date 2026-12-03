@@ -55,6 +55,7 @@ Co gdzie leży w repozytorium – sidecar i panel (wyjęte z `CLAUDE.md` 2026-11
 | `desktop/src/lang.rs` | język okna panelu (kopia z CG System; `panel/desktop/src/lang.rs`) |
 | `server/web/desktop.js` | most panelu z aplikacją `desktop/` (tytuł okna, alarm); w przeglądarce nic nie robi |
 | `server/web/i18n.js` | rdzeń języków (kopia z CG System; `panel/server/web/i18n.js`) |
+| `server/web/icon.svg` | ikona panelu w przeglądarce (favicon); ikona okna i paczek – `desktop/icons/` (źródło `desktop/icons/icon.svg`, pliki: `npx @tauri-apps/cli@2 icon`) |
 | `server/web/i18n-en.js` | słownik panelu i okna panelu (`panel/server/web/i18n-en.js`) |
 | `server/web/app.js`, `core.js` | wejście i pasek górny; DOM (`h`, `table`…), `api`/`cmd`, toast, dialog, router (`VIEWS`), etykiety `PL`, kontrola białej listy |
 | `server/web/form.js`, `parts.js`, `when.js`, `tasks.js`, `check.js` | formularz z metadanych komend; `crudView`, `itemsEditor`, `contentPicker`, `dayBar`; „kiedy obowiązuje”; wyniki zadań w tle z logu legacy; kontrola ramówki |
