@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "VizRS CG Playout",
   "mainBinaryName": "vizrs-cg-playout",
-  "version": "26.12.3",
+  "version": "26.12.4",
   "identifier": "pl.vizrs.CgPlayout",
   "build": {
     "frontendDist": "ui"

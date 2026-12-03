@@ -11,7 +11,7 @@
 #   webkit2gtk (tylko Linux, już zależność Tauri: pisownia polska); tauri-build przy budowie.
 [package]
 name = "vizrs-cg-playout"
-version = "26.12.3"
+version = "26.12.4"
 license = "MIT"
 edition = "2021"
 description = "VizRS CG Playout – okno panelu kanału (Tauri 2)"

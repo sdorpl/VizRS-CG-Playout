@@ -6,6 +6,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+## 26.12.4 (2026-12-03)
+
 - **Panel in English: about 140 more texts translated** (as-run log, schedule import, media browser, trash, multiview, calendar…). The translation extractor and `i18n.js` from VizRS CG System (synced by `panel/scripts/sync-ui.sh`) no longer lose texts after a regular expression inside a template insert, and keep different numbers apart in one text (`{length} of {x2}`).
 
 ## 26.12.3 (2026-12-03)
