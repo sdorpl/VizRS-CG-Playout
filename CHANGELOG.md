@@ -6,6 +6,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+## 26.12.3 (2026-12-03)
+
 - **English is the default documentation language.** `README.md` and the operator guide (`docs/GUIDE.md`, formerly `docs/GUIDE.en.md`) are the English sources; the Polish versions are translations next to them (`README.pl.md`, `docs/INSTRUKCJA.md`). Commits and this changelog are in English from now on; developer documentation stays in Polish.
 - **Consistent suite look (sdorpl/VizRS ZASADY.md Z14):** the panel window's Help → About shows the same content as the other suite apps – configuration folder, © VizRS, MIT license with `THIRD-PARTY.md` and the releases address (Powered by ErsatzTV stays).
 - **Suite rules:** `tools/check-en.sh` replaced by the language-neutral `tools/check-translations.sh`; `tools/check-docs.sh` expects a `## Unreleased` section.

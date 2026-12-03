@@ -6,7 +6,7 @@
 
 ## Bieżący etap
 
-**Wydanie 26.12.2** (2026-12-03): kanał bez playoutu bez podglądu – w mozaice kafel „brak playoutu” poza limitem podglądów, na karcie w Na antenie bez „Podgląd ▶”; na stosach s1, s2 i s3 – 26.11.36, nowe wydanie przy najbliższym `stack-refresh` (Portainer, obrazy `:latest`; s3 – stos `vizplay-s3` od 2026-11-21). Sidecar i panel wychodzą razem (jedna wersja `vizrs-cg` = `vizrs-live`, wydanie z bramką CI od 26.11.32); wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md), zmiany – [CHANGELOG.md](../CHANGELOG.md).
+**Wydanie 26.12.3** (2026-12-03): „O programie” w oknie panelu z tą samą treścią co w pozostałych aplikacjach pakietu (zasada Z14); README i przewodnik użytkownika domyślnie po angielsku (`README.md`, `docs/GUIDE.md`) z przekładem polskim obok. 26.12.2 (2026-12-03): kanał bez playoutu bez podglądu – w mozaice kafel „brak playoutu” poza limitem podglądów, na karcie w Na antenie bez „Podgląd ▶”; na stosach s1, s2 i s3 – 26.11.36, nowe wydanie przy najbliższym `stack-refresh` (Portainer, obrazy `:latest`; s3 – stos `vizplay-s3` od 2026-11-21). Sidecar i panel wychodzą razem (jedna wersja `vizrs-cg` = `vizrs-live`, wydanie z bramką CI od 26.11.32); wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md), zmiany – [CHANGELOG.md](../CHANGELOG.md).
 
 Ostatnie wydania (szczegóły w CHANGELOG):
 - 26.11.29–26.11.30 – zdarzenia wtórne (K15) z ważnością i zatwierdzaniem (K16), symbol `{next_start_iso}` (Za chwilę Z4), okno AppImage logowane kontem (K20), renderer natywny z VizRS CG System 26.11.13;
