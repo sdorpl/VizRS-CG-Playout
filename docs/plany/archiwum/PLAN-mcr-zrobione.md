@@ -59,6 +59,8 @@ Sprawdzone w `server/web` (2026-11-09). Kolumna „Punkt” wskazuje punkt tabel
 | I | **Wyzwalanie z automatyki** (REST, TCP/IP, GPI, VDCP) | REST już jest (`/api/live/*`); dodać webhook i alarm przy utracie sygnału, pustej ramówce, zatrzymanej emisji, długo zdjętej grafice | panel (banner, dźwięk) + CG Playout (webhook) | K17 |
 | J | **Monitorowanie wszystkich kanałów** z jednego klienta (obraz NDI w Channel Deck) | mozaika podglądów (multiview) w „Na antenie”; uwaga: każdy podgląd to sesja Next, która transkoduje – limit albo miniatury | panel (`player.js`, `mux.js`) | K10 |
 
+## 5. Punkty
+
 ### K1 – sesje panelu (LUKI #2)
 Dziś ciasteczko `vizrs_live` niesie sam token panelu (`server/src/main.rs`, `session_cookie`), więc wymiana tokenu unieważnia wszystkie sesje, a wyciek ciasteczka = wyciek tokenu. Zrobić: po udanym logowaniu losowy identyfikator sesji (32 bajty z `/dev/urandom` – bez crate'ów; obraz `scratch` ma `/dev` od środowiska kontenera), tablica sesji w pamięci (`Mutex<HashMap>`, limit liczby, wygasanie po 30 dniach bezczynności), „Wyloguj” usuwa sesję, restart panelu = ponowne logowanie (opisać). Token panelu dalej działa w nagłówku dla skryptów, jeśli dziś działa (sprawdzić). Testy jednostkowe (wygasanie, limit, wylogowanie), e2e logowania. DOKUMENTACJA §3 i §9, RUNBOOK §6. Zamyka LUKI #2.
 

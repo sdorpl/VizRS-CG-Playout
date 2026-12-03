@@ -1,5 +1,4 @@
-<!-- translation-source: docs/INSTRUKCJA.md 073aed5ec7a6 -->
-[Polski](INSTRUKCJA.md) · **English**
+**English** · [Polski](INSTRUKCJA.md)
 
 # VizRS CG Playout – Operator Guide
 

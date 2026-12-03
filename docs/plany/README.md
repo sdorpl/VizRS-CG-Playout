@@ -31,4 +31,4 @@ Plan połączenia z VizRS Live i porządków pakietu: [PLAN-PORZADKOWANIA.md w s
 
 | Dokument | Zakres |
 |---|---|
-| [PLAN-vizrs-live.md](../../../VizRS%20CG%20System/docs/plany/PLAN-vizrs-live.md) (VizRS CG System) | VizRS Live w rodzinie VizRS: założenia, decyzje, powiązanie z grafiką VizRS i VizRS CG Playout |
+| [PLAN-vizrs-live.md](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/plany/PLAN-vizrs-live.md) (VizRS CG System) | VizRS Live w rodzinie VizRS: założenia, decyzje, powiązanie z grafiką VizRS i VizRS CG Playout |

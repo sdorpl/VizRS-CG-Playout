@@ -45,7 +45,7 @@ jobs:
             docs/AGENCI.md
             tools/sync-zasady.sh
             tools/check-docs.sh
-            tools/check-en.sh
+            tools/check-translations.sh
             source/Cargo.toml
           sparse-checkout-cone-mode: false
       - name: Zasady pakietu zgodne z CG System

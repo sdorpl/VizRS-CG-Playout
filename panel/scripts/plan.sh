@@ -76,7 +76,7 @@ Działasz bez operatora (automat scripts/plan.sh). Zasady tej sesji:
 - Nie zadawaj pytań – nikt nie odpowie. Decyzje „do sprawdzenia” podejmij sam, zachowawczo, i zapisz je z uzasadnieniem w docs/DOKUMENTACJA.md (i krótko pod punktem w planie).
 - Legacy bez zmian, C# tylko w moście, serwer bez zależności, UI bez bibliotek i bez inline (CSP), lokalny stos (virtrs-*) zmieniaj tylko przez tests/deploy.sh (podmienia sam panel) – bez zapisów do legacy i CG Playout, bez restartu innych usług.
 - Nie zmieniaj innych repozytoriów, nie publikuj niczego (bez git push, bez wypychania obrazów, bez zakładania issue/PR). Czego punkt wymaga poza tym repozytorium, opisz w docs/DOKUMENTACJA.md jako krok ręczny.
-- Gotowe = warunki „gotowe” punktu, nowe przypadki e2e w tests/e2e.cjs (uruchamia je CI), zrzuty nowych widoków obejrzane (DEPLOY_SHOTS=<katalog poza repo> tests/deploy.sh), docs/DOKUMENTACJA.md, CHANGELOG.md (Niewydane), w tabeli planu Stan punktu $1 = „zrobione (RRRR-MM-DD)”, a $CHECK zielony.
+- Gotowe = warunki „gotowe” punktu, nowe przypadki e2e w tests/e2e.cjs (uruchamia je CI), zrzuty nowych widoków obejrzane (DEPLOY_SHOTS=<katalog poza repo> tests/deploy.sh), docs/DOKUMENTACJA.md, CHANGELOG.md (Unreleased, po angielsku), w tabeli planu Stan punktu $1 = „zrobione (RRRR-MM-DD)”, a $CHECK zielony.
 - Na koniec zrób lokalny commit (ten automat to prośba użytkownika o commit): pliki dodawaj jawnie, wiadomość zaczynaj od „$1:”. Po commicie drzewo ma być czyste. Bez push.
 - Jeśli punktu nie da się dokończyć: przywróć działający stan ($CHECK zielony), w tabeli ustaw Stan = „przerwane: <krótki powód>”, opisz szczegóły pod punktem w planie, zrób commit „$1: przerwane – …” i zakończ.
 - Nie zaczynaj kolejnego punktu.

@@ -3,7 +3,7 @@
 #   tools/sync-zasady.sh [KATALOG-CG-SYSTEM]          – skopiuj zasady ze źródła do tego repo
 #   tools/sync-zasady.sh --check [KATALOG-CG-SYSTEM]  – sprawdź zgodność (CI, bramka); kod 1 = rozjazd
 # Domyślnie ../VizRS CG System. Kopiowane: bloki <!-- pakiet:X --> … <!-- /pakiet:X --> w CLAUDE.md (A, S, B, C, D),
-# całe GEMINI.md, docs/AGENCI.md, tools/check-docs.sh, tools/check-en.sh i ten skrypt. Repo może wybrać bloki wierszem
+# całe GEMINI.md, docs/AGENCI.md, tools/check-docs.sh, tools/check-translations.sh i ten skrypt. Repo może wybrać bloki wierszem
 # <!-- pakiet:bloki A C D --> w swoim CLAUDE.md (centrum bez kodu aplikacji). AGENTS.md = wyciąg z CLAUDE.md dla Gemini:
 # bez obszarów <!-- tylko-claude --> … <!-- /tylko-claude --> (całe wiersze), zwykły plik, nie dowiązanie. Wersja źródła:
 # docs/ZASADY_CG_SYSTEM (commit CG System – CI pobiera go do --check). W samym VizRS CG System skrypt pilnuje
@@ -20,7 +20,7 @@ BLOCKS="A S B C D"
 # wybór bloków repo: <!-- pakiet:bloki A C D -->
 sel=$(sed -n 's/^<!-- pakiet:bloki \([A-Z ]*\) -->$/\1/p' "$TOP/CLAUDE.md" 2>/dev/null | head -1)
 [ -n "$sel" ] && BLOCKS="$sel"
-FILES="GEMINI.md docs/AGENCI.md tools/sync-zasady.sh tools/check-docs.sh tools/check-en.sh"
+FILES="GEMINI.md docs/AGENCI.md tools/sync-zasady.sh tools/check-docs.sh tools/check-translations.sh"
 [ -f "$CG/CLAUDE.md" ] && [ -f "$CG/source/Cargo.toml" ] || { echo "To nie jest VizRS CG System: $CG" >&2; exit 2; }
 
 # blok X (z liniami znaczników) z pliku $1
@@ -70,7 +70,7 @@ else
     cat "$tmp" > "$TOP/CLAUDE.md"
     rm -f "$TOP/AGENTS.md"; agents "$TOP/CLAUDE.md" > "$TOP/AGENTS.md"
     for f in $FILES; do mkdir -p "$(dirname "$TOP/$f")"; cp "$CG/$f" "$TOP/$f"; done
-    chmod +x "$TOP/tools/sync-zasady.sh" "$TOP/tools/check-docs.sh" "$TOP/tools/check-en.sh"
+    chmod +x "$TOP/tools/sync-zasady.sh" "$TOP/tools/check-docs.sh" "$TOP/tools/check-translations.sh"
     rev=$(git -C "$CG" rev-parse HEAD 2>/dev/null || true)
     [ -n "$rev" ] && echo "$rev" > "$TOP/docs/ZASADY_CG_SYSTEM"
     echo "Zasady pakietu skopiowane z $CG${rev:+ ($rev)}"

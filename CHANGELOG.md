@@ -1,8 +1,13 @@
-# Zmiany
+# Changelog
+
+Entries up to 26.12.2 are in Polish.
 
 Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, publikowane jako obraz kontenera `ghcr.io/sdorpl/vizrs-cg`. Wcześniejsze wydania (2.x) znajdują się w historii gita oraz w tagach `v2.*`.
 
-## Niewydane
+## Unreleased
+
+- **English is the default documentation language.** `README.md` and the operator guide (`docs/GUIDE.md`, formerly `docs/GUIDE.en.md`) are the English sources; the Polish versions are translations next to them (`README.pl.md`, `docs/INSTRUKCJA.md`). Commits and this changelog are in English from now on; developer documentation stays in Polish.
+- **Suite rules:** `tools/check-en.sh` replaced by the language-neutral `tools/check-translations.sh`; `tools/check-docs.sh` expects a `## Unreleased` section.
 
 ## 26.12.2 (2026-12-03)
 

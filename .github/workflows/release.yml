@@ -182,7 +182,7 @@ jobs:
           b=server/target/${{ matrix.musl }}/release/vizrs-live
           "$b" --version
           d=VizRS-CG-Playout-panel-$V-${{ matrix.name }}; mkdir -p "dist/$d"
-          cp "$b" ../README.md ../CHANGELOG.md .env.example ../docker-compose.live.yml "dist/$d/"
+          cp "$b" ../README.md ../README.pl.md ../CHANGELOG.md .env.example ../docker-compose.live.yml "dist/$d/"
           cd dist && tar czf "$d.tar.gz" "$d" && rm -rf "$d" && ls -la
       - uses: actions/upload-artifact@v7
         with:

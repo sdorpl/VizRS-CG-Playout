@@ -1,103 +1,103 @@
-**Polski** · [English](README.en.md)
+**English** · [Polski](README.pl.md)
 
-# VizRS CG Playout — grafika VizRS na kanałach ErsatzTV
+# VizRS CG Playout — VizRS graphics on ErsatzTV channels
 
-> Do 2026-10-31 projekt nazywał się **VirtRS CG Playout** (repozytorium `sdorpl/VirtRS-CG-Playout`, GitHub przekierowuje stary adres). Nazwy techniczne bez zmian – binarka `vizrs-cg`, obraz `ghcr.io/sdorpl/vizrs-cg`; zmienne środowiskowe `VIZRS_*`.
+> Until 2026-10-31 the project was named **VirtRS CG Playout** (repository `sdorpl/VirtRS-CG-Playout`, GitHub redirects the old address). Technical names remain unchanged – binary `vizrs-cg`, image `ghcr.io/sdorpl/vizrs-cg`; environment variables `VIZRS_*`.
 
-Część rodziny **VizRS**: grafika z [VizRS CG System](../VizRS%20CG%20System)
-na kanałach [ErsatzTV](https://ersatztv.org). Mały serwis pomocniczy (sidecar)
-obok niezmienionego ErsatzTV:
+Part of the **VizRS** family: graphics from [VizRS CG System](https://github.com/sdorpl/VizRS-CG-System)
+on [ErsatzTV](https://ersatztv.org) channels. A small helper service (sidecar)
+alongside unmodified ErsatzTV:
 
-- **Komendy na start klipu** – gdy zaczyna się pozycja playoutu, do VizRS idą
-  komendy TCP (`TAKE`, `UPDATE`, `OUT`, `MACRO`, …) z danymi klipu
-  i następnego programu (`{title}`, `{next_title}`, `{next_start}`, …).
-- **Reklamy bez grafiki** – na reklamie wszystkie warstwy na antenie schodzą;
-  strony wracają jednym `TAKE` na pierwszym zwykłym klipie.
-- **Wtapianie (burn-in)** – strona `/output` VizRS renderowana bezgłowym
-  Chromium (bez GPU) i nakładana na obraz w ffmpeg ErsatzTV (nakładka
-  ffmpeg) albo przez element grafiki ErsatzTV.
-- **Live ingest** – sygnał RTMP/SRT przejmuje kanał w miejsce harmonogramu
-  (z grafiką VizRS), a po jego końcu program wraca; audycje na żywo mogą też
-  być pozycjami ramówki i EPG ([DOKUMENTACJA.md §1](docs/DOKUMENTACJA.md#1-jak-to-działa)).
-- **Live API** (`:7700/api/live/*`) dla **panelu kanału** – stan sygnałów studia,
-  ZDEJMIJ / WPUŚĆ, audycje LIVE w ramówce ErsatzTV i reguły grafiki; stanowisko
-  operatora to panel kanału (dawny VizRS Live, katalog `panel/`), sidecar nie ma
-  własnego panelu ([DOKUMENTACJA.md §1](docs/DOKUMENTACJA.md#1-jak-to-działa), [API.md §1](docs/API.md)).
+- **Commands on clip start** – when a playout item starts, TCP commands
+  (`TAKE`, `UPDATE`, `OUT`, `MACRO`, …) are sent to VizRS with clip data
+  and the next program (`{title}`, `{next_title}`, `{next_start}`, …).
+- **Ad breaks without graphics** – during commercials all layers on air go
+  off; pages return with a single `TAKE` on the first regular clip.
+- **Burn-in** – the VizRS `/output` page rendered by headless Chromium
+  (without GPU) and overlaid onto video in ErsatzTV ffmpeg (ffmpeg wrapper)
+  or via an ErsatzTV graphics element.
+- **Live ingest** – an RTMP/SRT signal takes over the channel in place of
+  the schedule (with VizRS graphics), and when it ends the program returns;
+  live broadcasts can also be schedule and EPG items ([DOKUMENTACJA.md §1](docs/DOKUMENTACJA.md#1-jak-to-działa) (in Polish)).
+- **Live API** (`:7700/api/live/*`) for the **channel panel** – studio
+  signal status, TAKE OFF / BRING IN, LIVE broadcasts in the ErsatzTV schedule,
+  and graphics rules; the operator's workstation is the channel panel (formerly
+  VizRS Live, `panel/` directory), the sidecar has no panel of its own
+  ([DOKUMENTACJA.md §1](docs/DOKUMENTACJA.md#1-jak-to-działa), [API.md §1](docs/API.md) (in Polish)).
 
-Sidecar to jeden plik binarny w Ruście (`vizrs-cg`) obok bezgłowego Chromium;
-wydania: obraz `ghcr.io/sdorpl/vizrs-cg` (amd64, arm64) i archiwa dla Linuksa
-x86_64 i arm64 ([DOKUMENTACJA.md §4](docs/DOKUMENTACJA.md#4-uruchamianie-w-dockerze), [§7](docs/DOKUMENTACJA.md#7-testy)).
+The sidecar is a single Rust binary (`vizrs-cg`) alongside headless Chromium;
+releases: `ghcr.io/sdorpl/vizrs-cg` image (amd64, arm64) and archives for Linux
+x86_64 and arm64 ([DOKUMENTACJA.md §4](docs/DOKUMENTACJA.md#4-uruchamianie-w-dockerze), [§7](docs/DOKUMENTACJA.md#7-testy)).
 
-## Pakiet VizRS
+## VizRS Suite
 
-VizRS CG Playout to jedna z aplikacji pakietu VizRS, które mają być ze sobą **zawsze zgodne**: [VizRS CG System](../VizRS%20CG%20System) (silnik grafiki, Trio, `/output`), **VizRS CG Playout** (to repo – sidecar oraz panel kanału w `panel/`, dawny VizRS Live) i [VizRS CG Artist](../VizRS%20CG%20Artist) (edytor grafik i animacji). Styki i zasady zgodności: [DOKUMENTACJA §1](docs/DOKUMENTACJA.md#pakiet-vizrs--zgodność-aplikacji).
+VizRS CG Playout is one of the VizRS suite applications, which are meant to be
+**always compatible** with each other: [VizRS CG System](https://github.com/sdorpl/VizRS-CG-System) (graphics engine, Trio, `/output`), **VizRS CG Playout** (this repo – sidecar and channel panel in `panel/`, formerly VizRS Live), and [VizRS CG Artist](https://github.com/sdorpl/VizRS-CG-Artist) (graphics and animation editor). Interfaces and compatibility rules: [DOKUMENTACJA §1](docs/DOKUMENTACJA.md#pakiet-vizrs--zgodność-aplikacji).
 
-| Repozytorium | Rola |
+| Repository | Role |
 |---|---|
-| [VizRS CG System](../VizRS%20CG%20System) | silnik grafiki: Trio (playout stron), `/output`, API TCP 6100 / HTTP / SSE |
-| **VizRS CG Playout** (to repo) | integracja VizRS dla kanałów ErsatzTV (sidecar) oraz panel kanału (`panel/`) nad ErsatzTV legacy |
-| [VizRS CG Artist](../VizRS%20CG%20Artist) | samodzielny edytor grafik i animacji (Tauri 2), sceny dla VizRS CG System |
+| [VizRS CG System](https://github.com/sdorpl/VizRS-CG-System) | graphics engine: Trio (page playout), `/output`, TCP 6100 / HTTP / SSE API |
+| **VizRS CG Playout** (this repo) | VizRS integration for ErsatzTV channels (sidecar) and channel panel (`panel/`) over ErsatzTV legacy |
+| [VizRS CG Artist](https://github.com/sdorpl/VizRS-CG-Artist) | standalone graphics and animation editor (Tauri 2), scenes for VizRS CG System |
 
-Z VizRS CG System aplikację łączy tylko protokół VizRS (TCP 6100, `/output`), opisany w
-[API.md](../VizRS%20CG%20System/docs/API.md) systemu VizRS; panel korzysta z
-Live API sidecara (`/api/live/*`, [DOKUMENTACJA.md §1](docs/DOKUMENTACJA.md#1-jak-to-działa), [API.md §1](docs/API.md)).
+With VizRS CG System, the application communicates only via the VizRS protocol (TCP 6100, `/output`), described in
+[API.md](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md) (in Polish) of VizRS; the panel uses
+the sidecar Live API (`/api/live/*`, [DOKUMENTACJA.md §1](docs/DOKUMENTACJA.md#1-jak-to-działa), [API.md §1](docs/API.md)).
 
-## Szybki start
+## Quick Start
 
 ```sh
-# Stos z grafiką VizRS:
+# Stack with VizRS graphics:
 COMPOSE_PROFILES=grafika docker compose up -d
 
-# Z panelem kanału:
+# With channel panel:
 COMPOSE_PROFILES=grafika docker compose -f docker-compose.yml -f docker-compose.live.yml up -d
 
-# Bez grafiki (sam ErsatzTV z panelem):
+# Without graphics (ErsatzTV with panel only):
 docker compose -f docker-compose.yml -f docker-compose.live.yml up -d
 ```
 
-Profile compose w `docker-compose.yml`:
-- bez profilu: sam ErsatzTV (`seed` + `ersatztv`), bez grafiki VizRS;
-- profil `grafika`: dochodzi silnik VizRS (`:8788`, Trio pod `/trio`) i sidecar (`:7700/health`);
-- profil `ingest` (wymaga `grafika`): usługa `ingest` (RTMP/SRT) – `COMPOSE_PROFILES=grafika,ingest`.
+Compose profiles in `docker-compose.yml`:
+- no profile: ErsatzTV only (`seed` + `ersatztv`), without VizRS graphics;
+- `grafika` profile: adds the VizRS engine (`:8788`, Trio at `/trio`) and sidecar (`:7700/health`);
+- `ingest` profile (requires `grafika`): `ingest` service (RTMP/SRT) – `COMPOSE_PROFILES=grafika,ingest`.
 
-W Portainerze profil włącza zmienna środowiskowa stosu `COMPOSE_PROFILES`. Pierwszy start wypełnia puste wolumeny danymi z `seed/`:
-show VizRS i kanał 1 ErsatzTV z grafiką VizRS na odcinkach testowych.
-Kolejne kanały: element grafiki **VizRS** w pozycji harmonogramu albo w **Deco**
-kanału, potem reset playoutu. Przed otwarciem portów zmień `VIZRS_TOKEN`
-i `VIZRS_OUTPUT_TOKEN`.
+In Portainer, the profile is enabled by the stack environment variable `COMPOSE_PROFILES`. The first start populates empty volumes with data from `seed/`:
+a VizRS show and ErsatzTV channel 1 with VizRS graphics on test episodes.
+For additional channels: add the **VizRS** graphics element to a schedule item or in channel **Deco**, then reset the playout. Before exposing ports, change `VIZRS_TOKEN` and `VIZRS_OUTPUT_TOKEN`.
 
-## Dokumentacja
+## Documentation
 
-| Dokument | Treść |
+| Document | Contents |
 |---|---|
-| [docs/DOKUMENTACJA.md](docs/DOKUMENTACJA.md) | pełny opis techniczny i architektura: sidecar (§1–§8) oraz panel kanału (§9–§15) |
-| [docs/API.md](docs/API.md) | specyfikacja interfejsów HTTP: Live API sidecara (§1), API panelu (§2), VizRS Bridge (§3) |
-| [docs/INSTRUKCJA.md](docs/INSTRUKCJA.md) | codzienna praca operatora kanału |
-| [docs/RUNBOOK.md](docs/RUNBOOK.md) | runbook administratora: wdrożenie, Docker/Portainer, akceleracja sprzętowa, kopie, awarie, wydania |
-| [docs/STATUS.md](docs/STATUS.md) | stan prac i plan najbliższych kroków |
-| [docs/LUKI.md](docs/LUKI.md) | znane braki i ograniczenia uszeregowane G1 → G2 → G3 |
-| [CHANGELOG.md](CHANGELOG.md) | historia wydań produktu oraz historia wydań panelu |
-| [docs/plany/](docs/plany/README.md) | plany rozwoju ([PLAN-mcr](docs/plany/PLAN-mcr.md)) i archiwum zakończonych planów |
-| [docs/STRUKTURA.md](docs/STRUKTURA.md) | mapa plików repozytorium (sidecar i panel) |
-| [CLAUDE.md](CLAUDE.md) | zasady pracy z repozytorium dla programistów i agentów (`AGENTS.md` – wyciąg dla Gemini) |
-| [docs/AGENCI.md](docs/AGENCI.md) | podział ról i współpraca Claude Code i Gemini (Antigravity CLI) w pakiecie VizRS |
+| [docs/DOKUMENTACJA.md](docs/DOKUMENTACJA.md) | full technical description and architecture: sidecar (§1–§8) and channel panel (§9–§15) |
+| [docs/API.md](docs/API.md) | HTTP interface specification: sidecar Live API (§1), panel API (§2), VizRS Bridge (§3) |
+| [docs/GUIDE.md](docs/GUIDE.md) | daily work of the channel operator |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) (in Polish) | administrator runbook: deployment, Docker/Portainer, hardware acceleration, backups, incidents, releases |
+| [docs/STATUS.md](docs/STATUS.md) (in Polish) | current status and plan for upcoming steps |
+| [docs/LUKI.md](docs/LUKI.md) (in Polish) | known gaps and limitations ordered G1 → G2 → G3 |
+| [CHANGELOG.md](CHANGELOG.md) (in Polish) | product release history and panel release history |
+| [docs/plany/](docs/plany/README.md) (in Polish) | development plans ([PLAN-mcr](docs/plany/PLAN-mcr.md) (in Polish)) and archive of completed plans |
+| [docs/STRUKTURA.md](docs/STRUKTURA.md) (in Polish) | repository file map (sidecar and panel) |
+| [CLAUDE.md](CLAUDE.md) (in Polish) | repository working rules for developers and agents (`AGENTS.md` – excerpt for Gemini) |
+| [docs/AGENCI.md](docs/AGENCI.md) (in Polish) | division of roles and collaboration between Claude Code and Gemini (Antigravity CLI) in the VizRS suite |
 
-## Panel (`panel/`, dawny VizRS Live)
+## Panel (`panel/`, formerly VizRS Live)
 
-Od 2026-11-15 w tym repo jest też **panel kanału** – do tej pory osobne repo [VizRS-Live-Playout](https://github.com/sdorpl/VizRS-Live-Playout) (plan połączenia: [sdorpl/VizRS](https://github.com/sdorpl/VizRS) §3). Polski panel nad **ErsatzTV legacy**: kanały, ramówka, playouty, media, EPG, mozaika, alarmy, dziennik emisji, grafika kanału i sloty na żywo – bez web GUI ErsatzTV.
+Since 2026-11-15 this repo also contains the **channel panel** – previously a separate repo [VizRS-Live-Playout](https://github.com/sdorpl/VizRS-Live-Playout) (merge plan: [sdorpl/VizRS](https://github.com/sdorpl/VizRS) §3). A panel over **ErsatzTV legacy**: channels, schedule, playouts, media, EPG, mosaic, alarms, as-run log, channel graphics, and live slots – without the ErsatzTV web GUI.
 
 ```
- przeglądarka / okno ──► vizrs-live (Rust, :8090) ──► ErsatzTV legacy (sieć wewnętrzna Dockera)
-                         UI panelu + pośrednik          └─ VizRS Bridge (C#, w procesie legacy)
-                               └─ /api/cg/* ──► sidecar `cg` (:7700, Live API)
- widzowie ──► proxy (Caddy, :8409) ──► legacy: tylko /iptv/*, /artwork/*, HDHomeRun (reszta 403)
+ browser / window ──► vizrs-live (Rust, :8090) ──► ErsatzTV legacy (Docker internal network)
+                      panel UI + proxy             └─ VizRS Bridge (C#, in legacy process)
+                             └─ /api/cg/* ──► sidecar `cg` (:7700, Live API)
+ viewers ──► proxy (Caddy, :8409) ──► legacy: only /iptv/*, /artwork/*, HDHomeRun (rest 403)
 ```
 
-- **VizRS Bridge** (`panel/bridge/`, C#): wtyczka ładowana do niezmienionego legacy (`DOTNET_STARTUP_HOOKS`), dyspozytor komend MediatR z białą listą `panel/bridge/commands.txt`.
-- **vizrs-live** (`panel/server/`, Rust bez zależności): UI panelu i pośrednik do mostu i Live API sidecara; tokeny nie trafiają do przeglądarki.
-- **Okno panelu** (`panel/desktop/`, Tauri 2; Linux `.deb`, `.rpm` i AppImage, Windows instalator `-setup.exe` dla wszystkich, macOS `.dmg`): natywny klient panelu na serwerze – łączy się z panelem (np. przez proxy z TLS i domeną na serwerze produkcyjnym) za pomocą tokenu (`VIZRS_LIVE_TOKEN`).
-- Wdrożenie: jedna nakładka `docker-compose.live.yml` (Portainer i docker compose) oraz `docker-compose.yml` z profilami. Lokalna budowa: `panel/compose.build.yml`. Dokumentacja: [docs/DOKUMENTACJA.md](docs/DOKUMENTACJA.md) (§9–§15), [docs/INSTRUKCJA.md](docs/INSTRUKCJA.md), [docs/RUNBOOK.md](docs/RUNBOOK.md).
+- **VizRS Bridge** (`panel/bridge/`, C#): plugin loaded into unmodified legacy (`DOTNET_STARTUP_HOOKS`), MediatR command dispatcher with allowlist `panel/bridge/commands.txt`.
+- **vizrs-live** (`panel/server/`, dependency-free Rust): panel UI and proxy to the bridge and sidecar Live API; tokens never reach the browser.
+- **Panel window** (`panel/desktop/`, Tauri 2; Linux `.deb`, `.rpm` and AppImage, Windows `-setup.exe` installer for all users, macOS `.dmg`): native panel client on the server – connects to the panel (e.g. via proxy with TLS and domain on a production server) using a token (`VIZRS_LIVE_TOKEN`).
+- Deployment: single overlay `docker-compose.live.yml` (Portainer and docker compose) and `docker-compose.yml` with profiles. Local build: `panel/compose.build.yml`. Documentation: [docs/DOKUMENTACJA.md](docs/DOKUMENTACJA.md) (§9–§15), [docs/GUIDE.md](docs/GUIDE.md), [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
-## Licencja
+## License
 
-MIT – [LICENSE](LICENSE). Składniki zewnętrzne (fonty, biblioteki, obrazy): [THIRD-PARTY.md](THIRD-PARTY.md). Opis całego pakietu VizRS: [sdorpl/VizRS](https://github.com/sdorpl/VizRS). Współpracuje z [ErsatzTV](https://ersatztv.org) (legacy: Zlib, Next: MIT) bez zmian w jego kodzie – powered by ErsatzTV.
+MIT – [LICENSE](LICENSE). Third-party components (fonts, libraries, images): [THIRD-PARTY.md](THIRD-PARTY.md). Description of the entire VizRS suite: [sdorpl/VizRS](https://github.com/sdorpl/VizRS). Works with [ErsatzTV](https://ersatztv.org) (legacy: Zlib, Next: MIT) without modifying its code – powered by ErsatzTV.

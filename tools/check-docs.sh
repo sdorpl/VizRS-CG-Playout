@@ -2,10 +2,10 @@
 # Kontrola dokumentacji stanu – wspólna dla pakietu VizRS (źródło: VizRS CG System, kopie: tools/sync-zasady.sh).
 #   tools/check-docs.sh   – w katalogu repo albo z dowolnego miejsca; kod 1 = błąd (CI, bramka przed commitem)
 # Sprawdza (zasady bloku A „Dokumentacja stanu”):
-#   1. CHANGELOG.md nie jest pusty, ma sekcję „## Niewydane” i nagłówek wersji z manifestu (`## 26.11.13 …`);
+#   1. CHANGELOG.md nie jest pusty, ma sekcję „## Unreleased” i nagłówek wersji z manifestu (`## 26.11.13 …`);
 #   2. CHANGELOG.md nie zgubił nagłówka żadnej wersji z poprzedniego commita (HEAD~1, gdy jest w historii);
 #   3. docs/STATUS.md: „Ostatnia aktualizacja” nie starsza niż data wydania bieżącej wersji w CHANGELOG;
-#   4. przekłady angielskie instrukcji użytkownika aktualne wobec polskiego źródła (tools/check-en.sh).
+#   4. polskie przekłady instrukcji użytkownika aktualne wobec angielskiego źródła (tools/check-translations.sh).
 # Wersja: pierwsze `version = "…"` z source/Cargo.toml, a bez niego z Cargo.toml.
 set -e
 TOP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,7 +25,7 @@ versions() { sed -n 's/^## v\{0,1\}\([0-9][0-9]*\.[0-9][0-9.]*[0-9A-Za-z.-]*\).*
 if [ ! -s "$CL" ]; then
   fail "$CL jest pusty albo go brak – przywróć historię (git log -p -- $CL)"
 else
-  grep -q '^## Niewydane' "$CL" || fail "$CL bez sekcji „## Niewydane” na zmiany przed wydaniem"
+  grep -q '^## Unreleased' "$CL" || fail "$CL bez sekcji „## Unreleased” na zmiany przed wydaniem"
   esc=$(printf '%s' "$VER" | sed 's/\./\\./g')
   line=$(grep -m 1 -E "^## v?$esc( |$)" "$CL" || true)
   [ -n "$line" ] || fail "$CL bez nagłówka bieżącej wersji $VER z $MAN"
@@ -49,8 +49,8 @@ else
   fi
 fi
 
-# 4. przekłady angielskie
-"$TOP/tools/check-en.sh" || bad=1
+# 4. polskie przekłady instrukcji
+"$TOP/tools/check-translations.sh" || bad=1
 
 [ $bad = 0 ] || exit 1
 echo "Dokumentacja stanu zgodna z wersją $VER"

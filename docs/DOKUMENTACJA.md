@@ -1656,9 +1656,9 @@ VizRS CG Playout to jedna z aplikacji pakietu VizRS, które mają być **zawsze 
 
 | Repozytorium (katalogi obok, `../`) | Rola | Styk z tą aplikacją |
 |---|---|---|
-| [VizRS CG System](../../VizRS%20CG%20System) | silnik grafiki (Rust): Trio (playout stron), wyjście `/output` (też anteny kanałów `bus=ch-N`), API TCP 6100 / HTTP / SSE (opis: `docs/API.md`), serwer `vizrs` | protokół VizRS: TCP 6100 (`AUTH`, `STATE`, `TAKE`, `OUT`…), strona `/output`, renderer `vizrs-render stream` (dostawca styku: VizRS CG System, `docs/API.md`) |
+| [VizRS CG System](https://github.com/sdorpl/VizRS-CG-System) | silnik grafiki (Rust): Trio (playout stron), wyjście `/output` (też anteny kanałów `bus=ch-N`), API TCP 6100 / HTTP / SSE (opis: `docs/API.md`), serwer `vizrs` | protokół VizRS: TCP 6100 (`AUTH`, `STATE`, `TAKE`, `OUT`…), strona `/output`, renderer `vizrs-render stream` (dostawca styku: VizRS CG System, `docs/API.md`) |
 | **VizRS CG Playout** (to repo) | grafika VizRS i sloty na żywo (live ingest RTMP/SRT) na kanałach ErsatzTV (sidecar `cg`, bez zmian w ErsatzTV) oraz panel kanału (`panel/`) nad ErsatzTV legacy | – |
-| [VizRS CG Artist](../../VizRS%20CG%20Artist) | edytor scen i animacji (Tauri 2) | brak bezpośredniego – sceny z Artist trafiają na serwer `vizrs` (VizRS CG System), a stamtąd na kanał |
+| [VizRS CG Artist](https://github.com/sdorpl/VizRS-CG-Artist) | edytor scen i animacji (Tauri 2) | brak bezpośredniego – sceny z Artist trafiają na serwer `vizrs` (VizRS CG System), a stamtąd na kanał |
 
 Zasady zgodności:
 
@@ -1668,7 +1668,7 @@ Zasady zgodności:
 
 ## 3. Komendy i symbole zastępcze
 
-Jedna komenda na linię (składnia: [API VizRS, TCP](../../VizRS%20CG%20System/docs/API.md));
+Jedna komenda na linię (składnia: [API VizRS, TCP](https://github.com/sdorpl/VizRS-CG-System/blob/main/docs/API.md));
 puste linie i komentarze `#` są pomijane. Przy tokenie sidecar najpierw
 wysyła `AUTH <token>`.
 
