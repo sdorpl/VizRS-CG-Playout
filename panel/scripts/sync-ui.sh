@@ -2,7 +2,8 @@
 # Wspólny rdzeń wyglądu rodziny VizRS (vizrs-ui.css) – kopia ze źródła w VizRS CG System (source/web/vizrs-ui.css) –
 # rdzeń języków interfejsu (server/web/i18n.js ← source/web/i18n.js, scripts/i18n-extract.mjs ← source/tools/)
 # i moduły okna wspólne dla okien pakietu (desktop/src/gpu.rs, scale.rs, screen.rs, conn_url.rs ← source/shell/src/),
-# informacja o aktualizacji AppImage (scripts/appimage-update-info.sh ← deploy/appimage/update-info.sh; wydanie).
+# informacja o aktualizacji AppImage (scripts/appimage-update-info.sh ← deploy/appimage/update-info.sh; wydanie)
+# i czcionka interfejsu Inter (server/web/fonts/ ← source/web/fonts/inter/: pliki z `url(/fonts/…)` w vizrs-ui.css + LICENSE.txt).
 #   scripts/sync-ui.sh [KATALOG-CG-SYSTEM]          – skopiuj vizrs-ui.css do server/web/ i zapisz wersję źródła
 #   scripts/sync-ui.sh --check [KATALOG-CG-SYSTEM]  – sprawdź, że server/web/vizrs-ui.css jest identyczny ze źródłem (CI, deploy.sh)
 # Domyślnie ../../VizRS CG System (repo obok repozytorium VizRS CG Playout). Wersja źródła: server/web/CG_SYSTEM (commit CG System; CI pobiera ten stan do --check).
@@ -21,6 +22,10 @@ I18N="$CG/source/web/i18n.js"
 I18N_TOOL="$CG/source/tools/i18n-extract.mjs"
 # .upd_info i .zsync AppImage okna panelu – ten sam skrypt w wydaniach całego pakietu
 UPD="$CG/deploy/appimage/update-info.sh"
+# czcionka Inter: dokładnie te pliki, które wskazuje @font-face w vizrs-ui.css (panel podaje je pod /fonts/, server/src/routes.rs FONTS)
+FONT_SRC="$CG/source/web/fonts/inter"
+FONT_DST="$TOP/server/web/fonts"
+FONTS="$(grep -o 'url(/fonts/[^)]*)' "$SRC" | sed 's|url(/fonts/||; s|)$||' | sort -u | tr '\n' ' ')LICENSE.txt"
 if [ -n "$CHECK" ]; then
   cmp -s "$SRC" "$DST" || { echo "sync-ui: server/web/vizrs-ui.css różni się od CG System – uruchom scripts/sync-ui.sh" >&2; exit 1; }
   cmp -s "$I18N" "$TOP/server/web/i18n.js" || { echo "sync-ui: server/web/i18n.js różni się od CG System – uruchom scripts/sync-ui.sh" >&2; exit 1; }
@@ -28,6 +33,12 @@ if [ -n "$CHECK" ]; then
   cmp -s "$UPD" "$TOP/scripts/appimage-update-info.sh" || { echo "sync-ui: scripts/appimage-update-info.sh różni się od CG System – uruchom scripts/sync-ui.sh" >&2; exit 1; }
   for f in $WINDOW; do
     cmp -s "$CG/source/shell/src/$f" "$TOP/desktop/src/$f" || { echo "sync-ui: desktop/src/$f różni się od CG System – uruchom scripts/sync-ui.sh" >&2; exit 1; }
+  done
+  for f in $FONTS; do
+    cmp -s "$FONT_SRC/$f" "$FONT_DST/$f" || { echo "sync-ui: server/web/fonts/$f różni się od CG System – uruchom scripts/sync-ui.sh" >&2; exit 1; }
+  done
+  for f in "$FONT_DST"/*; do
+    case " $FONTS " in *" ${f##*/} "*) ;; *) echo "sync-ui: server/web/fonts/${f##*/} nie jest w vizrs-ui.css – uruchom scripts/sync-ui.sh" >&2; exit 1 ;; esac
   done
   echo "server/web/vizrs-ui.css i moduły okna zgodne z CG System ($(git -C "$CG" describe --tags --always 2>/dev/null || echo '?'))"
   exit 0
@@ -37,5 +48,7 @@ cp "$I18N" "$TOP/server/web/i18n.js"
 cp "$I18N_TOOL" "$TOP/scripts/i18n-extract.mjs"
 cp "$UPD" "$TOP/scripts/appimage-update-info.sh"
 for f in $WINDOW; do cp "$CG/source/shell/src/$f" "$TOP/desktop/src/$f"; done
+rm -rf "$FONT_DST" && mkdir -p "$FONT_DST"
+for f in $FONTS; do cp "$FONT_SRC/$f" "$FONT_DST/$f"; done
 git -C "$CG" rev-parse HEAD > "$TOP/server/web/CG_SYSTEM"
 echo "Skopiowano vizrs-ui.css z CG System $(git -C "$CG" describe --tags --always 2>/dev/null || echo '?') – sprawdź: git diff --stat server/web/"

@@ -4,8 +4,19 @@
 
 .side a.viz::after { content: "VizRS"; margin-left: auto; font-size: 9.5px; font-weight: 600; letter-spacing: .03em; color: var(--acc); border: 1px solid rgba(245, 165, 36, .45); border-radius: 999px; padding: 0 6px; line-height: 15px; }
 .side a.viz.on::after { position: static; width: auto; background: none; border-radius: 999px; }
+/* pasek górny w jednym wierszu (PLAN-ui U3, układ z vizrs-ui.css): logo z ikoną panelu, jedna pigułka stanu (#st-state,
+   szczegóły w podpowiedzi), akcje bez ramki, zwarty wybór języka, zegar i konto; węższe okno – chowa podpis i zegar,
+   telefon (≤760 px) – pasek może zawinąć się do drugiego wiersza, menu w szufladzie ☰ */
+:root { --logo: url(/icon.svg) center / cover no-repeat; }
+#st-state { max-width: 260px; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+#st-state[href] { cursor: pointer; }
+#st-operator { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.topbar #nav-toggle { width: 30px; height: 30px; }
 #st-channel { width: auto; max-width: 240px; }
 #st-channel.on { border-color: var(--acc); color: var(--acc); background: var(--acc-soft); }
+@media (max-width: 1180px) { .topbar .brand span { display: none; } #st-channel { max-width: 170px; } }
+@media (max-width: 960px) { .topbar #clock { display: none; } }
+@media (max-width: 760px) { .app > .topbar { flex-wrap: wrap; white-space: normal; } .topbar > * { min-width: 0; } }
 
 /* ikony menu (maski SVG – CSP: img-src data:) */
 .side a[href="#antena"] { --i: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='2'/><path d='M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2'/></svg>"); }

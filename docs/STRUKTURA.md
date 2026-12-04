@@ -55,7 +55,8 @@ Co gdzie leży w repozytorium – sidecar i panel (wyjęte z `CLAUDE.md` 2026-11
 | `desktop/src/lang.rs` | język okna panelu (kopia z CG System; `panel/desktop/src/lang.rs`) |
 | `server/web/desktop.js` | most panelu z aplikacją `desktop/` (tytuł okna, alarm); w przeglądarce nic nie robi |
 | `server/web/i18n.js` | rdzeń języków (kopia z CG System; `panel/server/web/i18n.js`) |
-| `server/web/icon.svg` | ikona panelu w przeglądarce (favicon); ikona okna i paczek – `desktop/icons/` (źródło `desktop/icons/icon.svg`, pliki: `npx @tauri-apps/cli@2 icon`) |
+| `server/web/fonts/` | czcionka interfejsu Inter (woff2 latin + latin-ext, 400–800, `LICENSE.txt` – OFL-1.1): kopia z CG System (`panel/scripts/sync-ui.sh`), w binarce – `FONTS` w `routes.rs` |
+| `server/web/icon.svg` | ikona panelu w przeglądarce (favicon) i logo w pasku górnym (`--logo`); ikona okna i paczek – `desktop/icons/` (źródło `desktop/icons/icon.svg`, pliki: `npx @tauri-apps/cli@2 icon`) |
 | `server/web/i18n-en.js` | słownik panelu i okna panelu (`panel/server/web/i18n-en.js`) |
 | `server/web/app.js`, `core.js` | wejście i pasek górny; DOM (`h`, `table`…), `api`/`cmd`, toast, dialog, router (`VIEWS`), etykiety `PL`, kontrola białej listy |
 | `server/web/form.js`, `parts.js`, `when.js`, `tasks.js`, `check.js` | formularz z metadanych komend; `crudView`, `itemsEditor`, `contentPicker`, `dayBar`; „kiedy obowiązuje”; wyniki zadań w tle z logu legacy; kontrola ramówki |
@@ -64,7 +65,7 @@ Co gdzie leży w repozytorium – sidecar i panel (wyjęte z `CLAUDE.md` 2026-11
 | `.env.example` | zmienne panelu (`VIZRS_LIVE_*`, `LEGACY_IMAGE`); wdrożenie panelu – `docker-compose.live.yml` w korzeniu repo, karta graficzna – `docker-compose.{vaapi,nvidia}.yml` |
 | `compose.build.yml` | nakładka do lokalnej budowy obrazów panelu i legacy z mostem (`tests/deploy.sh`); Portainer jej nie używa |
 | `scripts/check-caddy.sh` | `docker/proxy.Caddyfile` = kopia w `configs:` nakładki `docker-compose.live.yml` (CI, `deploy.sh`) |
-| `scripts/sync-ui.sh` | kopiowanie i `--check` vizrs-ui.css, modułów okna oraz `i18n.js`, `lang.rs`, `i18n-extract.mjs` z CG System (`panel/scripts/sync-ui.sh`) |
+| `scripts/sync-ui.sh` | kopiowanie i `--check` vizrs-ui.css, czcionki Inter (`server/web/fonts/`), modułów okna oraz `i18n.js`, `lang.rs`, `i18n-extract.mjs` z CG System (`panel/scripts/sync-ui.sh`) |
 | `scripts/i18n-extract.mjs` | narzędzie słowników (kopia z CG System; `panel/scripts/i18n-extract.mjs`) |
 | `scripts/i18n-check.sh` | bramka słowników języków w CI (`panel/scripts/i18n-check.sh`) |
 | `tests/` | `deploy.sh` (szybkie testy + wdrożenie panelu na lokalny stos + `prod-smoke.cjs`, przejście tylko do odczytu), `stack.sh` (stos testowy, smoke, seed), `e2e.cjs` (Playwright + atrapy), `gate.sh` (pełna bramka, CI), `real.sh` (prawdziwe usługi), `mock-bridge.cjs` (atrapa mostu do zrzutów UI bez Dockera), `hwaccel.sh` (akceleracja Intel/AMD/NVIDIA w obrazie legacy – CI i wydanie) |

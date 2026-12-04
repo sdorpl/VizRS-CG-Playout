@@ -47,7 +47,7 @@ const probeFile = (connect, login) => {
   }
   let pill = '';
   for (let i = 0; i < 80; i++) {
-    pill = document.getElementById('st-bridge')?.textContent || ''; if (/OK/.test(pill)) break;
+    const sp = document.getElementById('st-state'); pill = sp?.title || ''; if (sp?.dataset.bridge === 'ok') break;
     // ekran logowania panelu (K20): z danymi konta – zaloguj (strona się przeładuje i sonda ruszy od nowa)
     if (document.getElementById('login-user')) {
       if (!L) return post({ where: 'panel', login: true });

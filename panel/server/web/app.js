@@ -28,45 +28,60 @@ import './views/system.js';
 import './views/asrun.js';
 import './views/uzytkownicy.js';
 
+/** Pasek górny (PLAN-ui U3): jedna pigułka stanu zamiast kilku – pokazuje najważniejszy stan (most, CG Playout,
+ *  studio na antenie, playouty z błędem), szczegóły w podpowiedzi, klik – ekran, którego stan dotyczy. */
+const ST = { bridge: null, legacy: '', bridgeError: '', warn: 0, studio: null };
+
+function renderState() {
+  const el = document.getElementById('st-state');
+  const lines = [];
+  let text, cls, href = '';
+  if (ST.bridge) lines.push(`most ${ST.bridge}: OK`, `legacy ${ST.legacy}`);
+  else lines.push('most: brak połączenia', ST.bridgeError);
+  const s = ST.studio;
+  if (s) lines.push(s.down ? 'CG Playout: brak połączenia' : s.air.length ? `studio na antenie: ${s.air.join(', ')}` : s.held.length ? `studio wstrzymane: ${s.held.join(', ')}` : 'CG Playout: połączony');
+  const n = ST.warn;
+  if (n) lines.push(`playouty z błędem: ${n}`);
+  if (!ST.bridge) { text = 'most: brak połączenia'; cls = 'bad'; }
+  else if (s?.down) { text = 'CG Playout: brak połączenia'; cls = 'bad'; }
+  else if (s?.air.length) { text = `studio na antenie: ${s.air.join(', ')}`; cls = 'on'; href = '#live'; }
+  else if (n) { text = `playouty z błędem: ${n}`; cls = 'warn'; href = '#playouty'; }
+  else if (s?.held.length) { text = `studio wstrzymane: ${s.held.join(', ')}`; cls = 'warn'; href = '#live'; }
+  else { text = 'połączono'; cls = 'ok'; }
+  el.textContent = text;
+  el.className = 'pill ' + cls;
+  el.title = lines.filter(Boolean).join('\n');
+  el.dataset.bridge = ST.bridge ? 'ok' : 'bad';
+  if (href) el.setAttribute('href', href); else el.removeAttribute('href');
+}
+
 async function refreshStatus() {
   const d = await api('/api/status');
   S.status = d.result;
   const b = S.status.bridge?.result;
-  const sb = document.getElementById('st-bridge');
-  const sl = document.getElementById('st-legacy');
-  sb.textContent = b ? `most ${b.bridge}: OK` : 'most: brak połączenia';
-  sb.className = 'pill ' + (b ? 'ok' : 'bad');
-  sb.title = S.status.bridgeError || '';
-  sl.textContent = b ? `legacy ${b.legacy}` : 'legacy: ?';
-  sl.className = 'pill ' + (b ? 'info' : '');
+  ST.bridge = b ? b.bridge : null;
+  ST.legacy = b ? b.legacy : '';
+  ST.bridgeError = S.status.bridgeError || '';
+  renderState();
   document.getElementById('logout').hidden = !S.status.auth;
   refreshWarnings();
 }
 
 /** Licznik playoutów, których legacy nie zbudował (jak licznik ostrzeżeń w menu legacy). */
 async function refreshWarnings() {
-  const w = document.getElementById('st-warn');
   if (!S.meta.has('GetPlayoutWarningsCount')) return;
-  try {
-    const n = await cmd('GetPlayoutWarningsCount');
-    w.textContent = `playouty z błędem: ${n}`;
-    w.hidden = !n;
-  } catch { w.hidden = true; }
+  try { ST.warn = Number(await cmd('GetPlayoutWarningsCount')) || 0; } catch { ST.warn = 0; }
+  renderState();
 }
 
-/** Wskaźnik „studio na antenie” w pasku górnym (VizRS CG Playout), widoczny na każdym ekranie. */
+/** Studio na antenie (VizRS CG Playout) – w pigułce stanu, widoczne na każdym ekranie. */
 async function refreshStudio() {
-  const el = document.getElementById('st-studio');
-  if (!S.status?.cg) { el.hidden = true; return; }
+  if (!S.status?.cg) { ST.studio = null; renderState(); return; }
   try {
     const st = (await api('/api/cg/live/state')).result;
-    const air = (st.channels || []).filter((c) => c.on_air).map((c) => c.number);
-    const held = (st.channels || []).filter((c) => c.hold).map((c) => c.number);
-    el.textContent = air.length ? `studio na antenie: ${air.join(', ')}` : held.length ? `studio wstrzymane: ${held.join(', ')}` : 'CG Playout: połączony';
-    el.className = 'pill ' + (air.length ? 'on' : held.length ? 'warn' : 'ok');
-    el.title = air.length || held.length ? 'Kanały ze studiem (VizRS CG Playout) – Sloty na żywo' : 'VizRS CG Playout odpowiada; studio: ramówka (żaden kanał nie nadaje ze studia)';
-    el.hidden = false;
-  } catch { el.textContent = 'CG Playout: brak połączenia'; el.className = 'pill bad'; el.hidden = false; }
+    ST.studio = { air: (st.channels || []).filter((c) => c.on_air).map((c) => c.number), held: (st.channels || []).filter((c) => c.hold).map((c) => c.number) };
+  } catch { ST.studio = { down: true, air: [], held: [] }; }
+  renderState();
 }
 
 // ---------- liczniki w menu (jak w makiecie UI: „Kanały 3”, „Kolekcje 14”) ----------

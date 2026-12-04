@@ -1,4 +1,4 @@
-<!-- translation-source: docs/GUIDE.md c1a00ea5d3c4 -->
+<!-- translation-source: docs/GUIDE.md 39e0484ee8a6 -->
 [English](GUIDE.md) · **Polski**
 
 # VizRS CG Playout – instrukcja operatora
@@ -16,7 +16,7 @@ Web GUI ErsatzTV legacy **nie jest potrzebne** i jest zamknięte – wszystko ro
    - **Token awaryjny**: przycisk w oknie logowania (gdy stos ma `VIZRS_LIVE_TOKEN`) – logowanie tokenem jak dawniej, np. gdy nikt nie pamięta hasła administratora (potem w Użytkownicy ustaw nowe hasło).
 3. Po 10 nieudanych próbach w ciągu minuty panel przez minutę nie przyjmuje logowania („za dużo nieudanych logowań”) – odczekaj.
 
-Pasek górny: **wybór kanału** (obok nazwy panelu – Na antenie, EPG, Playouty i Sloty pokazują wtedy tylko ten kanał; „Wszystkie kanały” wyłącza filtr; przeglądarka pamięta wybór), stan mostu do legacy (zielony = działa), licznik playoutów z błędem budowy (klik → Playouty) i stan CG Playout. Liczby w menu – ile jest kanałów, kolekcji, playoutów itd. Przycisk **☰** (lewy górny róg) zwija menu do samych ikon – więcej miejsca na ekran, nazwa pod kursorem; przeglądarka pamięta wybór. Na telefonie ☰ wysuwa menu z boku.
+Pasek górny: **wybór kanału** (obok nazwy panelu – Na antenie, EPG, Playouty i Sloty pokazują wtedy tylko ten kanał; „Wszystkie kanały” wyłącza filtr; przeglądarka pamięta wybór), jedna **pigułka stanu** – najważniejszy stan: most do legacy (czerwona = brak połączenia), CG Playout, studio na antenie (klik → Sloty), playouty z błędem budowy (klik → Playouty), poza tym zielone „połączono”; wszystkie szczegóły – w podpowiedzi po najechaniu. Po prawej: **Podgląd**, konto, język, zegar i **Wyloguj** – wszystko w jednym wierszu. Liczby w menu – ile jest kanałów, kolekcji, playoutów itd. Przycisk **☰** (lewy górny róg) zwija menu do samych ikon – więcej miejsca na ekran, nazwa pod kursorem; przeglądarka pamięta wybór. Na telefonie ☰ wysuwa menu z boku.
 
 **Język panelu:** listę języków znajdziesz w pasku panelu u góry ekranu (pozycja „Auto” dopasowuje język do przeglądarki). W oknie aplikacji panelu język przełącza się w menu **Widok → Język**.
 

@@ -220,6 +220,51 @@ pub(crate) const STATIC: &[(&str, &str, &str)] = &[
     ),
 ];
 
+/// Czcionka interfejsu Inter (OFL-1.1) pod adresami z `@font-face` w `vizrs-ui.css` (PLAN-ui U1) – kopia z VizRS CG System
+/// (`scripts/sync-ui.sh`, `--check` w CI); podawana bez logowania (ekran logowania też jej używa), jak reszta `STATIC`.
+pub(crate) const FONTS: &[(&str, &[u8])] = &[
+    (
+        "/fonts/inter-latin-400-normal.woff2",
+        include_bytes!("../web/fonts/inter-latin-400-normal.woff2"),
+    ),
+    (
+        "/fonts/inter-latin-ext-400-normal.woff2",
+        include_bytes!("../web/fonts/inter-latin-ext-400-normal.woff2"),
+    ),
+    (
+        "/fonts/inter-latin-500-normal.woff2",
+        include_bytes!("../web/fonts/inter-latin-500-normal.woff2"),
+    ),
+    (
+        "/fonts/inter-latin-ext-500-normal.woff2",
+        include_bytes!("../web/fonts/inter-latin-ext-500-normal.woff2"),
+    ),
+    (
+        "/fonts/inter-latin-600-normal.woff2",
+        include_bytes!("../web/fonts/inter-latin-600-normal.woff2"),
+    ),
+    (
+        "/fonts/inter-latin-ext-600-normal.woff2",
+        include_bytes!("../web/fonts/inter-latin-ext-600-normal.woff2"),
+    ),
+    (
+        "/fonts/inter-latin-700-normal.woff2",
+        include_bytes!("../web/fonts/inter-latin-700-normal.woff2"),
+    ),
+    (
+        "/fonts/inter-latin-ext-700-normal.woff2",
+        include_bytes!("../web/fonts/inter-latin-ext-700-normal.woff2"),
+    ),
+    (
+        "/fonts/inter-latin-800-normal.woff2",
+        include_bytes!("../web/fonts/inter-latin-800-normal.woff2"),
+    ),
+    (
+        "/fonts/inter-latin-ext-800-normal.woff2",
+        include_bytes!("../web/fonts/inter-latin-ext-800-normal.woff2"),
+    ),
+];
+
 pub(crate) fn route(app: &App, req: &Request) -> Response {
     let path = req.path.as_str();
     if path == "/health" {
@@ -447,6 +492,14 @@ pub(crate) fn static_file(app: &App, req: &Request) -> Response {
     } else {
         req.path.as_str()
     };
+    if let Some((p, body)) = FONTS.iter().find(|(p, _)| *p == path) {
+        if let Some(dir) = &app.cfg.web {
+            if let Ok(b) = std::fs::read(dir.join(&p[1..])) {
+                return Response::new(200, "font/woff2", b);
+            }
+        }
+        return Response::new(200, "font/woff2", body.to_vec());
+    }
     let Some((p, ct, body)) = STATIC.iter().find(|(p, _, _)| *p == path) else {
         return Response::new(404, "text/plain; charset=utf-8", "nie ma takiej strony");
     };

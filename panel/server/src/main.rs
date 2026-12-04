@@ -735,6 +735,40 @@ mod tests {
         }
     }
 
+    /// PLAN-ui U1: każdy `url(/fonts/…)` z `vizrs-ui.css` jest w FONTS i idzie bez logowania jako `font/woff2`;
+    /// FONTS nie ma plików, których CSS nie używa.
+    #[test]
+    fn ui_fonts_served_without_login() {
+        let a = app(Some(T));
+        let css = STATIC
+            .iter()
+            .find(|(p, _, _)| *p == "/vizrs-ui.css")
+            .unwrap()
+            .2;
+        let urls: Vec<&str> = css
+            .split("url(")
+            .skip(1)
+            .filter_map(|s| s.split(')').next())
+            .filter(|u| u.starts_with("/fonts/"))
+            .collect();
+        assert!(!urls.is_empty(), "vizrs-ui.css bez @font-face");
+        for u in &urls {
+            assert!(FONTS.iter().any(|(p, _)| p == u), "{u} nie ma w FONTS");
+        }
+        for (p, body) in FONTS {
+            assert!(urls.contains(p), "{p} w FONTS, ale nie w vizrs-ui.css");
+            let r = route(&a, &req("GET", p, &[]));
+            assert_eq!(r.status, 200, "{p}");
+            assert_eq!(r.content_type, "font/woff2", "{p}");
+            assert!(body.starts_with(b"wOF2"), "{p} to nie woff2");
+            assert_eq!(r.body, body.to_vec());
+        }
+        assert_eq!(
+            route(&a, &req("GET", "/fonts/LICENSE.txt", &[])).status,
+            404
+        );
+    }
+
     /// Każdy import modułu w UI (`from './x.js'`, `import './views/y.js'`) wskazuje plik ze STATIC.
     #[test]
     fn module_imports_resolve() {

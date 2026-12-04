@@ -6,6 +6,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+- **Consistent suite UI (sdorpl/VizRS PLAN-ui U1, U3):** the panel uses the Inter UI font from VizRS CG System's `vizrs-ui.css` – the font files are bundled in `vizrs-live` and served under `/fonts/` (also on the login screen; copied and checked by `panel/scripts/sync-ui.sh`, licence OFL-1.1 in `THIRD-PARTY.md`). The top bar stays in one row: the panel icon as the logo, **one status pill** instead of up to four (bridge, legacy, playouts with build errors, CG Playout / studio on air – the most important state shown, all details in its tooltip, a click opens Slots or Playouts), frameless actions, a compact language list, clock and account in the same row; on a phone the bar may wrap and the menu stays in the ☰ drawer. `vizrs-ui.css` from VizRS CG System 26.12.5.
+
 ## 26.12.5 (2026-12-04)
 
 - **Own app icon:** a screen with the channel schedule and a live dot above the stylised **VizRS** wordmark – the panel window and packages, and the panel page in the browser (`/icon.svg`, favicon). Source: `panel/desktop/icons/icon.svg`.

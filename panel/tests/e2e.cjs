@@ -871,7 +871,7 @@ function check(cond, msg) {
   check(left.length === 0, 'playout usunięty');
   await api('DeleteChannel', { ChannelId: chId });
   await api('DeleteProgramSchedule', { ProgramScheduleId: psId });
-  check(await page.isHidden('#st-warn'), 'pasek górny: brak playoutów z błędem (licznik ukryty)');
+  check(!/playouty z błędem/.test(await page.getAttribute('#st-state', 'title') || ''), 'pasek górny: brak playoutów z błędem (pigułka stanu bez licznika)');
 
   // media (R3): biblioteka z seed, wyszukiwarka, karta pozycji, nowa biblioteka ze ścieżką
   await page.goto(`${BASE}/#media`);
@@ -2218,8 +2218,8 @@ function check(cond, msg) {
   const since1 = await page.textContent('[data-live-channel="24"] [data-since]');
   await page.waitForTimeout(1600);
   check(/^00:01:\d\d$/.test(since1) && since1 !== await page.textContent('[data-live-channel="24"] [data-since]'), `sloty: licznik sygnału studia tyka (${since1})`);
-  await page.waitForSelector('#st-studio:has-text("studio na antenie: 24")');
-  check(true, 'pasek górny: studio na antenie');
+  await page.waitForSelector('#st-state:has-text("studio na antenie: 24")');
+  check(await page.getAttribute('#st-state', 'href') === '#live', 'pasek górny: studio na antenie (pigułka stanu → Sloty)');
   // nazwa stanowiska w dzienniku CG (X-Operator, polskie litery)
   await page.click('#st-operator');
   await page.fill('#op-name', 'MCR Łódź');
