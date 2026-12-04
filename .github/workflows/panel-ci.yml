@@ -45,6 +45,7 @@ jobs:
           path: cg
           sparse-checkout: |
             source/web/vizrs-ui.css
+            source/web/fonts/inter/
             source/shell/src/gpu.rs
             source/shell/src/scale.rs
             source/shell/src/screen.rs
