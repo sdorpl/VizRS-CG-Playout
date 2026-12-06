@@ -6,9 +6,11 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+## 26.12.9 (2026-12-06)
+
 - **UI consistency gate in the panel CI (sdorpl/VizRS PLAN-ui U7):** `scripts/ui-gate.mjs` from VizRS CG System (copied by `panel/scripts/sync-ui.sh`) checks that the panel's styles leave the look of core components to `vizrs-ui.css`; the "underlying commands" footer is now `.under-cmds` (no clash with the core `button.cmd`), the red frame of a failed legacy check is a documented exception.
 
-- **Panel on the suite's broadcast buttons and toast (sdorpl/VizRS PLAN-ui U5):** the let-in / take-off buttons of the On air view are the core `button.cmd` (`go`, `stop`, `stop.confirm`) instead of the panel's own `button.big`, and messages go through the suite's `toast.js` (copied by `panel/scripts/sync-ui.sh`, checked in CI); the full legacy error stays in the tooltip and console. `vizrs-ui.css` from VizRS CG System main.
+- **Panel on the suite's broadcast buttons and toast (sdorpl/VizRS PLAN-ui U5):** the let-in / take-off buttons of the On air view are the core `button.cmd` (`go`, `stop`, `stop.confirm`) instead of the panel's own `button.big`, and messages go through the suite's `toast.js` (copied by `panel/scripts/sync-ui.sh`, checked in CI); the full legacy error stays in the tooltip and console. `vizrs-ui.css` from VizRS CG System 26.12.8.
 
 ## 26.12.8 (2026-12-06)
 
