@@ -1,5 +1,6 @@
 // Panel VizRS CG Playout – rdzeń UI: DOM, API mostu, komunikaty, router, etykiety PL.
 // Cały tekst trafia do DOM przez textContent (dane z legacy są obce).
+import { toast as sharedToast } from './toast.js';
 
 export const main = document.getElementById('main');
 
@@ -44,7 +45,7 @@ export function panel(title, extras, ...body) {
   return h('div', { class: 'panel' }, h('header', null, h('h2', null, title), extras), body);
 }
 export function cmdNote(...names) {
-  return h('div', { class: 'cmd' }, 'Pod spodem: ', names.flatMap((n, i) => [i ? ', ' : '', h('b', null, n)]));
+  return h('div', { class: 'under-cmds' }, 'Pod spodem: ', names.flatMap((n, i) => [i ? ', ' : '', h('b', null, n)]));
 }
 
 export function fmt(v) {
@@ -92,19 +93,13 @@ export function table(rows, cols, opts = {}) {
 }
 
 // ---------- komunikaty ----------
-let toastTimer;
 /** Komunikat bez stosu wywołań .NET (legacy zwraca wyjątek z „at Przestrzeń.Typ.Metoda(…) in /source/…”). */
 export const shortError = (msg) => String(msg).replace(/\s+at\s+[A-Z][\w`<>]*(\.[\w`<>[\],]+)+[\s(][\s\S]*$/, '').trim() || String(msg);
+/** Komunikat (wspólny moduł pakietu toast.js): kind 'ok' | 'bad'; pełny komunikat legacy – w podpowiedzi i konsoli. */
 export function toast(msg, kind) {
-  const t = document.getElementById('toast');
   const text = shortError(msg);
   if (text !== String(msg)) console.warn('Panel VizRS CG Playout – pełny komunikat:', msg);
-  t.textContent = text;
-  t.title = text !== String(msg) ? String(msg) : '';
-  t.className = 'toast' + (kind ? ' ' + kind : '');
-  t.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), kind === 'bad' ? 7000 : 3000);
+  sharedToast(text, kind, { ms: kind === 'bad' ? 7000 : 3000, title: text !== String(msg) ? String(msg) : '' });
 }
 export function dialog(title, body, buttons) {
   const ov = document.getElementById('overlay');

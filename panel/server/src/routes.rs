@@ -19,6 +19,11 @@ pub(crate) const STATIC: &[(&str, &str, &str)] = &[
         include_str!("../web/core.js"),
     ),
     (
+        "/toast.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../web/toast.js"),
+    ),
+    (
         "/form.js",
         "text/javascript; charset=utf-8",
         include_str!("../web/form.js"),

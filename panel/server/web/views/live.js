@@ -360,7 +360,7 @@ function channelCard(c, receivedAt) {
   const [warn, left, right] = nowLine(c, !!src);
   const isArmed = armed === c.number;
   const main = c.hold
-    ? btn('▶ WPUŚĆ', () => act(c, 'release', `Kanał ${c.number}: studio wpuszczone`), 'big on')
+    ? btn('▶ WPUŚĆ', () => act(c, 'release', `Kanał ${c.number}: studio wpuszczone`), 'cmd go')
     : btn(isArmed ? '■ POTWIERDŹ ZDJĘCIE' : '■ ZDEJMIJ', () => {
       if (armed !== c.number) {
         armed = c.number;
@@ -371,7 +371,7 @@ function channelCard(c, receivedAt) {
       }
       armed = null;
       act(c, 'hold', `Kanał ${c.number}: studio zdjęte`);
-    }, 'big off' + (isArmed ? ' arm' : ''));
+    }, 'cmd stop' + (isArmed ? ' confirm' : ''));
   const anytimeNow = anytimeShown(c);
   const anytime = h('input', { type: 'checkbox', checked: anytimeNow, 'aria-label': `Studio poza audycjami ${c.number}` });
   anytime.addEventListener('change', async () => {

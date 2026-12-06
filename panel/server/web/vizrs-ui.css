@@ -3,7 +3,7 @@
    pasek górny, menu z ikonami (zwijane do paska ikon, na wąskim ekranie ≤ 760 px szuflada spod ☰), tabele, formularze,
    okna (.overlay/.dialog, okna pytań dialogs.js), komunikaty (.toast), karty; nawigacja w pasku górnym (.topbar nav), pasek narzędzi (.tb), listy (.list .item),
    pasek stanu (.statusbar), nagłówek sekcji (.sec), segmenty (.seg-group), przełącznik (.switch), menu kontekstowe
-   (.ctxmenu), diody stanu (.led). Galeria wszystkich komponentów: /ui-kit w VizRS CG System (PLAN-ui U2).
+   (.ctxmenu), diody stanu (.led), przyciski komend emisji (button.cmd). Galeria wszystkich komponentów: /ui-kit w VizRS CG System (PLAN-ui U2).
    Kolory tylko przez zmienne z :root.
    ŹRÓDŁO: VizRS CG System, source/web/vizrs-ui.css. Kopie (muszą być identyczne, sprawdza CI):
    VizRS CG Playout panel/server/web/ (panel/scripts/sync-ui.sh), VizRS CG Artist web/ (tools/sync-cg.sh). Zmiany tylko tutaj.
@@ -226,6 +226,8 @@ tr.sel td:first-child { box-shadow: 3px 0 0 var(--acc) inset; }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 9px 12px 8px; color: var(--dim); }
 .tabs button:hover { color: var(--text); background: none; }
 .tabs button.on { color: var(--text); border-bottom-color: var(--acc); }
+/* zakładki w nagłówku panelu – w jego wierszu, bez własnego paska */
+.panel > header .tabs { align-self: stretch; margin: -6px 0; padding: 0; border-bottom: 0; background: none; overflow: visible; }
 .note { border: 1px solid var(--line); border-left: 3px solid var(--acc-d); background: linear-gradient(90deg, var(--acc-soft), var(--panel) 40%); padding: 10px 14px; border-radius: var(--r-sm); color: #cdd2db; max-width: 100ch; }
 .note.err { border-left-color: var(--red); background: linear-gradient(90deg, var(--bad-bg), var(--panel) 40%); }
 .err { color: var(--red-t); }
@@ -281,6 +283,7 @@ a.pill:hover { filter: brightness(1.15); }
 /* karty (kafle z miniaturą) */
 .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); padding: 14px; }
 .mc { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; cursor: pointer; transition: border-color var(--t), transform var(--t), box-shadow var(--t); }
+a.mc { color: inherit; text-decoration: none; }
 .mc:hover, .mc:focus-visible { border-color: var(--acc-d); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0, 0, 0, .35); }
 .mc .th { aspect-ratio: 16 / 9; background: linear-gradient(135deg, #263552, #12151b); display: grid; place-items: center; color: #7f8ba0; font-size: 11px; overflow: hidden; }
 .mc .th img { width: 100%; height: 100%; object-fit: cover; }
@@ -343,6 +346,27 @@ input[type=checkbox].switch:disabled { opacity: .45; cursor: default; }
 .led.info { background: var(--blue); }
 .led.blink { animation: led-blink 1s steps(2) infinite; }
 @keyframes led-blink { 50% { opacity: .3; } }
+
+/* przyciski komend emisji (Trio, panel CG Playout): duże, wersaliki, opcjonalny podpis <small> (skrót, opis).
+   .take – na antenę (czerwień), .cont – CONTINUE (akcent), .out – zejście (neutralny, czerwień po najechaniu),
+   .update – podmiana danych (niebieski), .arm – preview (zielony), .go – wpuszczenie / start (pełna zieleń),
+   .stop – zdjęcie (miękka czerwień), .stop.confirm – drugie kliknięcie potwierdza (pełna czerwień) */
+button.cmd { padding: 12px 18px; font-size: 16px; font-weight: 800; letter-spacing: .06em; line-height: 1.15; border-radius: var(--r); }
+button.cmd small { display: block; font-size: 10px; font-weight: 500; opacity: .75; letter-spacing: 0; }
+button.cmd.take { background: linear-gradient(180deg, #f05a52, #d42f28); border-color: var(--red); color: #fff; box-shadow: 0 1px 0 rgba(255, 255, 255, .2) inset, 0 4px 18px rgba(239, 68, 68, .3); }
+button.cmd.take:hover { background: linear-gradient(180deg, #ff6b63, var(--red)); border-color: #ff6b63; }
+button.cmd.cont { background: linear-gradient(180deg, var(--acc-hi), var(--acc)); border-color: var(--acc); color: var(--acc-ink); box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 4px 14px rgba(245, 165, 36, .18); }
+button.cmd.cont:hover { background: linear-gradient(180deg, #ffc866, var(--acc-hi)); border-color: var(--acc-hi); }
+button.cmd.out:hover { border-color: var(--red); color: var(--red-t); }
+button.cmd.update { background: var(--info-bg); border-color: rgba(59, 130, 246, .6); color: var(--blue-t); }
+button.cmd.update:hover { background: rgba(59, 130, 246, .25); border-color: var(--blue); }
+button.cmd.arm { background: var(--ok-bg); border-color: rgba(34, 197, 94, .5); color: var(--green-t); }
+button.cmd.arm:hover { background: rgba(34, 197, 94, .22); border-color: var(--green); }
+button.cmd.go { background: var(--green); border-color: var(--green); color: #04150b; box-shadow: 0 0 18px rgba(34, 197, 94, .3); }
+button.cmd.go:hover { background: #2fd36b; border-color: #2fd36b; }
+button.cmd.stop { background: var(--bad-bg); border-color: var(--red); color: var(--red-t); }
+button.cmd.stop:hover { background: rgba(239, 68, 68, .24); }
+button.cmd.stop.confirm { background: var(--red); color: #fff; box-shadow: 0 0 18px rgba(239, 68, 68, .45); }
 
 /* wąski ekran (telefon): menu jako szuflada spod ☰ (.app.nav-open), treść na całą szerokość */
 @media (max-width: 760px) {

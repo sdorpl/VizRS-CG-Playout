@@ -52,6 +52,8 @@ jobs:
             source/shell/src/conn_url.rs
             source/shell/src/lang.rs
             source/web/i18n.js
+            source/web/toast.js
+            source/tools/ui-gate.mjs
             source/tools/i18n-extract.mjs
             deploy/appimage/update-info.sh
           sparse-checkout-cone-mode: false
@@ -61,6 +63,10 @@ jobs:
       - name: Słowniki języków interfejsu
         working-directory: panel
         run: sh scripts/i18n-check.sh
+      # wygląd komponentów rdzenia tylko w vizrs-ui.css (zasada Z14, sdorpl/VizRS PLAN-ui U7)
+      - name: Spójność UI (bramka komponentów rdzenia)
+        working-directory: panel
+        run: node scripts/ui-gate.mjs server/web desktop/ui
       - name: Caddyfile proxy = kopia w docker-compose.live.yml
         working-directory: panel
         run: scripts/check-caddy.sh
