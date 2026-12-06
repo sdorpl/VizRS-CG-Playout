@@ -277,7 +277,7 @@ export function secondaryPanel(doc, pages, cgChannels, features) {
         h('label', { for: id('path') }, 'Ścieżka pliku (regex)'), path,
         h('label', { for: id('start') }, 'Tylko pozycja o starcie'), start,
         approval ? [h('label', { for: id('from') }, 'Ważna od'), from, h('label', { for: id('to') }, 'Ważna do'), to, h('label', null, 'Zatwierdzenie'), apprBox] : null),
-      h('h4', null, 'Zdarzenia'), evBox,
+      h('div', { class: 'sec' }, 'Zdarzenia'), evBox,
       h('div', { class: 'bar' }, btn('+ Zdarzenie', () => { evBox.append(evRow({ anchor: 'start', offset_s: 10, duration_s: 10 }, c.events.length)); redraw(); })),
       h('div', { class: 'pad' }, h('div', { class: 'dim' }, 'Oś pozycji (start i koniec – środek umowny):'), axisBox));
     cards.push(c);

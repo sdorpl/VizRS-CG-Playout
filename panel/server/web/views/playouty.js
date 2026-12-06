@@ -90,7 +90,7 @@ function historyPanel(p) {
       const decode = async (row) => {
         try {
           const x = await cmd('DecodePlayoutHistory', { PlayoutHistory: row });
-          detail.replaceChildren(h('h3', null, `Wpis z ${dateTime(row.When)}`), h('dl', { class: 'kv' },
+          detail.replaceChildren(h('div', { class: 'sec' }, `Wpis z ${dateTime(row.When)}`), h('dl', { class: 'kv' },
             h('dt', null, 'Kolejność'), h('dd', null, ORDER_PL[x.PlaybackOrder] || pl(x.PlaybackOrder)),
             h('dt', null, 'Treść'), h('dd', null, `${pl(x.CollectionType)}: ${x.Name || '—'}`),
             h('dt', null, 'Ostatnia pozycja'), h('dd', null, x.MediaItemTitle ? `${x.MediaItemTitle} (${pl(x.MediaItemType)})` : '—')));
@@ -236,7 +236,7 @@ VIEWS.playouty = crudView({
     if (!p) return null;
     const k = p.ScheduleKind;
     return h('div', { class: 'maint' },
-      h('h3', null, 'Budowa i konserwacja'),
+      h('div', { class: 'sec' }, 'Budowa i konserwacja'),
       h('div', { class: 'bar' },
         ['Classic', 'Block'].includes(k) ? btn('Przebuduj', () => build(p, 'Refresh')) : null,
         btn('Od nowa', () => build(p, 'Reset'), 'danger'),

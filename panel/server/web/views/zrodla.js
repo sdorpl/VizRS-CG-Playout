@@ -48,7 +48,7 @@ async function librariesPanel(K, src, n) {
     }
     route(true);
   };
-  return h('div', { class: 'maint' }, h('h3', null, 'Biblioteki'),
+  return h('div', { class: 'maint' }, h('div', { class: 'sec' }, 'Biblioteki'),
     table(libs, [
       [(l) => h('input', { type: 'checkbox', id: id(l), checked: l.ShouldSyncItems, 'aria-label': `Synchronizuj ${l.Name}` }), 'Synchr.'],
       [(l) => h('label', { for: id(l) }, l.Name), 'Nazwa', { class: 'w' }],
@@ -79,7 +79,7 @@ async function pathsPanel(K, src, n) {
         if (await run(n.savePaths, { [`${K}MediaSourceId`]: src.Id, PathReplacements: items }, 'Zapisano zamiany ścieżek.', 'Legacy odrzucił zamiany ścieżek')) route(true);
       }, 'acc')));
   render();
-  return h('div', { class: 'maint' }, h('h3', null, 'Zamiany ścieżek'), box);
+  return h('div', { class: 'maint' }, h('div', { class: 'sec' }, 'Zamiany ścieżek'), box);
 }
 
 async function sourcePanel(K, src, n, extra) {
@@ -187,7 +187,7 @@ async function remote() {
     h('p', { class: 'pad' }, 'Strumień zdalny (np. audycja na żywo, kamera, inny kanał) to w legacy plik .yml w bibliotece lokalnej rodzaju „strumienie zdalne”. ',
       'Panel nie zapisuje plików w kontenerze legacy – połóż plik na wolumenie konfiguracji i zeskanuj bibliotekę. Pozycje widać w Przeglądarce (zakładka „strumienie zdalne”) i dodaje się je do kolekcji i playlist jak pliki.'),
     h('div', { class: 'pad' }, h('pre', { class: 'out' }, YAML_EXAMPLE)),
-    h('div', { class: 'maint' }, h('h3', null, 'Biblioteki strumieni'),
+    h('div', { class: 'maint' }, h('div', { class: 'sec' }, 'Biblioteki strumieni'),
       table(libs, [['Name', 'Nazwa', { class: 'w' }]], { empty: 'Brak biblioteki strumieni zdalnych – załóż ją w Bibliotekach (rodzaj „strumienie zdalne”).' }),
       h('div', { class: 'bar' }, btn('Biblioteki', () => (location.hash = '#media')), btn('Przeglądarka', () => (location.hash = '#przegladarka'))))),
   cmdNote('GetAllLocalLibraries', 'QueueLibraryScanByLibraryId', 'QuerySearchIndexRemoteStreams')];

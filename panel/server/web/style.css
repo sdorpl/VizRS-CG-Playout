@@ -119,7 +119,6 @@ td.act button { padding: 1px 8px; }
 .maint { padding: 12px 14px; border-top: 1px solid var(--line); }
 .form .bar > input[type=number] { width: 7em; }
 .form .bar > select { width: auto; }
-.maint h3 { margin: 0 0 8px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--acc); }
 /* media (R3) */
 .paths { display: flex; flex-direction: column; gap: 6px; padding: 0 14px 14px; }
 .paths .path input.grow { flex: 1; min-width: 0; }
@@ -128,7 +127,6 @@ td.act button { padding: 1px 8px; }
 @media (max-width: 900px) { .rule-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .searchbar { margin: 0 0 6px; }
 .searchbar input.grow { flex: 1; }
-.card h3 { margin: 14px 0 6px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--acc); }
 .dialog:has(#item-card) { width: min(900px, 94vw); }
 /* profile, znaki wodne, wypełniacze, logo (R5) */
 img.thumb { max-width: 160px; max-height: 90px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--checker) 0 0 / 12px 12px; display: block; }
@@ -216,10 +214,6 @@ td.log { font-family: var(--mono, monospace); font-size: 12px; white-space: pre-
 .thumb.sig.held { background: linear-gradient(135deg, #2c2410, #10121a); }
 .thumb .rec { position: absolute; top: 8px; left: 10px; display: flex; gap: 6px; align-items: center; font-size: 12px; }
 .thumb .big-t { font-weight: 700; letter-spacing: .05em; }
-.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--dim); }
-.dot.r { background: var(--red); animation: blink 1s steps(2) infinite; box-shadow: 0 0 8px rgba(239, 68, 68, .7); }
-.dot.y { background: var(--acc); }
-@keyframes blink { 50% { opacity: .3; } }
 .live-ch .now { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--panel2); }
 .live-ch .now.warn { background: var(--warn-bg); color: var(--link); }
 .live-ch .ctl { gap: 10px; }
@@ -242,8 +236,7 @@ button.big.on { background: var(--green); border-color: var(--green); color: #04
 details.how summary { cursor: pointer; color: var(--dim); padding: 4px 0; }
 details.how summary:hover { color: var(--text); }
 details.how[open] summary { margin-bottom: 8px; }
-.tabs-ch { padding: 12px 14px 0; }
-.tabs-ch button.sel { background: var(--sel); border-color: var(--blue); }
+.rule-card > .sec { margin: 10px 12px 6px; }
 .guide { padding: 6px 0; }
 .guide .slot { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; padding: 6px 14px; align-items: center; border-bottom: 1px solid var(--line-soft); }
 .guide .slot.cur { background: var(--sel); }
@@ -351,7 +344,6 @@ details.how[open] summary { margin-bottom: 8px; }
 .se-ev-row select { max-width: 260px; }
 .se-ev-row input.num { width: 80px; }
 .se-ev-row textarea { flex: 1 1 220px; min-height: 32px; }
-.rule-card h4 { margin: 10px 12px 6px; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; }
 .se-axis { position: relative; height: 34px; margin: 6px 0 2px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--panel2); }
 .se-axis .se-lab { position: absolute; bottom: 1px; left: 4px; font-size: 10px; color: var(--dim); }
 .se-axis .se-lab.end { left: auto; right: 4px; }
@@ -363,7 +355,6 @@ details.how[open] summary { margin-bottom: 8px; }
 .epg .p.click { cursor: pointer; }
 .se-filter { width: auto; max-width: 260px; }
 .rule-card .form, [data-rules] .form { grid-template-columns: 150px minmax(0, 1fr); }
-[data-rules] h3 { margin: 16px 0 8px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--acc); }
 [data-rules] .form input[type=number] { width: 11em; }
 /* telefon: etykieta nad polem, edytor komend na całą szerokość karty (bez ucinania prawej krawędzi) */
 @media (max-width: 560px) {

@@ -118,7 +118,7 @@ VIEWS.media = crudView({
   createdId: (r) => r?.Id,
   update: (d, l) => ({ Id: l.Id, Name: d.Name.trim(), Paths: d.Paths }),
   afterSave: async (id, ctx) => { if (!ctx.current) await scan({ Id: id, Name: 'Nowa biblioteka' }); },
-  footer: (l) => (l ? h('div', { class: 'maint' }, h('h3', null, 'Skan'), h('div', { class: 'bar' }, btn('Skanuj teraz', () => scan(l), 'acc'),
+  footer: (l) => (l ? h('div', { class: 'maint' }, h('div', { class: 'sec' }, 'Skan'), h('div', { class: 'bar' }, btn('Skanuj teraz', () => scan(l), 'acc'),
     h('span', { class: 'dim' }, 'Legacy skanuje też sam co kilka godzin (Ustawienia → skaner).'))) : null),
   below: (l, ctx) => (ctx.rows.some((x) => x.MediaKind === 'Images') ? imageFoldersPanel() : null),
   del: (l) => ({ LocalLibraryId: l.Id }),
@@ -281,14 +281,14 @@ async function groupCard(id, title, kind, card, back) {
   const epTable = table(eps, [[epNo, 'Odcinek'], [epTitle, 'Tytuł / plik', { class: 'w' }]],
   { onRow: (e) => itemCard(e.MediaItemId, `${showTitle} · ${epLabel(e)} ${e.Title || ''}`.trim(), 'Episodes', { ...e, ShowPoster: card?.Poster || card?.ShowPoster }, self), empty: 'Brak odcinków w indeksie legacy – zeskanuj bibliotekę.' });
   const per = (sid) => eps.filter((e) => e.SeasonId === sid).length;
-  const seasonTable = kind === 'Shows' && seasons.length ? [h('h3', null, 'Sezony'), table(seasons, [
+  const seasonTable = kind === 'Shows' && seasons.length ? [h('div', { class: 'sec' }, 'Sezony'), table(seasons, [
     [(x) => `Sezon ${x.TelevisionSeasonNumber ?? '?'}`, 'Sezon'], [(x) => per(x.TelevisionSeasonId), 'Odcinki', { class: 'num' }], ['TelevisionSeasonId', 'Id', { class: 'num' }]],
   { onRow: (x) => groupCard(x.TelevisionSeasonId, `${showTitle} · sezon ${x.TelevisionSeasonNumber ?? '?'}`, 'Seasons', { ...x, Poster: x.Poster || card?.Poster }, self) })] : null;
   return open([
     kv([['Rodzaj', kind === 'Shows' ? 'serial' : 'sezon'], kind === 'Seasons' ? ['Serial', showTitle] : null, kind === 'Shows' ? ['Sezony', seasons.length] : null,
       ['Odcinki', eps.length], ['Id', id]].filter(Boolean)),
     kind === 'Shows' ? showActions(id, title) : null,
-    seasonTable, h('h3', null, 'Odcinki'), epTable,
+    seasonTable, h('div', { class: 'sec' }, 'Odcinki'), epTable,
     cmdNote('QuerySearchIndexEpisodes', ...(kind === 'Shows' ? ['QuerySearchIndexSeasons'] : []))]);
 }
 
@@ -328,8 +328,8 @@ export async function itemCard(id, title, kind, card, back) {
     ['Klatki', info.RFrameRate], ['Id', info.Id]]);
   const v = await dialog(info.Title || title, h('div', { class: 'card', id: 'item-card' },
     art ? h('div', { class: 'card-head' }, art, facts) : facts,
-    clip ? [h('h3', null, 'Odtwarzanie'), clip.el] : null,
-    h('h3', null, 'Strumienie'), streams, chapters ? (info.Chapters.length > 12 ? h('details', { class: 'how' }, h('summary', null, `Rozdziały (${info.Chapters.length})`), chapters) : [h('h3', null, 'Rozdziały'), chapters]) : null, cmdNote('GetMediaItemInfo', ...(clip ? ['/api/vod (Jellyfin / plik)', 'legacy /api/troubleshoot/playback'] : []))),
+    clip ? [h('div', { class: 'sec' }, 'Odtwarzanie'), clip.el] : null,
+    h('div', { class: 'sec' }, 'Strumienie'), streams, chapters ? (info.Chapters.length > 12 ? h('details', { class: 'how' }, h('summary', null, `Rozdziały (${info.Chapters.length})`), chapters) : [h('h3', null, 'Rozdziały'), chapters]) : null, cmdNote('GetMediaItemInfo', ...(clip ? ['/api/vod (Jellyfin / plik)', 'legacy /api/troubleshoot/playback'] : []))),
   [...(back ? [['‹ Wróć', 'back']] : []), ['Zamknij', true, 'acc']]);
   clip?.stop();
   if (v === 'back') back();

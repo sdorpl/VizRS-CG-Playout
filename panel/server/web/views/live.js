@@ -354,7 +354,7 @@ function channelCard(c, receivedAt) {
   const tally = c.hold ? h('span', { class: 'tally held' }, 'WSTRZYMANY') : c.on_air ? h('span', { class: 'tally air' }, 'NA ANTENIE') : h('span', { class: 'tally sched' }, 'RAMÓWKA');
   const thumb = src
     ? h('div', { class: 'thumb sig' + (c.hold ? ' held' : '') },
-      h('span', { class: 'rec' }, h('span', { class: 'dot ' + (c.hold ? 'y' : 'r') }), h('span', { class: 'mono', 'data-since': receivedAt - (src.seconds || 0) * 1000 }, clock(src.seconds || 0))),
+      h('span', { class: 'rec' }, h('span', { class: 'led ' + (c.hold ? 'warn' : 'on blink') }), h('span', { class: 'mono', 'data-since': receivedAt - (src.seconds || 0) * 1000 }, clock(src.seconds || 0))),
       h('div', null, h('div', { class: 'big-t' }, c.hold ? 'SYGNAŁ WSTRZYMANY' : 'SYGNAŁ ZE STUDIA'), h('div', { class: 'dim' }, `${src.video || '?'} · ${src.audio ? 'z dźwiękiem' : 'bez dźwięku'}`)))
     : h('div', { class: 'thumb' }, 'brak sygnału ze studia');
   const [warn, left, right] = nowLine(c, !!src);
@@ -677,7 +677,7 @@ function guideBox(state) {
   const now = cgNow();
   const items = state.guide?.[ch] || [];
   return [
-    h('div', { class: 'bar tabs-ch', role: 'tablist' }, list.map((c) => btn(`${c.number} ${c.name || ''}`.trim(), () => { store.set(GUIDE_KEY, c.number); repaint(); }, c.number === ch ? 'sel' : ''))),
+    h('div', { class: 'tabs', role: 'tablist' }, list.map((c) => btn(`${c.number} ${c.name || ''}`.trim(), () => { store.set(GUIDE_KEY, c.number); repaint(); }, c.number === ch ? 'on' : ''))),
     items.length
       ? h('div', { class: 'guide', 'data-guide': ch }, items.map((p) => {
         const cur = p.start <= now && now < p.stop;
