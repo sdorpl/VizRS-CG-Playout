@@ -2,11 +2,11 @@
 
 > Aktualizuj w tym samym commicie, który zmienia stan. Plan: [plany/PLAN-mcr.md](plany/PLAN-mcr.md), znane braki: [LUKI.md](LUKI.md), opis działania: [DOKUMENTACJA.md](DOKUMENTACJA.md), specyfikacja API: [API.md](API.md), zmiany wydań: [CHANGELOG.md](../CHANGELOG.md).
 >
-> **Ostatnia aktualizacja:** 2026-12-04
+> **Ostatnia aktualizacja:** 2026-12-06
 
 ## Bieżący etap
 
-**Wydanie 26.12.7** (2026-12-04): zawartość 26.12.6 (znacznik bez wydania – CI panelu nie pobierał z CG System plików czcionki Inter do sprawdzenia kopii). 26.12.6: spójny UI pakietu (sdorpl/VizRS PLAN-ui U1, U3) – czcionka Inter z `vizrs-ui.css` VizRS CG System 26.12.5 (pliki wbudowane w `vizrs-live`, `/fonts/`), pasek górny panelu w jednym wierszu z ikoną panelu jako logo i jedną pigułką stanu (szczegóły w podpowiedzi). 26.12.5 (2026-12-04): własna ikona VizRS CG Playout z napisem VizRS (rodzina ikon pakietu) – okno panelu, paczki i favicon strony panelu (`/icon.svg`). 26.12.4 (2026-12-03): panel po angielsku – ok. 140 kolejnych przekładów (dziennik emisji, import ramówki, przeglądarka mediów, kosz, mozaika, kalendarz); narzędzie przekładów i rdzeń `i18n.js` z VizRS CG System 26.12.3. 26.12.3 (2026-12-03): „O programie” w oknie panelu z tą samą treścią co w pozostałych aplikacjach pakietu (zasada Z14); README i przewodnik użytkownika domyślnie po angielsku (`README.md`, `docs/GUIDE.md`) z przekładem polskim obok. 26.12.2 (2026-12-03): kanał bez playoutu bez podglądu – w mozaice kafel „brak playoutu” poza limitem podglądów, na karcie w Na antenie bez „Podgląd ▶”; na stosach s1, s2 i s3 – 26.11.36, nowe wydanie przy najbliższym `stack-refresh` (Portainer, obrazy `:latest`; s3 – stos `vizplay-s3` od 2026-11-21). Sidecar i panel wychodzą razem (jedna wersja `vizrs-cg` = `vizrs-live`, wydanie z bramką CI od 26.11.32); wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md), zmiany – [CHANGELOG.md](../CHANGELOG.md).
+**Wydanie 26.12.7** (2026-12-04): zawartość 26.12.6 (znacznik bez wydania – CI panelu nie pobierał z CG System plików czcionki Inter do sprawdzenia kopii). 26.12.6: spójny UI pakietu (sdorpl/VizRS PLAN-ui U1, U3) – czcionka Inter z `vizrs-ui.css` VizRS CG System 26.12.5 (pliki wbudowane w `vizrs-live`, `/fonts/`), pasek górny panelu w jednym wierszu z ikoną panelu jako logo i jedną pigułką stanu (szczegóły w podpowiedzi). 26.12.5 (2026-12-04): własna ikona VizRS CG Playout z napisem VizRS (rodzina ikon pakietu) – okno panelu, paczki i favicon strony panelu (`/icon.svg`). 26.12.4 (2026-12-03): panel po angielsku – ok. 140 kolejnych przekładów (dziennik emisji, import ramówki, przeglądarka mediów, kosz, mozaika, kalendarz); narzędzie przekładów i rdzeń `i18n.js` z VizRS CG System 26.12.3. 26.12.3 (2026-12-03): „O programie” w oknie panelu z tą samą treścią co w pozostałych aplikacjach pakietu (zasada Z14); README i przewodnik użytkownika domyślnie po angielsku (`README.md`, `docs/GUIDE.md`) z przekładem polskim obok. 26.12.2 (2026-12-03): kanał bez playoutu bez podglądu – w mozaice kafel „brak playoutu” poza limitem podglądów, na karcie w Na antenie bez „Podgląd ▶”. Stosy s1, s2 i s3 (Portainer, obrazy `:latest`; s3 – stos `vizplay-s3` od 2026-11-21) dostają każde wydanie przy najbliższym przebiegu `stack-refresh`. Sidecar i panel wychodzą razem (jedna wersja `vizrs-cg` = `vizrs-live`, wydanie z bramką CI od 26.11.32); wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md), zmiany – [CHANGELOG.md](../CHANGELOG.md).
 
 Ostatnie wydania (szczegóły w CHANGELOG):
 - 26.11.29–26.11.30 – zdarzenia wtórne (K15) z ważnością i zatwierdzaniem (K16), symbol `{next_start_iso}` (Za chwilę Z4), okno AppImage logowane kontem (K20), renderer natywny z VizRS CG System 26.11.13;
@@ -20,14 +20,18 @@ Ostatnie wydania (szczegóły w CHANGELOG):
 - 26.11.41 – okno panelu jako `.deb` (z GStreamerem z systemu) i `.rpm`, instalator NSIS dla wszystkich (Program Files);
 - 26.11.44 (26.11.42–26.11.43 bez wydania) – wielojęzyczny panel i okno panelu (lista języków w pasku, menu Widok → Język), AppImage okna w podkatalogu artefaktu;
 - 26.12.1 – okno panelu na macOS Intel, AppImage okna z aktualizacją przez Gear Lever / AppImageUpdate / AppManager, instrukcje po angielsku;
-- 26.12.2 – kanał bez playoutu bez podglądu (mozaika i karta w Na antenie).
+- 26.12.2 – kanał bez playoutu bez podglądu (mozaika i karta w Na antenie);
+- 26.12.3 – „O programie” w oknie panelu jak w pozostałych aplikacjach (Z14), instrukcje domyślnie po angielsku;
+- 26.12.4 – ok. 140 kolejnych przekładów panelu;
+- 26.12.5 – własna ikona VizRS CG Playout;
+- 26.12.7 (26.12.6 bez wydania) – spójny UI pakietu: czcionka Inter, pasek górny w jednym wierszu (PLAN-ui U1, U3).
 
 **PLAN-mcr** ([plany/PLAN-mcr.md](plany/PLAN-mcr.md)): K1–K28 zrobione i wydane (K22–K24 – nagła emisja live, w 26.11.36; K25–K28 w 26.11.37); sloty na żywo i nagła emisja z prawdziwym OBS sprawdzone ręcznie przez użytkownika (2026-11-28), test Plexa usunięty (Q1 zamknięte); K25 (kreator szablonu dnia w Harmonogramach), K26 (kreator dla playoutu blokowego – bloki i szablon dnia, przypisanie w kalendarzu), K27 (ramówka dnia – lista plików na datę jako harmonogram zastępczy z rokiem) i K28 (D3 – kroki audycji LIVE w legacy przez most, CG tylko plik i odczyt, trasa `rebuild` usunięta) zrobione (2026-11-28, wydane w 26.11.37); propozycje bez decyzji: §8.
 
 ## Następne
 
-1. **s1, s2, s3 na 26.11.44** – przy najbliższym przebiegu `stack-refresh` (obrazy `:latest`).
-2. PLAN-mcr wykonany w całości (K1–K28); nowe punkty – tylko po decyzji użytkownika. Próba ErsatzTV Next odrzucona (§8.7), D4 zamknięte (§9).
+1. **s1, s2, s3 na 26.12.7** – przy najbliższym przebiegu `stack-refresh` (obrazy `:latest`).
+2. PLAN-mcr wykonany w całości (K1–K28); nowe punkty – tylko po decyzji użytkownika. Próba ErsatzTV Next odrzucona ([archiwum/PLAN-mcr-zrobione.md §8.7](plany/archiwum/PLAN-mcr-zrobione.md)), D4 zamknięte (§9).
 
 ## Panel – zrobione (wg planu)
 
