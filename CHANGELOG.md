@@ -6,6 +6,8 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+## 26.12.8 (2026-12-06)
+
 - **Panel uses the suite's shared components (sdorpl/VizRS PLAN-ui U4):** `vizrs-ui.css` and `i18n.js` copied from VizRS CG System 26.12.7 (segmented control, switch, context menu, status LEDs, toolbar, list rows, status bar and section headings in the core); section headings in the item, library, rules, playout and events views are the core `.sec`, the live-ingest recording dot is a `.led`, the guide's channel switch is the core `.tabs`; the panel's own copies of those rules are gone. No look change beyond the unified headings. Hints of multi-line fields (events, live shows) are now translated too.
 
 ## 26.12.7 (2026-12-04)
