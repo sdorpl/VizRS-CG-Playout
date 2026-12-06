@@ -302,11 +302,14 @@
   // ---- automatyczny przekład DOM (tylko język inny niż polski) ----
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1, CODE: 1, PRE: 1 };
+  // treść pola wielowierszowego należy do użytkownika, ale jego atrybuty (placeholder, title, aria-label) to tekst UI
+  var OWN_ATTRS = { TEXTAREA: 1 };
   var done = new WeakMap();
 
-  function skipped(el) {
+  // own: sprawdzane są atrybuty samego el (TEXTAREA – tak, choć jego treść nie)
+  function skipped(el, own) {
     for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
-      if (SKIP[e.tagName]) return true;
+      if (SKIP[e.tagName] && !(own && e === el && OWN_ATTRS[e.tagName])) return true;
       var tv = e.getAttribute('translate');
       if (tv === 'no') return true;
       if (tv === 'yes') return false;
@@ -341,12 +344,19 @@
   function walk(root) {
     if (root.nodeType === 3) return text(root);
     if (root.nodeType !== 1 && root.nodeType !== 11) return;
-    if (root.nodeType === 1 && skipped(root)) return;
-    if (root.nodeType === 1) attrs(root);
+    if (root.nodeType === 1 && skipped(root, true)) return;
+    if (root.nodeType === 1) {
+      attrs(root);
+      if (SKIP[root.tagName]) return;
+    }
     var it = document.createTreeWalker(root, 5 /* SHOW_ELEMENT | SHOW_TEXT */, {
       acceptNode: function (n) {
         if (n.nodeType === 1) {
-          if (SKIP[n.tagName] || n.getAttribute('translate') === 'no' || n.isContentEditable) return 2; // REJECT
+          if (n.getAttribute('translate') === 'no' || n.isContentEditable) return 2; // REJECT
+          if (SKIP[n.tagName]) {
+            if (OWN_ATTRS[n.tagName]) attrs(n);
+            return 2;
+          }
           return 1;
         }
         return 1;
@@ -372,7 +382,7 @@
       var r = list[i];
       if (r.type === 'characterData') text(r.target);
       else if (r.type === 'attributes') {
-        if (r.target.nodeType === 1 && !skipped(r.target)) attrs(r.target);
+        if (r.target.nodeType === 1 && !skipped(r.target, true)) attrs(r.target);
       } else {
         for (var j = 0; j < r.addedNodes.length; j++) walk(r.addedNodes[j]);
       }
