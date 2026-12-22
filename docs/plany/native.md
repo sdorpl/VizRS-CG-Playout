@@ -1,6 +1,6 @@
 # PLAN: natywny renderer grafiki VizRS (bez Chromium)
 
-> Stan (2026-11-28): renderer w `main` obu repozytoriów; obraz `vizrs-cg` od 26.11.30 wkompilowuje `vizrs-render` z VizRS CG System 26.11.13 (`ARG VIZRS_REF`) – N1, N2 oraz ruch `node.motion` 2D i WebP nieruchome; reszta N3/N4 i N5 – VizRS `docs/plany/PLAN-native.md`.
+> Stan (2026-12-22): renderer w `main` obu repozytoriów; obraz `vizrs-cg` od 26.11.30 wkompilowuje `vizrs-render` z VizRS CG System 26.11.13 (`ARG VIZRS_REF`) – N1, N2 oraz ruch `node.motion` 2D i WebP nieruchome; N5 (`renderer: auto` domyślnie) zrobione 2026-11-01; reszta N3/N4 i pomiar na A1 – VizRS `docs/plany/PLAN-native.md`.
 >
 > Pierwotnie (2026-10-31): **etap N1 rozpoczęty** na gałęziach `render-native` obu repozytoriów: renderer `vizrs-render` 0.1
 > (VizRS `source/render/`, stan etapów: VizRS `docs/plany/PLAN-native.md`) i opcja `renderer: chromium|native|auto`
@@ -111,7 +111,7 @@ Szacunek trzeba potwierdzić prototypem na A1 (§7, etap N0).
 | N2 | Prymitywy i ruch: wszystkie typy węzłów poza wideo, klucze, presety IN/OUT, pętle uwagi, maski | zrzuty wzorcowe w tolerancji dla `demo_show.json` |
 | N3 | Tekst pełny: `textFit`, łamanie, tekst sformatowany, efekty tekstu | te same podziały wierszy i ściśnięcia co Chromium na wektorach z `text-model.js` |
 | N4 | Efekty specjalne (3D, RGB, glitch, `bg`) | zrzuty w tolerancji; to, czego nie ma, zgłaszane wg §6.1 pkt 4 |
-| N5 | Domyślne `renderer: auto` w `docker-compose.ampere.yml` | tydzień emisji testowej bez przejścia awaryjnego z winy renderera |
+| N5 | Domyślne `renderer: auto` – **zrobione** 2026-11-01 w `docker-compose.yml` (`VIZRS_RENDERER`), obejmuje też nakładkę Ampere | pierwotnie: tydzień emisji testowej bez przejścia awaryjnego z winy renderera |
 
 Sceny z wideo albo nieobsłużonym efektem zawsze wracają do Chromium, więc grafika nigdy nie znika.
 

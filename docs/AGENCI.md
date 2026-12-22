@@ -84,7 +84,7 @@ Wniosek: przy logach filtr jest tańszy od zlecenia. Zysk z Gemini to proza doku
 
 „Gemini” to **Antigravity CLI** (`agy`), zainstalowany w `~/.gemini/bin/agy` i **nie ma go w `PATH`**. Działa na koncie Google użytkownika. Claude uruchamia `agy` bez trybu interaktywnego (`-p`) z katalogu repozytorium.
 
-**Gemini CLI (`gemini`) nie używamy.** Od 2026-06-18 Google nie obsługuje w nim kont prywatnych (darmowe, AI Pro, AI Ultra – logowanie kończy się `UNSUPPORTED_CLIENT`); zostały tylko płatne klucze API z przedpłatą. Decyzja użytkownika (2026-11-07): korzystamy wyłącznie z wykupionej subskrypcji Google, bez dopłat i kredytów API – więc jedynym wykonawcą jest `agy`. Model: Gemini 4 Hydrogen (`--model "Gemini 4 Hydrogen (Medium)"`; poziomy Low, Medium, High, XHigh) – modele Gemini 3.8 Flash z tej subskrypcji zniknęły (2026-12-03: `agy-delegate` bez `-m` kończy się kodem 14); dostępne modele: `agy models`. Poziomy wtyczki antigravity są przemapowane w jej ustawieniach (`pluginConfigs` w `~/.claude/settings.json`, 2026-12-03): `flash` – Gemini 4 Hydrogen (Medium), `flash-lo` – (Low), `pro` – (High); domyślne modele wtyczki (Gemini 3.8 Flash, Gemini 4 Argon) w tej subskrypcji nie istnieją. Wybór na sesję: `--model <id>`. Streszczenia i proste raporty: `--model gemini-4-hydrogen-low`; proza dokumentacji i przeszukiwanie źródeł: Medium (przekład README centrum 2026-12-03 – poprawny), trudniejsze – High.
+**Gemini CLI (`gemini`) nie używamy.** Od 2026-06-18 Google nie obsługuje w nim kont prywatnych (darmowe, AI Pro, AI Ultra – logowanie kończy się `UNSUPPORTED_CLIENT`); zostały tylko płatne klucze API z przedpłatą. Decyzja użytkownika (2026-11-07): korzystamy wyłącznie z wykupionej subskrypcji Google, bez dopłat i kredytów API – więc jedynym wykonawcą jest `agy`. Model: Gemini Hydrogen (`--model "Gemini Hydrogen (Medium)"`; poziomy Low, Medium, High, XHigh) – drugi dostępny to Gemini Helium; pełna lista: `agy models`. Nazwy modeli zmieniają się po stronie Google (2026-12-03 był „Gemini 4 Hydrogen”, od 2026-12-22 ta nazwa kończy się kodem 14) – przy kodzie 14 sprawdź `agy models` i popraw nazwę tutaj oraz w bloku „Współpraca z Gemini”. Poziomy wtyczki antigravity są w jej ustawieniach (`pluginConfigs` w `~/.claude/settings.json`): `flash` – Gemini Helium (Medium), `flash-lo` – (Low), `pro` – (High). Wybór na sesję: `--model <id>`. Streszczenia i proste raporty: `--model gemini-4-hydrogen-low`; proza dokumentacji i przeszukiwanie źródeł: Medium (przekład README centrum 2026-12-03 – poprawny), trudniejsze – High.
 
 ```bash
 A=~/.gemini/bin/agy
@@ -92,7 +92,7 @@ S=<scratchpad Claude>
 
 # 1. streszczenie – Claude sam uruchamia polecenie, Gemini tylko czyta log (tryb plan: bez zapisu)
 <bramka projektu> > "$S/bramka.log" 2>&1; echo "kod: $?"
-$A --mode plan --add-dir "$S" --print-timeout 300s --model gemini-3.8-flash-low \
+$A --mode plan --add-dir "$S" --print-timeout 300s --model "Gemini Hydrogen (Low)" \
    -p "Przeczytaj $S/bramka.log (wynik bramki). Streść w max 10 wierszach: wynik, pierwszy błąd (plik:wiersz, komunikat)."
 
 # 2. redakcja dokumentacji – zapis plików bez pytania; git tylko do odczytu, reszta powłoki zablokowana

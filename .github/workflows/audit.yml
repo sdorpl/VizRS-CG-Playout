@@ -29,3 +29,13 @@ jobs:
         with:
           tool: cargo-audit
       - run: cargo audit --file "${{ matrix.lock }}"
+
+  # najnowszy znacznik v* ma opublikowane wydanie (raz w tygodniu i ręcznie)
+  wydanie:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh tools/check-release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

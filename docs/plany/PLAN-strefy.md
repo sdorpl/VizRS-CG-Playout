@@ -1,6 +1,6 @@
 # PLAN-strefy – strefy grafiki liczone z tego, co jest na antenie
 
-> Stan: S0–S6 zrobione (S0–S3a, S4, S5 w CG Playout – 2026-11-07; S3b – 2026-11-11; wiersz S5 w VizRS Live – wydanie 1.2.2; `area: auto` domyślnie – 26.11.2, 2026-11-12; S6 – 2026-11-13, czeka na wydania, niżej „Wdrożenie S6”). Opis działania – `docs/DOKUMENTACJA.md` §1 („Obszar grafiki”).
+> Stan: S0–S6 zrobione (S0–S3a, S4, S5 w CG Playout – 2026-11-07; S3b – 2026-11-11; wiersz S5 w VizRS Live – wydanie 1.2.2; `area: auto` domyślnie – 26.11.2, 2026-11-12; S6 – 2026-11-13, wydane w 26.11.3 z `vizrs-render` z VizRS CG System ≥ 26.11.2; do sprawdzenia pkt 3 „Wdrożenia S6” na s1 i s2). Opis działania – `docs/DOKUMENTACJA.md` §1 („Obszar grafiki”).
 >
 > Poprawki 2026-11-11 (lokalny stos: strefy zawsze „cały kanał”, sidecar 120% CPU): (1) ślady uczone z komórek siatki 16 px i czasu ich pojawienia się zamiast z widocznych prostokątów – prostokąty łączyły grafiki ułożone jedna nad drugą (QR `ipg1` miał ślad 1712x560 razem z tytułem, ticker 1920x568), a ślad nigdy się nie kurczy; `footprints.json` `version: 2`, starszy plik = nauka od nowa; (2) nakładka zdolna poszerzać strefy (S3b) mówi to w `/ffmpeg` (`follow=1`) i dostaje tylko ślady stron na antenie i z reguł – ślad raz widzianego wipe'a (`ti_pg_wipe`, 70% kadru) nie zabiera stref każdemu przebiegowi; S3a („wszystkie znane strony”) zostaje dla nakładki bez przebiegów; (3) klatki `yuva420p` budowane z poprzedniej (tylko zmienione wiersze) i liczone na liczbach całkowitych – DOKUMENTACJA §1.
 

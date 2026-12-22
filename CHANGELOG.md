@@ -6,6 +6,9 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+- **Security:** `serde_json` 1.0.157 in the panel window – fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 (among others a stack overflow when parsing deeply nested JSON); the dependency audit is green again.
+- **Weekly release check:** `tools/check-release.sh` (shared by the suite, run by `audit.yml`) fails when the newest version tag has no published GitHub release.
+
 ## 26.12.9 (2026-12-06)
 
 - **UI consistency gate in the panel CI (sdorpl/VizRS PLAN-ui U7):** `scripts/ui-gate.mjs` from VizRS CG System (copied by `panel/scripts/sync-ui.sh`) checks that the panel's styles leave the look of core components to `vizrs-ui.css`; the "underlying commands" footer is now `.under-cmds` (no clash with the core `button.cmd`), the red frame of a failed legacy check is a documented exception.
