@@ -428,18 +428,9 @@ fn picture_inputs(out: &mut Vec<OsString>, job: &Job, elapsed: f64, picture: Pic
         Picture::Live(source) => {
             // The sidecar starts the stream at a keyframe, PAT and PMT first: 1 s of
             // analysis is enough (ffmpeg's 5 s would stall the piece as long).
-            let live = [
-                "-fflags",
-                "+genpts+discardcorrupt",
-                "-analyzeduration",
-                "1000000",
-                "-thread_queue_size",
-                "1024",
-                "-f",
-                "mpegts",
-                "-rw_timeout",
-                "5000000",
-            ];
+            // No `-thread_queue_size`: since ffmpeg 9.1 it is an output option only and
+            // the run would end with "Invalid argument" before the first frame.
+            let live = ["-fflags", "+genpts+discardcorrupt", "-analyzeduration", "1000000", "-f", "mpegts", "-rw_timeout", "5000000"];
             out.extend(live.iter().map(OsString::from));
             // The input itself ends with the piece: ffmpeg with only the output's `-t`
             // reached waits on its inputs instead of exiting, and a live run that has
@@ -1589,8 +1580,6 @@ mod tests {
             "+genpts+discardcorrupt",
             "-analyzeduration",
             "1000000",
-            "-thread_queue_size",
-            "1024",
             "-f",
             "mpegts",
             "-rw_timeout",

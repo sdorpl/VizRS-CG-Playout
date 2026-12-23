@@ -108,7 +108,7 @@ W Portainerze (stos z GitHuba, np. s1):
 
 Kodowanie wideo wykonuje ffmpeg w procesie ErsatzTV legacy (silnik Next); obraz panelu `vizrs-live` (`scratch`) nie zawiera ffmpeg – akceleracja dotyczy wyłącznie usługi `ersatztv` (obraz `vizrs-live-legacy`, lokalnie `vizrs-live-legacy:local`).
 
-Oficjalny obraz bazowy `ghcr.io/ersatztv/legacy` (Ubuntu 24.04, ffmpeg 8.1.2-etv, amd64) zawiera już komplet koderów i sterowników:
+Oficjalny obraz bazowy `ghcr.io/ersatztv/legacy` (Ubuntu 24.04, ffmpeg 9.1-etv.2, amd64) zawiera już komplet koderów i sterowników:
 - **`ffmpeg -hwaccels`**: `vaapi`, `qsv`, `cuda`;
 - **kodery**: `h264_vaapi`, `hevc_vaapi`, `av1_vaapi`, `h264_qsv`, `hevc_qsv`, `av1_qsv`, `h264_nvenc`, `hevc_nvenc`;
 - **sterowniki**: Intel VAAPI `iHD` (od generacji Broadwell) i `i965` (starszy Intel), AMD VAAPI `radeonsi` (Mesa); Intel QSV (`libmfx-gen` / Media SDK); `libva`.
