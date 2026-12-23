@@ -1,6 +1,6 @@
 # PLAN: natywny renderer grafiki VizRS (bez Chromium)
 
-> Stan (2026-12-22): renderer w `main` obu repozytoriów; obraz `vizrs-cg` od 26.11.30 wkompilowuje `vizrs-render` z VizRS CG System 26.11.13 (`ARG VIZRS_REF`) – N1, N2 oraz ruch `node.motion` 2D i WebP nieruchome; N5 (`renderer: auto` domyślnie) zrobione 2026-11-01; reszta N3/N4 i pomiar na A1 – VizRS `docs/plany/PLAN-native.md`.
+> Stan (2026-12-23): renderer w `main` obu repozytoriów; obraz `vizrs-cg` od 26.12.10 wkompilowuje `vizrs-render` z VizRS CG System 26.12.10 (od 26.11.30 – z 26.11.13) (`ARG VIZRS_REF`) – N1, N2 oraz ruch `node.motion` 2D i WebP nieruchome; N5 (`renderer: auto` domyślnie) zrobione 2026-11-01; reszta N3/N4 i pomiar na A1 – VizRS `docs/plany/PLAN-native.md`.
 >
 > Pierwotnie (2026-10-31): **etap N1 rozpoczęty** na gałęziach `render-native` obu repozytoriów: renderer `vizrs-render` 0.1
 > (VizRS `source/render/`, stan etapów: VizRS `docs/plany/PLAN-native.md`) i opcja `renderer: chromium|native|auto`

@@ -6,6 +6,10 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+## 26.12.10 (2026-12-23)
+
+- **Live takeovers and live shows work with ffmpeg 9.1:** the current `ghcr.io/ersatztv/legacy:latest` image ships ffmpeg 9.1-etv.2, which rejects `-thread_queue_size` on an input, so a live takeover or a live show ended with "Invalid argument" before the first frame. The option is gone; images built earlier with ffmpeg 8.1 were not affected.
+- **Native renderer from VizRS CG System 26.12.10** (`VIZRS_REF`, was 26.11.13): the same list of supported effects as the "Will it go native?" check in VizRS CG Artist. `vizrs-render check` gives identical results on the INFO24 and R7 shows.
 - **Names from ErsatzTV are never translated (sdorpl/VizRS PLAN-i18n I5b):** in the English panel a schedule, group, collection or channel named like an interface text (e.g. "Harmonogramy", "Kolekcja") showed up translated in lists, messages and dialogs outside tables. User names now stay exactly as typed everywhere; the e2e test checks it in English.
 - **Security:** `serde_json` 1.0.157 in the panel window – fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 (among others a stack overflow when parsing deeply nested JSON); the dependency audit is green again.
 - **Weekly release check:** `tools/check-release.sh` (shared by the suite, run by `audit.yml`) fails when the newest version tag has no published GitHub release.
