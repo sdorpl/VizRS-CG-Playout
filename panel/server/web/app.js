@@ -4,7 +4,7 @@
 //   parts.js („lista + edytor”, edytor pozycji, wybór treści, grupy, oś doby) · when.js (dni, miesiące, zakres dat)
 //   · player.js + mux.js (podgląd strumienia kanału) · views/*.js (ekrany po grupach menu)
 
-import { S, main, h, btn, head, api, cmd, ApiError, route, hms, dialog, operatorName, has, authState, toast } from './core.js';
+import { S, main, h, btn, head, api, cmd, ApiError, route, hms, dialog, operatorName, has, authState, toast, raw } from './core.js';
 import { openMonitor } from './player.js';
 import { startAlarms } from './alarms.js';
 import { desktopBridge } from './desktop.js';
@@ -133,7 +133,7 @@ async function refreshChannels() {
   try { list = await cmd('GetAllChannels', { ShowDisabled: true }); } catch { return; }
   list.sort((a, b) => (parseFloat(a.Number) || 0) - (parseFloat(b.Number) || 0));
   sel.replaceChildren(h('option', { value: '' }, `Wszystkie kanały (${list.length})`),
-    ...list.map((c) => h('option', { value: String(c.Number) }, `${c.Number} · ${c.Name}`)));
+    ...list.map((c) => h('option', { value: String(c.Number) }, raw(`${c.Number} · ${c.Name}`))));
   const want = S.channel || store.get();
   S.channel = list.some((c) => String(c.Number) === want) ? want : '';
   sel.value = S.channel;

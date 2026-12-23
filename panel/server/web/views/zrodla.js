@@ -5,7 +5,7 @@
 // (mask_secrets w server/src/main.rs), więc przy każdej zmianie połączenia trzeba wpisać go ponownie.
 // Synchronizacje idą do kolejki skanera legacy (wynik `queued`); postęp i błędy – w Logach.
 
-import { VIEWS, h, btn, head, panel, pill, cmd, pl, table, toast, confirmDlg, route, cmdNote, missing, missingNote, S, dateTime } from '../core.js';
+import { VIEWS, h, btn, head, panel, pill, cmd, pl, table, toast, confirmDlg, route, cmdNote, missing, missingNote, S, dateTime, raw } from '../core.js';
 
 const MASK = '********';
 const TAB = { i: 0 };
@@ -51,7 +51,7 @@ async function librariesPanel(K, src, n) {
   return h('div', { class: 'maint' }, h('div', { class: 'sec' }, 'Biblioteki'),
     table(libs, [
       [(l) => h('input', { type: 'checkbox', id: id(l), checked: l.ShouldSyncItems, 'aria-label': `Synchronizuj ${l.Name}` }), 'Synchr.'],
-      [(l) => h('label', { for: id(l) }, l.Name), 'Nazwa', { class: 'w' }],
+      [(l) => h('label', { for: id(l) }, raw(l.Name)), 'Nazwa', { class: 'w' }],
       [(l) => pl(l.MediaKind), 'Rodzaj'],
       [(l) => (was.get(l.Id) ? btn('Synchronizuj', () => sync(l)) : h('span', { class: 'dim' }, '—')), '', { class: 'act' }],
     ], { empty: 'Legacy nie zna jeszcze bibliotek tego serwera – „Odśwież listę bibliotek”.' }),
@@ -85,7 +85,7 @@ async function pathsPanel(K, src, n) {
 async function sourcePanel(K, src, n, extra) {
   const [libs, paths] = await Promise.all([librariesPanel(K, src, n), pathsPanel(K, src, n)]);
   return h('div', { class: 'panel src', 'data-source': `${K}-${src.Id}` },
-    h('header', null, h('h2', null, src.Name || `${K} #${src.Id}`), h('span', { class: 'mono dim' }, src.Address || ''),
+    h('header', null, h('h2', null, raw(src.Name) || `${K} #${src.Id}`), h('span', { class: 'mono dim' }, src.Address || ''),
       src.MissingSince ? pill(`niedostępny od ${dateTime(src.MissingSince)}`, 'bad') : null, h('span', { class: 'grow' }), extra),
     libs, paths);
 }

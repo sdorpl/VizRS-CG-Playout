@@ -6,7 +6,7 @@
 // ostatnią pozycję (Id = −1, najwyższy Index); ReplacePlayoutAlternateScheduleItems zapisuje pozycję
 // o najwyższym Index jako harmonogram główny. Panel pokazuje harmonogram główny jako osobne pole edytora.
 
-import { VIEWS, h, btn, panel, pill, cmd, pl, table, toast, confirmDlg, route, dateTime, isFiller, cmdNote, onChannel, S, api, has } from '../core.js';
+import { VIEWS, h, btn, panel, pill, cmd, pl, table, toast, confirmDlg, route, dateTime, isFiller, cmdNote, onChannel, S, api, has, raw } from '../core.js';
 import { itemCard } from './zdarzenia.js';
 import { followTask } from '../tasks.js';
 import { checkItems, itemKey, missingTitles } from '../check.js';
@@ -39,7 +39,7 @@ const chanName = (p) => `${p.ChannelNumber} · ${p.ChannelName}`;
 const fromLegacy = (a) => ({ Id: a.Id, ProgramScheduleId: a.ProgramScheduleId, ...fromWhen(a) });
 const newAlternate = (scheduleId) => ({ Id: 0, ProgramScheduleId: scheduleId, ...newWhen() });
 const alternateEditor = (item, schedules) =>
-  whenEditor(item, [{ key: 'ProgramScheduleId', label: 'Harmonogram', options: schedules.map((s) => [s.Id, s.Name]), optional: false }], 'alt-');
+  whenEditor(item, [{ key: 'ProgramScheduleId', label: 'Harmonogram', options: schedules.map((s) => [s.Id, raw(s.Name)]), optional: false }], 'alt-');
 
 // ---------- utrzymanie playoutu ----------
 async function maintenance(p, command, title, text, done) {
@@ -78,7 +78,7 @@ function historyPanel(p) {
     try { blocks = await cmd('GetAllBlocksForPlayout', { PlayoutId: p.PlayoutId }); } catch (e) { box.replaceChildren(h('div', { class: 'empty err' }, 'Legacy: ' + e.message)); return; }
     if (!blocks?.length) { box.replaceChildren(h('div', { class: 'empty' }, 'Playout nie ma bloków w szablonach dnia.')); return; }
     if (!blocks.some((b) => b.Id === HIST.block)) { HIST.block = blocks[0].Id; HIST.page = 0; }
-    const sel = h('select', { id: 'hist-block', 'aria-label': 'Blok' }, blocks.map((b) => h('option', { value: b.Id }, `${b.GroupName ? b.GroupName + ' / ' : ''}${b.Name}`)));
+    const sel = h('select', { id: 'hist-block', 'aria-label': 'Blok' }, blocks.map((b) => h('option', { value: b.Id }, raw(`${b.GroupName ? b.GroupName + ' / ' : ''}${b.Name}`))));
     sel.value = String(HIST.block);
     const list = h('div');
     const load = async () => {
@@ -201,9 +201,9 @@ VIEWS.playouty = crudView({
     const f = form(p ? 'UpdatePlayout' : 'CreateClassicPlayout', [
       !p && { key: 'Kind', label: 'Rodzaj', options: Object.keys(CREATE).map((k) => [k, KIND_TEXT[k]]), optional: false,
         hint: (v) => (v.Kind === 'Block' ? 'Playout blokowy startuje pusty: po założeniu przypisz szablony dni i deco w kalendarzu tygodnia tego playoutu.' : null) },
-      !p && { key: 'ChannelId', label: 'Kanał', options: free.map((c) => [c.Id, `${c.Number} · ${c.Name}`]), optional: false,
+      !p && { key: 'ChannelId', label: 'Kanał', options: free.map((c) => [c.Id, raw(`${c.Number} · ${c.Name}`)]), optional: false,
         hint: free.length ? 'Tylko kanały bez playoutu.' : 'Wszystkie kanały mają już playout – najpierw załóż kanał w widoku Kanały.' },
-      (!p || kind === 'Classic') && { key: 'ProgramScheduleId', label: p ? 'Harmonogram główny' : 'Harmonogram', options: ctx.schedules.map((s) => [s.Id, s.Name]),
+      (!p || kind === 'Classic') && { key: 'ProgramScheduleId', label: p ? 'Harmonogram główny' : 'Harmonogram', options: ctx.schedules.map((s) => [s.Id, raw(s.Name)]),
         optional: false, show: is('Classic'), hint: p ? 'Obowiązuje w dni, w które nie pasuje żaden harmonogram zastępczy.' : 'Harmonogram musi mieć pozycje (legacy sprawdza to przy zakładaniu).' },
       (!p || hasFile(kind)) && { key: 'ScheduleFile', label: p ? FILE_LABEL[kind] : 'Plik', required: true, placeholder: '/config/…',
         show: (v) => hasFile(p ? kind : v.Kind), hint: (v) => FILE_HINT[p ? kind : v.Kind] },
@@ -220,7 +220,7 @@ VIEWS.playouty = crudView({
     if (kind === 'Classic') {
       ctx.altEd = itemsEditor({
         items: ctx.alternates,
-        cols: [[(a) => ctx.schedules.find((s) => s.Id === a.ProgramScheduleId)?.Name ?? `id ${a.ProgramScheduleId}`, 'Harmonogram', { class: 'w' }],
+        cols: [[(a) => raw(ctx.schedules.find((s) => s.Id === a.ProgramScheduleId)?.Name) ?? `id ${a.ProgramScheduleId}`, 'Harmonogram', { class: 'w' }],
           [(a) => daysText(a.DaysOfWeek), 'Dni tygodnia'], [(a) => rangeText(a.DaysOfMonth, 31), 'Dni miesiąca'],
           [(a) => monthsText(a.MonthsOfYear), 'Miesiące'], [dateRangeText, 'Zakres dat']],
         newItem: () => newAlternate((ctx.schedules.find((s) => s.Id !== ctx.main?.ProgramScheduleId) || ctx.schedules[0])?.Id ?? null),
@@ -267,9 +267,9 @@ VIEWS.playouty = crudView({
     const items = panel(`${p.ChannelName} · najbliższe pozycje`, ck.issues.length ? h('span', { class: 'bar', 'data-check': '' }, pill(`kontrola: ${ck.issues.length} uwag`, 'bad')) : h('span', { 'data-check': '' }, pill('kontrola: bez błędów', 'ok')),
       ck.gaps.length ? h('div', { class: 'note err' }, ck.issues.filter((x) => /dziura/.test(x.text)).map((x) => h('div', null, x.text))) : null,
       table(ctx.items, [[(i) => dateTime(i.Start), 'Start', { class: 'num' }], [(i) => dateTime(i.Finish), 'Koniec', { class: 'num' }],
-        [(i) => (isFiller(i) ? h('span', { class: 'dim' }, i.Title) : live(i) ? h('span', null, pill('LIVE', 'on'), ' ', i.Title) : i.Title), 'Pozycja', { class: 'w' }],
+        [(i) => (isFiller(i) ? h('span', { class: 'dim' }, raw(i.Title)) : live(i) ? h('span', null, pill('LIVE', 'on'), ' ', raw(i.Title)) : raw(i.Title)), 'Pozycja', { class: 'w' }],
         [(i) => (isFiller(i) ? h('span', { class: 'dim' }, FILLER_PL[i.FillerKind] || 'wypełniacz') : ''), 'Rodzaj'], ['Duration', 'Czas', { class: 'num' }],
-        ...(blocks ? [[(i) => blocks[ctx.items.indexOf(i)], 'Blok']] : []),
+        ...(blocks ? [[(i) => raw(blocks[ctx.items.indexOf(i)]), 'Blok']] : []),
         [(i) => { const e = ck.items.get(itemKey(i)); if (!e) return h('span'); const pp = pill('błąd', 'bad'); pp.title = e.join('\n'); return h('span', null, pp, ' ', h('span', { class: 'dim' }, e[0])); }, 'Kontrola']],
       // karta pozycji: zdarzenia wtórne (K15) na osi pozycji, „Zdarzenie: tylko ta pozycja / każda emisja”
       { empty: 'Brak przyszłych pozycji – przebuduj playout.', onRow: (i) => { if (!isFiller(i)) itemCard(i, p.ChannelNumber); } }),

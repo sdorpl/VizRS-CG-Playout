@@ -4,7 +4,7 @@
 // Pola pozycji (ReplaceProgramScheduleItem) są typem zagnieżdżonym – most nie podaje ich wyliczeń, więc listy
 // wyboru są tutaj, z tymi samymi ograniczeniami co w ScheduleItemsEditor.razor.
 
-import { VIEWS, h, btn, panel, cmd, pl, pill, cmdNote, toast, route, argsFor } from '../core.js';
+import { VIEWS, h, btn, panel, cmd, pl, pill, cmdNote, toast, route, argsFor, raw } from '../core.js';
 import { form } from '../form.js';
 import { watermarkChoices } from './znaki.js';
 import { graphicsChoices } from './grafika.js';
@@ -163,7 +163,7 @@ function itemEditor(item, ctx, shuffle) {
   const current = () => (f ? f.peek() : { ...item, _content: cp.peek() });
   const order = dynSelect('si-PlaybackOrder', 'Kolejność odtwarzania', item.PlaybackOrder, (v) => playbackOrders(v._content?.CollectionType), current);
   const multi = dynSelect('si-MultipleMode', 'Liczba pozycji wg', item.MultipleMode, multipleModes, current);
-  const fillers = (kind) => ctx.fillers.filter((x) => x.FillerKind === kind).map((x) => [x.Id, x.Name]);
+  const fillers = (kind) => ctx.fillers.filter((x) => x.FillerKind === kind).map((x) => [x.Id, raw(x.Name)]);
   const langs = ctx.languages.map((x) => [x.ThreeLetterISOLanguageName, `${x.EnglishName} (${x.ThreeLetterISOLanguageName})`]);
   const is = (k, ...vals) => (v) => vals.includes(v[k]);
   const values = { ...item, _content: cp.peek(), _playlistShuffle: item.MarathonShuffleGroups };
@@ -283,7 +283,7 @@ function classicWizard(ctx) {
       return h('div', { class: 'tw' }, h('table', null,
         h('thead', null, h('tr', null, ['#', 'Start', 'Czas', 'Treść', 'Kolejność', 'Resztę czasu'].map((t) => h('th', null, t)))),
         h('tbody', null, items.map((it, i) => h('tr', null, h('td', { class: 'num dim' }, String(i + 1)), h('td', { class: 'num' }, it.StartTime.slice(0, 5)),
-          h('td', { class: 'num' }, span(blocks[i].dur).slice(0, 5)), h('td', null, it._name), h('td', null, L[it.PlaybackOrder]),
+          h('td', { class: 'num' }, span(blocks[i].dur).slice(0, 5)), h('td', null, raw(it._name)), h('td', null, L[it.PlaybackOrder]),
           h('td', null, it.TailFillerId != null ? `wypełniacz: ${fillerName(it.TailFillerId)}` : 'plansza offline'))))));
     },
     replaceNote: (replace) => (replace ? h('div', { class: 'note err' }, `Obecne pozycje harmonogramu „${cur.Name}” (${ctx.items.length}) zostaną zastąpione`,

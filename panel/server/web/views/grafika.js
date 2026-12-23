@@ -1,7 +1,7 @@
 // Widok „Grafika kanału” (R9); Sloty na żywo i Audycje LIVE – views/live.js.
 // Dane VizRS CG Playout przez pośrednika serwera /api/cg/… (token CG zostaje w serwerze).
 
-import { VIEWS, S, h, head, panel, pill, btn, table, toast, api, cmd, cmdNote, confirmDlg, dialog, has, route, dateTime, vizrsPreview, onChannel } from '../core.js';
+import { VIEWS, S, h, head, panel, pill, btn, table, toast, api, cmd, cmdNote, confirmDlg, dialog, has, route, dateTime, vizrsPreview, onChannel, raw } from '../core.js';
 import { cmdEditor, describe, fieldsUsed } from '../cmdedit.js';
 import { watermarkPicker } from './znaki.js';
 import { secondaryPanel } from './zdarzenia.js';
@@ -39,7 +39,7 @@ VIEWS.grafika = async () => {
   // strony VizRS kanału (GET /etv/pages?channel=N)
   const pagesBox = h('div', { class: 'pad', 'data-cg-pages': '' });
   const pick = h('select', { 'aria-label': 'Kanał stron VizRS', id: 'cg-pages-channel' },
-    channels.map((c) => h('option', { value: c.number }, `${c.number} · ${c.name || 'kanał'}`)));
+    channels.map((c) => h('option', { value: c.number }, raw(`${c.number} · ${c.name || VizRSI18n.t('kanał')}`))));
   const loadPages = async () => {
     if (!pick.value) return pagesBox.replaceChildren(h('div', { class: 'empty' }, 'CG Playout nie zna jeszcze żadnego kanału.'));
     try {
@@ -382,7 +382,7 @@ const GE_KINDS = { image: 'obraz', text: 'tekst', motion: 'ruch', script: 'skryp
  */
 export const graphicsChoices = (list) => (list || []).map((g) => {
   const page = elementPage(g);
-  if (page) return [g.Id, g.Name, { badge: 'VizRS ' + page, src: S.status?.cg ? `/api/cg/live/thumbs/${page}.png` : null }];
+  if (page) return [g.Id, raw(g.Name), { badge: 'VizRS ' + page, src: S.status?.cg ? `/api/cg/live/thumbs/${page}.png` : null }];
   const dir = /(?:^|\/)(image|text|motion|script|subtitles?)\//i.exec(g.FileName || '')?.[1]?.toLowerCase();
-  return [g.Id, g.Name, { badge: GE_KINDS[dir] || 'YAML' }];
+  return [g.Id, raw(g.Name), { badge: GE_KINDS[dir] || 'YAML' }];
 });

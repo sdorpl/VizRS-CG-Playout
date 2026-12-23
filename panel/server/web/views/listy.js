@@ -2,7 +2,7 @@
 // i powtórki. Odpowiednik Collections, Smart Collections, Multi Collections i Rerun Collections w legacy.
 // Playlisty: views/playlisty.js. Pozycje do kolekcji zwykłej dodaje się w Przeglądarce mediów.
 
-import { VIEWS, S, h, btn, head, panel, pill, cmd, api, pl, table, toast, confirmDlg, route, cmdNote } from '../core.js';
+import { VIEWS, S, h, btn, head, panel, pill, cmd, api, pl, table, toast, confirmDlg, route, cmdNote, raw } from '../core.js';
 import { form } from '../form.js';
 import { crudView, itemsEditor, contentPicker } from '../parts.js';
 
@@ -98,8 +98,8 @@ const smart = crudView({
     return { rows, live: await liveCollections() };
   },
   id: (s) => s.Id,
-  cols: (ctx) => [[(s) => (managedByCg(s, ctx) ? h('span', null, s.Name, ' ', pill('audycja LIVE', 'info')) : s.Name), 'Nazwa'],
-    [(s) => h('span', { class: 'mono' }, s.Query), 'Zapytanie', { class: 'w' }], [(s) => s.Count ?? '?', 'Wyników', { class: 'num' }]],
+  cols: (ctx) => [[(s) => (managedByCg(s, ctx) ? h('span', null, raw(s.Name), ' ', pill('audycja LIVE', 'info')) : raw(s.Name)), 'Nazwa'],
+    [(s) => h('span', { class: 'mono' }, raw(s.Query)), 'Zapytanie', { class: 'w' }], [(s) => s.Count ?? '?', 'Wyników', { class: 'num' }]],
   locked: (s, ctx) => (managedByCg(s, ctx)
     ? h('div', { class: 'note', 'data-cg-managed': '' }, 'To kolekcja audycji LIVE: zakłada ją, zmienia nazwę i zapytanie przy zmianie audycji i usuwa razem z audycją ekran Audycje LIVE. Ręczna zmiana zostałaby nadpisana – zmieniaj audycję na ekranie ',
       h('a', { href: '#audycje' }, 'Audycje LIVE'), '.')
@@ -153,7 +153,7 @@ const multi = crudView({
       items: ctx.parts,
       addText: '+ Dodaj składnik',
       empty: 'Brak składników. Dodaj kolekcję zwykłą albo inteligentną.',
-      cols: [[(p) => pl(p.CollectionType), 'Rodzaj'], [(p) => p.Name || '—', 'Kolekcja', { class: 'w' }], [(p) => (p.ScheduleAsGroup ? 'jako grupa' : 'pojedynczo'), 'Planowanie']],
+      cols: [[(p) => pl(p.CollectionType), 'Rodzaj'], [(p) => raw(p.Name) || '—', 'Kolekcja', { class: 'w' }], [(p) => (p.ScheduleAsGroup ? 'jako grupa' : 'pojedynczo'), 'Planowanie']],
       newItem: () => ({ CollectionType: 'Collection', CollectionId: null, SmartCollectionId: null, Name: '', ScheduleAsGroup: false }),
       edit: (p) => {
         const pick = contentPicker(p, { idPrefix: 'mc-cp-', kinds: ['Collection', 'SmartCollection'], label: p.Name });
@@ -269,7 +269,7 @@ async function overview() {
   return [
     head(plain.cfg.title, plain.cfg.desc, KINDS.map(([v], k) => btn(v.cfg.noun.add, () => go(k, 'new'), k === 0 ? 'acc' : null))),
     panel('Wszystkie kolekcje', h('span', { class: 'dim' }, String(rows.length)),
-      table(rows, [[(x) => x.r.Name, 'Nazwa', { class: 'w' }], [(x) => pill(KINDS[x.k][1], KINDS[x.k][2]), 'Rodzaj'], [count, 'Pozycje', { class: 'num' }],
+      table(rows, [[(x) => raw(x.r.Name), 'Nazwa', { class: 'w' }], [(x) => pill(KINDS[x.k][1], KINDS[x.k][2]), 'Rodzaj'], [count, 'Pozycje', { class: 'num' }],
         [detail, 'Zapytanie / źródło', { class: 'w' }]], { onRow: (x) => go(x.k, KINDS[x.k][0].cfg.id(x.r)), empty: 'Nie ma jeszcze kolekcji – załóż pierwszą przyciskiem wyżej.' }),
       cmdNote('GetAllCollections', 'GetAllSmartCollections', 'GetAllMultiCollections', 'GetPagedRerunCollections')),
   ];

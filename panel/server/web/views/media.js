@@ -5,7 +5,7 @@
 // Ścieżki bibliotek to ścieżki w kontenerze legacy (np. /config/media/…, /media/…), nie na komputerze operatora.
 // Postępu skanu legacy nie udostępnia zapytaniem (idzie przez zdarzenia Blazora) – panel odświeża liczbę pozycji.
 
-import { VIEWS, h, btn, head, panel, pill, cmd, pl, table, toast, dialog, confirmDlg, route, cmdNote, missing, missingNote, S, legacyUrl, has } from '../core.js';
+import { VIEWS, h, btn, head, panel, pill, cmd, pl, table, toast, dialog, confirmDlg, route, cmdNote, missing, missingNote, S, legacyUrl, has, raw } from '../core.js';
 import { followTask } from '../tasks.js';
 import { playSection, seconds } from '../clip.js';
 import { form } from '../form.js';
@@ -56,7 +56,7 @@ function pathsEditor(paths, lib, libs) {
 }
 
 async function movePath(p, others) {
-  const sel = h('select', { id: 'move-target' }, others.map((l) => h('option', { value: String(l.Id) }, l.Name)));
+  const sel = h('select', { id: 'move-target' }, others.map((l) => h('option', { value: String(l.Id) }, raw(l.Name))));
   const ok = await dialog('Przenieś ścieżkę', h('div', { class: 'form' }, h('p', null, `Przenieść „${p.Path}” (${p.Count ?? '?'} poz.) do innej biblioteki tego samego rodzaju? Pozycje przechodzą razem ze ścieżką.`),
     h('label', { for: 'move-target' }, 'Do biblioteki'), sel), [['Anuluj', false], ['Przenieś', true, 'acc']]);
   if (!ok) return;
@@ -219,10 +219,10 @@ function imageFoldersPanel() {
       catch (e) { toast('Legacy odrzucił czas: ' + e.message, 'bad'); }
     };
     const crumbs = h('div', { class: 'bar pad' }, btn('Wszystkie', () => { IMG.parent = null; IMG.trail = []; load(); }),
-      IMG.trail.map((t, i) => [h('span', { class: 'dim' }, '›'), btn(t.name, () => { IMG.parent = t.id; IMG.trail = IMG.trail.slice(0, i + 1); load(); })]));
+      IMG.trail.map((t, i) => [h('span', { class: 'dim' }, '›'), btn(raw(t.name), () => { IMG.parent = t.id; IMG.trail = IMG.trail.slice(0, i + 1); load(); })]));
     box.replaceChildren(crumbs, table(rows, [
-      [(f) => (f.SubfolderCount ? h('a', { href: '#media', onclick: (e) => { e.preventDefault(); IMG.parent = f.LibraryFolderId; IMG.trail.push({ id: f.LibraryFolderId, name: f.Name }); load(); } }, f.Name + ' ›') : f.Name), 'Folder'],
-      [(f) => h('span', { class: 'mono dim' }, f.FullPath), 'Ścieżka', { class: 'w' }],
+      [(f) => (f.SubfolderCount ? h('a', { href: '#media', onclick: (e) => { e.preventDefault(); IMG.parent = f.LibraryFolderId; IMG.trail.push({ id: f.LibraryFolderId, name: f.Name }); load(); } }, raw(f.Name + ' ›')) : raw(f.Name)), 'Folder'],
+      [(f) => h('span', { class: 'mono dim' }, raw(f.FullPath)), 'Ścieżka', { class: 'w' }],
       ['SubfolderCount', 'Podfoldery', { class: 'num' }], ['ImageCount', 'Obrazy', { class: 'num' }],
       [(f) => {
         const input = h('input', { type: 'number', min: 1, step: 1, value: f.DurationSeconds ?? '', placeholder: 'domyślny', 'aria-label': `Czas obrazu w folderze ${f.Name}`, class: 'img-dur' });
@@ -276,7 +276,7 @@ async function groupCard(id, title, kind, card, back) {
   const epTitle = (e) => {
     const file = (e.Path || '').split('/').pop();
     const same = file.replace(/\.[^.]+$/, '').trim() === String(e.Title || '').trim();
-    return h('div', { class: 'ep-title' }, h('span', null, e.Title || file || '—'), file && !same ? h('span', { class: 'mono dim' }, file) : null);
+    return h('div', { class: 'ep-title' }, h('span', null, raw(e.Title || file) || '—'), file && !same ? h('span', { class: 'mono dim' }, raw(file)) : null);
   };
   const epTable = table(eps, [[epNo, 'Odcinek'], [epTitle, 'Tytuł / plik', { class: 'w' }]],
   { onRow: (e) => itemCard(e.MediaItemId, `${showTitle} · ${epLabel(e)} ${e.Title || ''}`.trim(), 'Episodes', { ...e, ShowPoster: card?.Poster || card?.ShowPoster }, self), empty: 'Brak odcinków w indeksie legacy – zeskanuj bibliotekę.' });
@@ -380,8 +380,8 @@ VIEWS.przegladarka = async () => {
       const tile = h('div', { class: 'mc', tabindex: '0', role: 'button', 'aria-label': `Karta pozycji ${c.Title}` },
         h('div', { class: 'th' }, poster(B.tab, c) || h('span', null, kindLabel(B.tab))),
         h('div', { class: 'tx' },
-          h('span', { class: 'bar' }, canAdd ? pickCol[0](c) : null, h('b', null, c.Title)),
-          h('span', { class: 'dim' }, c.Subtitle || ''), statePill(c.State)));
+          h('span', { class: 'bar' }, canAdd ? pickCol[0](c) : null, h('b', null, raw(c.Title))),
+          h('span', { class: 'dim' }, raw(c.Subtitle)), statePill(c.State)));
       const open = (e) => { if (!e.target.closest('input')) itemCard(c.MediaItemId, c.Title, B.tab, c); };
       tile.addEventListener('click', open);
       tile.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(e); });
@@ -410,7 +410,7 @@ async function addTo(kind) {
   const [cols, groups] = await Promise.all([cmd('GetAllCollections'), cmd('GetAllPlaylistGroups')]);
   const lists = (await Promise.all(groups.map((g) => cmd('GetPlaylistsByPlaylistGroupId', { PlaylistGroupId: g.Id })
     .then((ps) => ps.filter((p) => !p.IsSystem).map((p) => [p.Id, `${g.Name} / ${p.Name}`]))))).flat();
-  const opts = [...cols.map((c) => ['c' + c.Id, 'Kolekcja: ' + c.Name]), ...lists.map(([id, n]) => ['p' + id, 'Playlista: ' + n])];
+  const opts = [...cols.map((c) => ['c' + c.Id, raw(`${VizRSI18n.t('Kolekcja')}: ${c.Name}`)]), ...lists.map(([id, n]) => ['p' + id, raw(`${VizRSI18n.t('Playlista')}: ${n}`)])];
   if (!opts.length) return toast('Nie ma kolekcji ani playlist – załóż je w Kolekcjach albo Playlistach.', 'bad');
   const sel = h('select', { id: 'add-target' }, opts.map(([v, t]) => h('option', { value: v }, t)));
   const ok = await dialog('Dodaj do…', h('div', { class: 'form' }, h('p', null, `Dodać ${B.sel.size} poz. (${kindLabel(kind)})?`),

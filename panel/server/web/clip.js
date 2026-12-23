@@ -5,7 +5,7 @@
 // Odtwarzacz pobiera cały fragment, a gdy w buforze zostaje mało obrazu, zamawia następne 30 s – ogląda się
 // ciągiem, z krótką przerwą, gdy legacy startuje kodowanie kolejnego fragmentu.
 
-import { api, h, btn } from './core.js';
+import { api, h, btn, raw } from './core.js';
 import { parsePlaylist } from './player.js';
 import { Transmuxer } from './mux.js';
 
@@ -181,7 +181,7 @@ export function clipSection(item, duration, profiles) {
   const player = new ClipPlayer(video, (text, kind) => { state.textContent = LABEL[kind] ?? kind; state.className = 'pill' + (kind ? ' ' + kind : ''); info.textContent = text; });
   const from = h('input', { class: 'mono clip-from', value: '0:00', 'aria-label': 'Odtwarzaj od (g:mm:ss)', title: 'Od którego miejsca: 1:23:45, 12:30 albo sekundy' });
   const KEY = 'vizrs-live-clip-profile';
-  const prof = h('select', { 'aria-label': 'Profil kodowania odtwarzania' }, profiles.map((p) => h('option', { value: p.Id }, p.Name)));
+  const prof = h('select', { 'aria-label': 'Profil kodowania odtwarzania' }, profiles.map((p) => h('option', { value: p.Id }, raw(p.Name))));
   try { const k = localStorage.getItem(KEY); if (k && profiles.some((p) => String(p.Id) === k)) prof.value = k; } catch { /* bez localStorage */ }
   prof.addEventListener('change', () => { try { localStorage.setItem(KEY, prof.value); } catch { /* bez localStorage */ } });
   const go = (s) => {

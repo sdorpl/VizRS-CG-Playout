@@ -1296,6 +1296,25 @@ function check(cond, msg) {
   if (impPl) await api('DeletePlaylist', { PlaylistId: impPl.Id });
   await rerender(() => page.click(`td:text-is("${plName}")`));
 
+  // I5b: nazwy użytkownika równe napisom interfejsu („Harmonogramy”, „Kolekcja”) nie są tłumaczone w panelu po angielsku
+  await api('CreatePlaylistGroup', { Name: 'Harmonogramy' });
+  await api('CreateCollection', { Name: 'Kolekcja' });
+  const enPage = await browser.newPage({ locale: 'en-US', viewport: { width: 1400, height: 900 } });
+  enPage.on('pageerror', (e) => errors.push('EN: ' + e.message));
+  await enPage.goto(`${BASE}/?lang=en#kolekcje`);
+  await enPage.waitForSelector('main[data-view="kolekcje"] td:text-is("Kolekcja")');
+  check(await enPage.isVisible('main th:text-is("Name")'), 'I5b: panel po angielsku – nagłówek „Name”');
+  check((await enPage.getAttribute('main td:text-is("Kolekcja")', 'translate')) === 'no', 'I5b: nazwa kolekcji „Kolekcja” bez przekładu');
+  await enPage.goto(`${BASE}/#playlisty`);
+  await enPage.waitForSelector('main[data-view="playlisty"]');
+  await enPage.click('main .head button.acc');
+  await enPage.waitForSelector('#pls-PlaylistGroupId');
+  const enOpts = await enPage.$$eval('#pls-PlaylistGroupId option', (o) => o.map((x) => x.textContent));
+  check(enOpts.includes('Harmonogramy') && !enOpts.includes('Schedules'), `I5b: grupa „Harmonogramy” na liście wyboru bez przekładu (${enOpts.join(', ')})`);
+  await enPage.close();
+  await api('DeletePlaylistGroup', { PlaylistGroupId: (await api('GetAllPlaylistGroups')).result.find((g) => g.Name === 'Harmonogramy').Id });
+  await api('DeleteCollection', { CollectionId: (await api('GetAllCollections')).result.find((c) => c.Name === 'Kolekcja').Id });
+
   // sprzątanie R4 (przez UI: playlista, grupa; reszta przez UI kolekcji)
   await page.click('main .panel header button:has-text("Usuń")');
   await rerender(() => page.click('#dlg-buttons button:has-text("Usuń")'));
@@ -1543,7 +1562,14 @@ function check(cond, msg) {
   check(subQ.ok && subQ.queued, `K8: ExtractEmbeddedSubtitles zlecone w tle (${JSON.stringify(subQ).slice(0, 80)})`);
   const imgF = await api('GetImageFolders', { LibraryFolderId: null });
   check(imgF.ok && Array.isArray(imgF.result), 'K8: GetImageFolders przez most (foldery obrazów)');
-  if (histBtn) { await histBtn.click(); await page.waitForSelector('.hist-detail:not([hidden])'); check(/Kolejność/.test(await page.textContent('.hist-detail')), 'K7: wpis historii rozszyfrowany (DecodePlayoutHistory)'); }
+  if (histBtn) {
+    // zadanie zlecone wyżej (K8) potrafi po zakończeniu odświeżyć widok i schować szczegóły – wtedy drugie kliknięcie
+    for (let i = 0; i < 3 && !(await page.isVisible('.hist-detail:not([hidden])')); i++) {
+      await page.click('[data-history] button:text-is("Pokaż")');
+      await page.waitForSelector('.hist-detail:not([hidden])', { timeout: 10000 }).catch(() => {});
+    }
+    check(/Kolejność/.test(await page.textContent('.hist-detail')), 'K7: wpis historii rozszyfrowany (DecodePlayoutHistory)');
+  }
 
   // K26: kreator dnia w Bloki i szablony → nowe grupy, bloki legacy, szablon dnia i przypisanie w kalendarzu playoutu blokowego (sob, nd; bez przebudowy)
   const k26Name = r6 + ' K26';
@@ -2030,7 +2056,7 @@ function check(cond, msg) {
     const post = CG.windowPosts.at(-1) || {};
     check(CG.windows.length === 1 && post.title === 'Konferencja E2E' && post.under === 'replace' && /Z$/.test(post.start) && Date.parse(post.end) - Date.parse(post.start) === 90 * 60000,
       `K23: okno zaplanowane w CG Playout (ISO, 22:00–23:30) ${JSON.stringify(post)}`);
-    check(/Konferencja E2E/.test(await page.textContent('[data-windows="24"]')) && /22:00–23:30/.test(await page.textContent('[data-windows="24"]')), 'K23: okno na karcie kanału');
+    check(/Konferencja E2E/.test(await page.textContent('[data-windows="24"]')) && /22:00–23:30|trwa.*do 23:30/.test(await page.textContent('[data-windows="24"]')), 'K23: okno na karcie kanału');
     await page.click('[data-windows="24"] [data-window] button:has-text("🗑")');
     await page.click('#dlg-buttons button:has-text("Usuń")');
     await page.waitForSelector('[data-windows="24"]', { state: 'detached' });

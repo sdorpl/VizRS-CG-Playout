@@ -10,7 +10,7 @@
 // Godzina „elastycznie”, nie „ściśle”: gdy poprzedni dzień skończy się po północy, ściśle 00:00 przesunęłoby start
 // na następną dobę i cały dzień by przepadł (PlayoutModeSchedulerBase.GetStartTimeAfter). Opis: DOKUMENTACJA §12.
 
-import { VIEWS, S, h, head, panel, btn, pill, toast, cmd, dialog, confirmDlg, route, argsFor, cmdNote, missing, missingNote, pad2 } from '../core.js';
+import { VIEWS, S, h, head, panel, btn, pill, toast, cmd, dialog, confirmDlg, route, argsFor, cmdNote, missing, missingNote, pad2, raw } from '../core.js';
 import { fromLegacy, toReplace } from './harmonogramy.js';
 import { emptyContent, dayBar } from '../parts.js';
 import { dateKey, parseDate, playoutAlts, putDayAlt, dropDayAlt, dayOf, dayName, parseDayName } from '../oneday.js';
@@ -238,7 +238,7 @@ async function cleanup(p) {
   try { old = staleDays((await cmd('GetAllProgramSchedules')) || [], p.ChannelNumber, todayKey(), n); } catch (e) { return toast('Legacy nie podał harmonogramów: ' + e.message, 'bad'); }
   if (!old.length) return toast(`Kanał ${p.ChannelNumber}: nie ma dni starszych niż ${n} dni.`);
   const sure = await dialog('Usuń stare dni', h('div', null, h('p', null, `Usunąć z ErsatzTV ${old.length} dni kanału ${p.ChannelNumber}? Tego nie da się cofnąć.`),
-    h('ul', { id: 'dz-old-list' }, old.map((s) => h('li', null, s.Name)))), [['Anuluj', false], ['Usuń', true, 'danger']]);
+    h('ul', { id: 'dz-old-list' }, old.map((s) => h('li', null, raw(s.Name))))), [['Anuluj', false], ['Usuń', true, 'danger']]);
   if (!sure) return;
   let done = 0;
   for (const s of old) {
@@ -274,7 +274,7 @@ VIEWS.dzien = async () => {
     .sort((a, b) => a.d.date.localeCompare(b.d.date));
 
   // kanał, data, zapisane dni
-  const chSel = h('select', { id: 'dz-channel', 'aria-label': 'Kanał' }, playouts.map((x) => h('option', { value: String(x.PlayoutId) }, `${x.ChannelNumber} · ${x.ChannelName}`)));
+  const chSel = h('select', { id: 'dz-channel', 'aria-label': 'Kanał' }, playouts.map((x) => h('option', { value: String(x.PlayoutId) }, raw(`${x.ChannelNumber} · ${x.ChannelName}`))));
   chSel.value = String(p.PlayoutId);
   const dateIn = h('input', { id: 'dz-date', type: 'date', value: D.date, 'aria-label': 'Data' });
   const go = async (playout, date, keep) => {
@@ -314,7 +314,7 @@ VIEWS.dzien = async () => {
       h('thead', null, h('tr', null, ['#', 'Start', 'Koniec', 'Tytuł', 'Rodzaj', 'Długość', ''].map((x) => h('th', null, x)))),
       h('tbody', null, D.items.map((it, i) => h('tr', { class: t[i].late || t[i].cross ? 'over' : null, 'data-dz-row': String(i) },
         h('td', { class: 'num dim' }, String(i + 1)), h('td', { class: 'num' }, clock(t[i].start)), h('td', { class: 'num' }, clock(t[i].end)),
-        h('td', { class: 'w' }, it.title, t[i].late ? h('span', { class: 'dim' }, ' – po końcu doby, nie poleci') : t[i].cross ? h('span', { class: 'dim' }, ' – przez północ') : null),
+        h('td', { class: 'w' }, raw(it.title), t[i].late ? h('span', { class: 'dim' }, ' – po końcu doby, nie poleci') : t[i].cross ? h('span', { class: 'dim' }, ' – przez północ') : null),
         h('td', null, KIND_PL[it.type] || it.type), h('td', { class: 'num' }, it.ms > 0 ? clock(it.ms) : pill('brak', 'bad')),
         h('td', { class: 'acts' }, btn('↑', () => move(i, -1)), btn('↓', () => move(i, 1)), btn('✕', () => { D.items.splice(i, 1); changed(); })))))))
       : h('div', { class: 'empty' }, 'Lista dnia jest pusta. Dodaj pozycje z wyszukiwarki niżej albo z pliku.'));
@@ -326,7 +326,7 @@ VIEWS.dzien = async () => {
   // wypełniacze do północy
   const fillSel = (id, label, kind, value, set) => {
     const s = h('select', { id, 'aria-label': label }, h('option', { value: '' }, '— brak —'),
-      fillers.filter((x) => x.FillerKind === kind).map((x) => h('option', { value: String(x.Id) }, x.Name)));
+      fillers.filter((x) => x.FillerKind === kind).map((x) => h('option', { value: String(x.Id) }, raw(x.Name))));
     s.value = value != null ? String(value) : '';
     s.addEventListener('change', () => { set(s.value ? Number(s.value) : null); D.dirty = true; });
     return s;
@@ -360,7 +360,7 @@ VIEWS.dzien = async () => {
       if (my !== seq) return;
       const cards = r?.Cards || [];
       results.replaceChildren(...(cards.length ? cards.map((c) => h('button', { type: 'button', role: 'option', title: c.Subtitle || '', onclick: () => add(c) },
-        '+ ', c.Title || `#${c.MediaItemId}`, c.Subtitle ? h('span', { class: 'dim' }, ' · ' + c.Subtitle) : null)) : [h('span', { class: 'dim' }, 'Nic nie znaleziono.')]));
+        '+ ', raw(c.Title || `#${c.MediaItemId}`), c.Subtitle ? h('span', { class: 'dim' }, raw(' · ' + c.Subtitle)) : null)) : [h('span', { class: 'dim' }, 'Nic nie znaleziono.')]));
     } catch (e) { if (my === seq) results.replaceChildren(h('span', { class: 'err' }, e.message)); }
   };
   kindSel.addEventListener('change', () => { D.kind = kindSel.value; search(); });

@@ -1,7 +1,7 @@
 // Widoki grupy „System” (R7): Ustawienia (panel + ustawienia legacy w sekcjach), Logi, Diagnostyka
 // (kontrole, informacje o sprzęcie i wersjach, konserwacja, test odtwarzania, konsola komend).
 
-import { S, VIEWS, api, h, btn, pill, head, panel, cmdNote, table, cmd, pl, toast, confirmDlg, route, hms, pad2, missingNote, has } from '../core.js';
+import { S, VIEWS, api, h, btn, pill, head, panel, cmdNote, table, cmd, pl, toast, confirmDlg, route, hms, pad2, missingNote, has, raw } from '../core.js';
 import { form } from '../form.js';
 import { contentPicker } from '../parts.js';
 import { openMonitor } from '../player.js';
@@ -38,10 +38,10 @@ const SECTIONS = [
       { key: 'FFmpegPath', label: 'ffmpeg', required: true, hint: 'Ścieżka w kontenerze legacy (w obrazie: /usr/local/bin/ffmpeg).' },
       { key: 'FFprobePath', label: 'ffprobe', required: true },
       { sec: 'Kanały' },
-      { key: 'DefaultFFmpegProfileId', label: 'Profil nowych kanałów', optional: false, options: profiles.map((p) => [p.Id, p.Name]) },
+      { key: 'DefaultFFmpegProfileId', label: 'Profil nowych kanałów', optional: false, options: profiles.map((p) => [p.Id, raw(p.Name)]) },
       { key: 'PreferredAudioLanguageCode', label: 'Preferowany język dźwięku', placeholder: 'np. pol', hint: 'Kod ISO 639-2 (trzy litery): pol, eng, deu…' },
-      { key: 'GlobalWatermarkId', label: 'Znak wodny globalny', none: '(brak)', options: marks.map((w) => [w.Id, w.Name]), hint: 'Dla kanałów bez własnego znaku wodnego.' },
-      { key: 'GlobalFallbackFillerId', label: 'Wypełniacz zapasowy', none: '(brak)', options: fillers.map((f) => [f.Id, f.Name]), hint: fillers.length ? 'Gdy kanał nie ma czego nadawać.' : 'Brak wypełniaczy rodzaju „zapasowy” (Listy → Wypełniacze).' },
+      { key: 'GlobalWatermarkId', label: 'Znak wodny globalny', none: '(brak)', options: marks.map((w) => [w.Id, raw(w.Name)]), hint: 'Dla kanałów bez własnego znaku wodnego.' },
+      { key: 'GlobalFallbackFillerId', label: 'Wypełniacz zapasowy', none: '(brak)', options: fillers.map((f) => [f.Id, raw(f.Name)]), hint: fillers.length ? 'Gdy kanał nie ma czego nadawać.' : 'Brak wypełniaczy rodzaju „zapasowy” (Listy → Wypełniacze).' },
       { sec: 'Napisy i analiza' },
       { label: 'Opcje', group: [
         { key: 'UseEmbeddedSubtitles', label: 'napisy wbudowane', kind: 'check', text: 'używaj napisów wbudowanych w plik' },
@@ -54,7 +54,7 @@ const SECTIONS = [
       num('WorkAheadSegmenterLimit', 'Segmentery z wyprzedzeniem', 0, 'Ile kanałów naraz może kodować szybciej niż w czasie rzeczywistym (0 = żaden).'),
       num('InitialSegmentCount', 'Segmenty na start', 1, 'Ile segmentów musi być gotowych, zanim widz dostanie playlistę (min. 1).'),
       { key: 'HlsDirectOutputFormat', label: 'Format HLS Direct', optional: false, options: [['MpegTs', 'MPEG-TS'], ['Mp4', 'MP4'], ['Mkv', 'MKV']] },
-      { key: 'DefaultMpegTsScript', label: 'Skrypt MPEG-TS', optional: false, options: scripts.map((s) => [s.Id, s.Name]) },
+      { key: 'DefaultMpegTsScript', label: 'Skrypt MPEG-TS', optional: false, options: scripts.map((s) => [s.Id, raw(s.Name)]) },
     ],
     check: (v) => {
       atLeast(v, 'HlsSegmenterIdleTimeout', 30, 'Wyłącz bezczynny po');
@@ -278,7 +278,7 @@ async function maintenance(name, args, label, text) {
 function playbackTest(channels) {
   const base = S.status.streamUrl;
   if (!channels.length) return h('div', { class: 'empty' }, 'Brak kanałów.');
-  const sel = h('select', { id: 'pt-ch' }, channels.map((c) => h('option', { value: c.Number }, `${c.Number} · ${c.Name}`)));
+  const sel = h('select', { id: 'pt-ch' }, channels.map((c) => h('option', { value: c.Number }, raw(`${c.Number} · ${c.Name}`))));
   const links = h('div', { class: 'bar' });
   const draw = () => {
     const n = encodeURIComponent(sel.value);

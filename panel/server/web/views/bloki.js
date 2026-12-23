@@ -4,7 +4,7 @@
 // i tryb zatrzymania zapisuje ReplaceBlockItems razem z pozycjami. Szablon dnia: bloki o stałych godzinach
 // startu; nazwę i pozycje zapisuje ReplaceTemplateItems (legacy odrzuca nakładające się bloki).
 
-import { VIEWS, h, btn, panel, cmd, pl, table, toast, route, cmdNote, has } from '../core.js';
+import { VIEWS, h, btn, panel, cmd, pl, table, toast, route, cmdNote, has, raw } from '../core.js';
 import { form, parseTimeSpan } from '../form.js';
 import { watermarkChoices } from './znaki.js';
 import { graphicsChoices } from './grafika.js';
@@ -110,7 +110,7 @@ const blocks = crudView({
   editor: (b, ctx) => {
     ctx.current = b;
     const f = form('ReplaceBlockItems', [
-      b ? null : { key: 'BlockGroupId', label: 'Grupa', options: ctx.groups.map((g) => [g.Id, g.Name]), optional: false, hint: ctx.groups.length ? null : 'Najpierw załóż grupę („+ Grupa”).' },
+      b ? null : { key: 'BlockGroupId', label: 'Grupa', options: ctx.groups.map((g) => [g.Id, raw(g.Name)]), optional: false, hint: ctx.groups.length ? null : 'Najpierw załóż grupę („+ Grupa”).' },
       { key: 'Name', label: 'Nazwa', required: true, placeholder: 'np. Serwis 30' },
       { key: 'Minutes', label: 'Długość', unit: 'min', kind: 'number', optional: false, attrs: { min: 5, max: 1440, step: 5 }, hint: 'Wielokrotność 5 minut, najwyżej 24 h.' },
       { key: 'StopScheduling', label: 'Koniec bloku', optional: false, options: [['BeforeDurationEnd', 'nie przekraczaj długości (pozycja, która się nie zmieści, nie wchodzi)'], ['AfterDurationEnd', 'ostatnia pozycja może wyjść poza koniec']] },
@@ -141,7 +141,7 @@ const blocks = crudView({
       items: ctx.items,
       copy: true,
       empty: 'Blok jest pusty. Dodaj kolekcję, serial albo wyszukiwanie.',
-      cols: [[(i) => pl(i.CollectionType), 'Rodzaj'], [(i) => i.Name || '—', 'Treść', { class: 'w' }], [(i) => pl(i.PlaybackOrder), 'Kolejność'],
+      cols: [[(i) => pl(i.CollectionType), 'Rodzaj'], [(i) => raw(i.Name) || '—', 'Treść', { class: 'w' }], [(i) => pl(i.PlaybackOrder), 'Kolejność'],
         [(i) => (i.IncludeInProgramGuide ? 'tak' : 'nie'), 'EPG'], [(i) => (i.DisableWatermarks ? 'wyłączone' : i.WatermarkIds.length ? `${i.WatermarkIds.length}` : '—'), 'Znaki'],
         [(i) => (i.GraphicsElementIds.length ? `${i.GraphicsElementIds.length}` : '—'), 'Grafika']],
       newItem: () => ({ ...emptyContent('Collection'), Name: '', PlaybackOrder: 'Chronological', IncludeInProgramGuide: true, DisableWatermarks: false, WatermarkIds: [], GraphicsElementIds: [] }),
@@ -198,7 +198,7 @@ const templates = crudView({
   editor: (t, ctx) => {
     ctx.current = t;
     return form('CreateTemplate', [
-      t ? null : { key: 'TemplateGroupId', label: 'Grupa', options: ctx.groups.map((g) => [g.Id, g.Name]), optional: false, hint: ctx.groups.length ? null : 'Najpierw załóż grupę („+ Grupa”).' },
+      t ? null : { key: 'TemplateGroupId', label: 'Grupa', options: ctx.groups.map((g) => [g.Id, raw(g.Name)]), optional: false, hint: ctx.groups.length ? null : 'Najpierw załóż grupę („+ Grupa”).' },
       { key: 'Name', label: 'Nazwa', required: true, placeholder: 'np. Dzień roboczy' },
     ].filter(Boolean), { Name: t?.Name || '', TemplateGroupId: ctx.groups[0]?.Id ?? null }, { idPrefix: 'tpl-' });
   },
@@ -226,7 +226,7 @@ const templates = crudView({
       empty: 'Szablon jest pusty. Dodaj pierwszy blok.',
       onChange: drawBar,
       cols: [[(i) => hhmm(startMin(i)), 'Start', { class: 'num' }], [(i) => hhmm(endMin(ctx, i)), 'Koniec', { class: 'num' }],
-        [(i) => { const b = blockOf(ctx, i.BlockId); return b ? `${b.GroupName} / ${b.Name}` : `blok ${i.BlockId}`; }, 'Blok', { class: 'w' }],
+        [(i) => { const b = blockOf(ctx, i.BlockId); return b ? raw(`${b.GroupName} / ${b.Name}`) : `blok ${i.BlockId}`; }, 'Blok', { class: 'w' }],
         [(i) => (blockOf(ctx, i.BlockId)?.Minutes ?? '?') + ' min', 'Długość', { class: 'num' }]],
       newItem: () => {
         const cur = ctx.itemsEd ? ctx.itemsEd.value() : ctx.items;
@@ -235,7 +235,7 @@ const templates = crudView({
       },
       edit: (it) => {
         const f = form('', [
-          { key: 'BlockId', label: 'Blok', optional: false, options: ctx.blocks.map((b) => [b.Id, `${b.GroupName} / ${b.Name} (${b.Minutes} min)`]), hint: ctx.blocks.length ? null : 'Najpierw załóż blok w zakładce „Bloki”.' },
+          { key: 'BlockId', label: 'Blok', optional: false, options: ctx.blocks.map((b) => [b.Id, raw(`${b.GroupName} / ${b.Name} (${b.Minutes} min)`)]), hint: ctx.blocks.length ? null : 'Najpierw załóż blok w zakładce „Bloki”.' },
           { key: 'StartTime', label: 'Start', kind: 'time', optional: false, placeholder: 'gg:mm', hint: 'Godzina startu bloku w ciągu doby (np. 06:00).' },
         ], it, { idPrefix: 'ti-' });
         return { el: f.el, read: () => { const v = f.read(); return { ...v, StartTime: parseTimeSpan(v.StartTime) }; } };

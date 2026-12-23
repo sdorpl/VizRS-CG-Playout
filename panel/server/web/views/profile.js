@@ -1,6 +1,6 @@
 // Profile kodowania (R5): jak silnik Next koduje kanał. Odpowiednik FFmpeg Profiles + FFmpeg Editor legacy.
 
-import { VIEWS, S, h, api, cmd, pl, pill, btn, panel, table, toast, confirmDlg, route, has, cmdNote, enumValues } from '../core.js';
+import { VIEWS, S, h, api, cmd, pl, pill, btn, panel, table, toast, confirmDlg, route, has, cmdNote, enumValues, raw } from '../core.js';
 import { form } from '../form.js';
 import { crudView } from '../parts.js';
 
@@ -357,7 +357,7 @@ VIEWS.profile = crudView({
       { key: 'Name', label: 'Nazwa', required: true, placeholder: 'np. 720p H.264' },
       { label: 'Normalizacja', group: [{ key: 'NormalizeVideo', kind: 'check', text: 'obrazu' }, { key: 'NormalizeAudio', kind: 'check', text: 'dźwięku' }],
         hint: (v) => (!v.NormalizeVideo || !v.NormalizeAudio ? 'Bez normalizacji Next kopiuje strumień bez zmian (ze znacznikami czasu) – większość odbiorników sobie z tym nie radzi.' : '') },
-      { key: 'ResolutionId', label: 'Rozdzielczość', options: resolutions.map((r) => [r.Id, r.Name]) },
+      { key: 'ResolutionId', label: 'Rozdzielczość', options: resolutions.map((r) => [r.Id, raw(r.Name)]) },
       { key: 'ScalingBehavior', label: 'Dopasowanie obrazu', show: vid },
       { sec: 'Obraz' },
       { key: 'VideoFormat', label: 'Kodek', show: vid, hint: (v) => (v.VideoFormat === 'Copy' ? 'Obraz kopiowany bez zmian – zwykle powoduje problemy w odbiornikach.' : '') },

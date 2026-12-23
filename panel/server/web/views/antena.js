@@ -2,7 +2,7 @@
 
 import { openMonitor, Preview } from '../player.js';
 import { scheduleCheck, checkItems, missingTitles, itemKey } from '../check.js';
-import { S, VIEWS, h, btn, pill, head, panel, cmdNote, toast, confirmDlg, cmd, api, route, pl, hm, hms, dur, isFiller, trioLink, vizrsPreview, vizrsUrl, onChannel, dialog } from '../core.js';
+import { S, VIEWS, h, btn, pill, head, panel, cmdNote, toast, confirmDlg, cmd, api, route, pl, hm, hms, dur, isFiller, trioLink, vizrsPreview, vizrsUrl, onChannel, dialog, raw } from '../core.js';
 import { itemCard } from './zdarzenia.js';
 
 /** Przebudowa playoutu przez kolejkę legacy (też w widoku Playouty). */
@@ -63,7 +63,7 @@ function mosaic(channels, hasPlayout) {
     if (!hasPlayout(c)) {
       const el = h('div', { class: 'mv-tile idle', 'data-mv': String(c.Number), 'data-mv-idle': '' },
         h('div', { class: 'mv-idle' }, 'kanał nie ma playoutu – podgląd wyłączony'),
-        h('div', { class: 'mv-cap' }, h('b', null, `${c.Number} · ${c.Name}`), h('span', { class: 'grow' }), pill('BRAK PLAYOUTU', 'warn')));
+        h('div', { class: 'mv-cap' }, h('b', null, raw(`${c.Number} · ${c.Name}`)), h('span', { class: 'grow' }), pill('BRAK PLAYOUTU', 'warn')));
       return { el, err: null, preview: null, num: String(c.Number) };
     }
     const video = h('video', { muted: true, playsinline: true, 'aria-label': `Podgląd kanału ${c.Number}` });
@@ -72,7 +72,7 @@ function mosaic(channels, hasPlayout) {
     const snd = h('span', { class: 'pill' + (video.muted ? '' : ' on') }, video.muted ? 'wycisz.' : 'dźwięk');
     const err = h('div', { class: 'mv-err', hidden: true });
     const el = h('div', { class: 'mv-tile', 'data-mv': String(c.Number), tabindex: '0', role: 'button', title: 'Klik – dźwięk z tego kanału (pozostałe wyciszone)' },
-      video, h('div', { class: 'mv-cap' }, h('b', null, `${c.Number} · ${c.Name}`), h('span', { class: 'grow' }), snd, st), err);
+      video, h('div', { class: 'mv-cap' }, h('b', null, raw(`${c.Number} · ${c.Name}`)), h('span', { class: 'grow' }), snd, st), err);
     const LABEL = { on: 'NA ŻYWO', info: 'NA ŻYWO', warn: 'POZA ZEGAREM', bad: 'BŁĄD', none: 'BRAK', '': 'ŁĄCZĘ' };
     const preview = new Preview(video, (text, kind = '') => { st.textContent = LABEL[kind] ?? kind; st.className = 'pill' + (kind ? ' ' + kind : ''); st.title = text; });
     const toggle = () => {
@@ -181,11 +181,11 @@ VIEWS.antena = async () => {
       state.replaceChildren(...[!p ? pill('BRAK PLAYOUTU', 'warn') : cur ? pill('NA ANTENIE', 'on') : pill('ZASTĘPCZY', 'warn'), badPill,
         ses === undefined ? null : ses ? pill(`emisja: ${ses.State}`, 'on') : pill('emisja zatrzymana')].filter(Boolean));
       const stream = S.status.streamUrl ? h('a', { href: `${S.status.streamUrl}/iptv/channel/${encodeURIComponent(c.Number)}.m3u8`, target: '_blank', rel: 'noopener' }, 'Strumień ↗') : null;
-      const nextLine = next.length ? h('div', { class: 'dim' }, 'Następnie: ', next.map((n, j) => [j ? ' · ' : '', h('span', { class: 'num' }, hm(new Date(n.Start))), ' ', n.Title])) : null;
+      const nextLine = next.length ? h('div', { class: 'dim' }, 'Następnie: ', next.map((n, j) => [j ? ' · ' : '', h('span', { class: 'num' }, hm(new Date(n.Start))), ' ', raw(n.Title)])) : null;
       body.replaceChildren(
         cur
           ? h('div', { class: 'np' },
-            h('div', { class: 'now' }, h('b', null, cur.Title), isFiller(cur) ? pill('wypełniacz') : null,
+            h('div', { class: 'now' }, h('b', null, raw(cur.Title)), isFiller(cur) ? pill('wypełniacz') : null,
               h('span', { class: 'dim num' }, `${hm(new Date(cur.Start))}–${hm(new Date(cur.Finish))}`), h('span', { class: 'grow' }), left),
             h('div', { class: 'prog' }, bar), nextLine)
           : h('div', { class: 'np' },
@@ -216,7 +216,7 @@ VIEWS.antena = async () => {
     const ev = upcoming(d);
     eventsBox.replaceChildren(ev.length
       ? h('div', { class: 'tl' }, ev.map((e) => h('div', { class: 'ev' }, h('span', { class: 'num' }, hms(new Date(e.t))), pill(e.ch),
-        h('span', null, e.live ? [pill('LIVE', 'on'), ' '] : null, e.title,
+        h('span', null, e.live ? [pill('LIVE', 'on'), ' '] : null, raw(e.title),
           e.live ? h('span', { class: 'dim k' }, ' · audycja na żywo – studio przez CG Playout') : e.filler ? h('span', { class: 'dim k' }, ' · wypełniacz') : null))))
       : h('div', { class: 'empty' }, 'Brak zaplanowanych pozycji.'));
     const ns = notes(d, chk);
@@ -255,7 +255,7 @@ VIEWS.antena = async () => {
     h('div', { class: 'split wide' },
       h('div', { class: 'cols' }, slots.length ? slots.map((x) => x.el) : h('div', { class: 'note' }, 'Brak włączonych kanałów. Dodaj kanał w widoku Kanały.')),
       h('div', { class: 'cols' },
-        inCard ? null : vizrsPreview('Grafika VizRS (/output)', d.channels.map((c) => [String(c.Number), `${c.Number} · ${c.Name}`])),
+        inCard ? null : vizrsPreview('Grafika VizRS (/output)', d.channels.map((c) => [String(c.Number), raw(`${c.Number} · ${c.Name}`)])),
         panel('Najbliższe zdarzenia', null, eventsBox),
         panel('Uwagi', null, notesBox))),
     panel('Most', null, cmdNote('GetAllChannels', 'GetPagedPlayouts', 'GetFuturePlayoutItemsById', 'BuildPlayout', 'most: sesje (GET /api/sessions, start · stop · restart)', 'CG Playout GET /api/live/state · POST /api/live/graphics/off|on')),
@@ -280,7 +280,7 @@ async function quickTake(c, after) {
   let pages = [];
   try { pages = (await api(`/api/cg/pages/${encodeURIComponent(c.Number)}`)).result?.pages || []; } catch (e) { return toast('Strony VizRS: ' + e.message, 'bad'); }
   if (!pages.length) return toast('Show VizRS nie ma stron dla tego kanału.', 'bad');
-  const sel = h('select', { id: 'qt-page', 'aria-label': 'Strona VizRS' }, pages.map((p) => h('option', { value: p.number }, `${p.number} · ${p.name || ''}`)));
+  const sel = h('select', { id: 'qt-page', 'aria-label': 'Strona VizRS' }, pages.map((p) => h('option', { value: p.number }, raw(`${p.number} · ${p.name || ''}`))));
   const ok = await dialog(`Wprowadź stronę · kanał ${c.Number}`, h('div', { class: 'form' },
     h('label', { for: 'qt-page' }, 'Strona'), sel,
     h('p', { class: 'dim' }, 'Ręcznie wprowadzona strona ma pierwszeństwo przed regułą grafiki, dopóki jej nie zdejmiesz („Zdejmij” przy warstwie).')),
@@ -343,17 +343,17 @@ function notes(d, chk) {
   d.channels.forEach((c, i) => {
     const p = d.byNumber.get(c.Number);
     const b = p?.BuildStatus;
-    if (!p) out.push(['warn', c.Name, 'kanał nie ma playoutu – nic nie nadaje z ramówki.', link('#playouty', 'Załóż playout')]);
-    else if (b && !b.Success) out.push(['bad', c.Name, `legacy nie zbudował playoutu${b.Message ? ': ' + b.Message : '.'}`, link('#playouty', 'Playouty')]);
+    if (!p) out.push(['warn', raw(c.Name), 'kanał nie ma playoutu – nic nie nadaje z ramówki.', link('#playouty', 'Załóż playout')]);
+    else if (b && !b.Success) out.push(['bad', raw(c.Name), `legacy nie zbudował playoutu${b.Message ? ': ' + b.Message : '.'}`, link('#playouty', 'Playouty')]);
     else if (!d.items[i].some((it) => new Date(it.Start) <= now && now < new Date(it.Finish))) {
-      out.push(['warn', c.Name, 'przerwa w ramówce – leci wypełniacz zapasowy kanału.', link('#playouty', 'Przebuduj w Playoutach')]);
+      out.push(['warn', raw(c.Name), 'przerwa w ramówce – leci wypełniacz zapasowy kanału.', link('#playouty', 'Przebuduj w Playoutach')]);
     }
   });
   // K9: wynik kontroli ramówki (bez „brak playoutu” – jest wyżej)
   for (const c of d.channels) {
     for (const x of chk?.get(String(c.Number))?.issues || []) {
       if (/nie ma playoutu/.test(x.text)) continue;
-      out.push([x.level, c.Name, x.text + '.', link('#playouty', 'Playouty')]);
+      out.push([x.level, raw(c.Name), x.text + '.', link('#playouty', 'Playouty')]);
     }
   }
   if (d.sessions instanceof Error) out.push(['warn', 'Emisja', 'stan sesji niedostępny: ' + d.sessions.message, null]);
@@ -361,7 +361,7 @@ function notes(d, chk) {
   else {
     if (d.cgState?.settings?.graphics_off) out.push(['bad', 'Grafika', 'cała grafika VizRS zdjęta z anteny (ZDEJMIJ GRAFIKĘ) – przywróć przyciskiem u góry.', null]);
     for (const ch of (d.cgState?.channels || []).filter((x) => onChannel(x.number))) {
-      const who = ch.name || `kanał ${ch.number}`;
+      const who = raw(ch.name) || `kanał ${ch.number}`;
       const nl = ch.next_live;
       if (ch.hold) out.push(['warn', who, 'studio wstrzymane (ZDEJMIJ) – kanał idzie z ramówki.', link('#live', 'Sloty na żywo')]);
       if (nl && nl.start > now && nl.start - now < 3600e3 && !ch.source?.live) {
@@ -430,7 +430,7 @@ VIEWS.epg = async () => {
   const nowLine = () => { const l = h('div', { class: 'nowl' }); l.style.left = x(Date.now()) + '%'; return l; };
   const grid = h('div', { class: 'epg' }, h('div', { class: 'ch dim' }, 'kanał'), ruler);
   channels.forEach((c, i) => {
-    grid.append(h('div', { class: 'ch' }, h('span', { class: 'num dim' }, c.Number), c.Name));
+    grid.append(h('div', { class: 'ch' }, h('span', { class: 'num dim' }, c.Number), raw(c.Name)));
     const row = h('div', { class: 'row', 'data-epg-channel': String(c.Number) });
     if (!lists[i]) {
       row.append(h('div', { class: 'none' }, 'brak playoutu – ', h('a', { href: '#playouty' }, 'załóż w Playoutach')));

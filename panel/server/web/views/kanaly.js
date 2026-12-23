@@ -1,6 +1,6 @@
 // Widok „Kanały” (lista + edytor). Profile kodowania i znaki wodne: views/profile.js, views/znaki.js.
 
-import { S, VIEWS, h, pill, btn, cmd, pl, legacyUrl, dialog, toast, route, has } from '../core.js';
+import { S, VIEWS, h, pill, btn, cmd, pl, legacyUrl, dialog, toast, route, has, raw } from '../core.js';
 import { form } from '../form.js';
 import { crudView } from '../parts.js';
 import { imageField } from './znaki.js';
@@ -74,7 +74,7 @@ async function renumber() {
         const was = h('td', { class: 'dim num' });
         const inp = h('input', { class: 'num-in', id: `renumber-${i}`, value: r.Number, 'aria-label': `Numer kanału ${r.Name}`, inputmode: 'decimal' });
         inp.addEventListener('input', () => { r.Number = inp.value; was.textContent = inp.value.trim() !== r.OriginalNumber ? r.OriginalNumber : ''; });
-        return h('tr', null, h('td', null, inp), h('td', null, r.Name), was);
+        return h('tr', null, h('td', null, inp), h('td', null, raw(r.Name)), was);
       })))),
     err);
   for (;;) {
@@ -107,7 +107,7 @@ VIEWS.kanaly = crudView({
   id: (c) => c.Id,
   cols: ({ profiles }) => [
     ['Number', 'Nr', { class: 'num' }], ['Name', 'Nazwa'], ['Group', 'Grupa'],
-    [(c) => profiles.find((p) => p.Id === c.FFmpegProfileId)?.Name, 'Profil'], [(c) => pl(c.StreamingMode), 'Strumień'],
+    [(c) => raw(profiles.find((p) => p.Id === c.FFmpegProfileId)?.Name), 'Profil'], [(c) => pl(c.StreamingMode), 'Strumień'],
     [(c) => (c.IsEnabled ? pill('włączony', 'ok') : pill('wyłączony')), 'Stan'],
   ],
   editor: (ch, { rows: channels, profiles, watermarks, fillers }) => {
@@ -122,15 +122,15 @@ VIEWS.kanaly = crudView({
       { key: 'Logo', label: 'Logo', render: logoField },
       { label: 'Widoczność', group: [{ key: 'IsEnabled', kind: 'check', text: 'włączony' }, { key: 'ShowInEpg', kind: 'check', text: 'w przewodniku EPG' }] },
       { sec: 'Nadawanie' },
-      { key: 'FFmpegProfileId', label: 'Profil kodowania', options: profiles.map((p) => [p.Id, p.Name]) },
+      { key: 'FFmpegProfileId', label: 'Profil kodowania', options: profiles.map((p) => [p.Id, raw(p.Name)]) },
       { key: 'StreamingMode', label: 'Tryb strumienia' },
       { key: 'PlayoutSource', label: 'Źródło playoutu' },
-      { key: 'MirrorSourceChannelId', label: 'Kanał lustrzany', options: channels.filter((c) => c.Id !== ch?.Id).map((c) => [c.Id, `${c.Number} · ${c.Name}`]), show: (v) => v.PlayoutSource === 'Mirror' },
+      { key: 'MirrorSourceChannelId', label: 'Kanał lustrzany', options: channels.filter((c) => c.Id !== ch?.Id).map((c) => [c.Id, raw(`${c.Number} · ${c.Name}`)]), show: (v) => v.PlayoutSource === 'Mirror' },
       { key: 'PlayoutMode', label: 'Tryb playoutu' },
       { key: 'IdleBehavior', label: 'Gdy nikt nie ogląda' },
       { sec: 'Treść' },
-      { key: 'WatermarkId', label: 'Znak wodny', options: watermarks.map((w) => [w.Id, w.Name]), none: 'brak' },
-      { key: 'FallbackFillerId', label: 'Wypełniacz awaryjny', options: fillers.map((x) => [x.Id, x.Name]), none: 'brak' },
+      { key: 'WatermarkId', label: 'Znak wodny', options: watermarks.map((w) => [w.Id, raw(w.Name)]), none: 'brak' },
+      { key: 'FallbackFillerId', label: 'Wypełniacz awaryjny', options: fillers.map((x) => [x.Id, raw(x.Name)]), none: 'brak' },
       { key: 'PreferredAudioLanguageCode', label: 'Język audio', placeholder: 'pol' },
       { key: 'SubtitleMode', label: 'Napisy' },
       { key: 'PreferredSubtitleLanguageCode', label: 'Język napisów', placeholder: 'pol' },

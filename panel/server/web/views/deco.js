@@ -4,7 +4,7 @@
 // tryb: dziedzicz (z deco wyżej: szablon deco → deco domyślne playoutu), wyłącz, zastąp, scal (tylko znak i grafika).
 // Szablon deco – deco w przedziałach godzin doby; przypisuje się go razem z szablonem dnia w kalendarzu playoutu.
 
-import { VIEWS, h, panel, cmd, pl, route, cmdNote } from '../core.js';
+import { VIEWS, h, panel, cmd, pl, route, cmdNote, raw } from '../core.js';
 import { form, parseTimeSpan } from '../form.js';
 import { watermarkChoices } from './znaki.js';
 import { graphicsChoices } from './grafika.js';
@@ -37,7 +37,7 @@ function breaksField(value) {
     items: value,
     addText: '+ Dodaj treść przerwy',
     empty: 'Brak treści przerw.',
-    cols: [[(b) => pl(b.CollectionType), 'Rodzaj'], [(b) => b.Name || '—', 'Treść', { class: 'w' }], [() => 'start bloku', 'Miejsce']],
+    cols: [[(b) => pl(b.CollectionType), 'Rodzaj'], [(b) => raw(b.Name) || '—', 'Treść', { class: 'w' }], [() => 'start bloku', 'Miejsce']],
     newItem: () => ({ Id: 0, ...emptyContent('Playlist'), Name: '', Placement: 'BlockStart' }),
     edit: (it) => {
       const pick = contentPicker(it, { idPrefix: 'brk-cp-', kinds: ['Playlist'], label: it.Name });
@@ -54,7 +54,7 @@ function breaksField(value) {
 function decoEditor(d, ctx) {
   if (!d) {
     return form('CreateDeco', [
-      { key: 'DecoGroupId', label: 'Grupa', options: ctx.groups.map((g) => [g.Id, g.Name]), optional: false, hint: ctx.groups.length ? 'Resztę ustawień edytuje się po założeniu.' : 'Najpierw załóż grupę („+ Grupa”).' },
+      { key: 'DecoGroupId', label: 'Grupa', options: ctx.groups.map((g) => [g.Id, raw(g.Name)]), optional: false, hint: ctx.groups.length ? 'Resztę ustawień edytuje się po założeniu.' : 'Najpierw załóż grupę („+ Grupa”).' },
       { key: 'Name', label: 'Nazwa', required: true, placeholder: 'np. Serwis z paskiem' },
     ], { Name: '', DecoGroupId: ctx.groups[0]?.Id ?? null }, { idPrefix: 'deco-' });
   }
@@ -175,7 +175,7 @@ const decoTemplates = crudView({
   editor: (t, ctx) => {
     ctx.current = t;
     return form('CreateDecoTemplate', [
-      t ? null : { key: 'DecoTemplateGroupId', label: 'Grupa', options: ctx.groups.map((g) => [g.Id, g.Name]), optional: false, hint: ctx.groups.length ? null : 'Najpierw załóż grupę („+ Grupa”).' },
+      t ? null : { key: 'DecoTemplateGroupId', label: 'Grupa', options: ctx.groups.map((g) => [g.Id, raw(g.Name)]), optional: false, hint: ctx.groups.length ? null : 'Najpierw załóż grupę („+ Grupa”).' },
       { key: 'Name', label: 'Nazwa', required: true, placeholder: 'np. Dzień z paskiem' },
     ].filter(Boolean), { Name: t?.Name || '', DecoTemplateGroupId: ctx.groups[0]?.Id ?? null }, { idPrefix: 'dt-' });
   },
@@ -205,7 +205,7 @@ const decoTemplates = crudView({
       newItem: () => ({ DecoId: ctx.decos[0]?.Id ?? null, DecoName: ctx.decos[0]?.Name ?? '', StartTime: '00:00:00', EndTime: '00:00:00' }),
       edit: (it) => {
         const f = form('', [
-          { key: 'DecoId', label: 'Deco', optional: false, options: ctx.decos.map((d) => [d.Id, `${d.DecoGroupName} / ${d.Name}`]), hint: ctx.decos.length ? null : 'Najpierw załóż deco w zakładce „Deco”.' },
+          { key: 'DecoId', label: 'Deco', optional: false, options: ctx.decos.map((d) => [d.Id, raw(`${d.DecoGroupName} / ${d.Name}`)]), hint: ctx.decos.length ? null : 'Najpierw załóż deco w zakładce „Deco”.' },
           { key: 'StartTime', label: 'Od', kind: 'time', optional: false, placeholder: 'gg:mm' },
           { key: 'EndTime', label: 'Do', kind: 'time', optional: false, placeholder: 'gg:mm', hint: '„Do” wcześniejsze niż „Od” = przez północ; 00:00–00:00 = cała doba.' },
         ], it, { idPrefix: 'dti-' });

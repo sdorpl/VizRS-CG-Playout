@@ -1,7 +1,7 @@
 // Znaki wodne (R5): obraz (wgrywany do legacy albo logo kanału), położenie, rozmiar, krycie, tryb;
 // podgląd na makiecie kadru 16:9. Odpowiednik Watermarks + Watermark Editor legacy.
 
-import { VIEWS, S, h, cmd, pl, pill, panel, toast, upload, legacyUrl, IMAGE_TYPES } from '../core.js';
+import { VIEWS, S, h, cmd, pl, pill, panel, toast, upload, legacyUrl, IMAGE_TYPES, raw } from '../core.js';
 import { form } from '../form.js';
 import { crudView } from '../parts.js';
 
@@ -192,5 +192,5 @@ export function watermarkPicker(id, label, ids, list) {
 
 export const watermarkChoices = (list) => (list || []).map((w) => {
   const src = w.ImageSource === 'Custom' ? watermarkSrc(w.Image) : null;
-  return [w.Id, w.Name, src ? { src } : { badge: w.ImageSource === 'ChannelLogo' ? 'logo' : 'znak' }];
+  return [w.Id, raw(w.Name), src ? { src } : { badge: w.ImageSource === 'ChannelLogo' ? 'logo' : 'znak' }];
 });

@@ -2,7 +2,7 @@
 // Odpowiednik Playout Templates Editor i Block Playout Editor (deco domyślne) w legacy. Wybór szablonu na dzień –
 // jak w legacy: pierwsza pasująca pozycja wg kolejności (when.js). Zmiany wchodzą na antenę po przebudowie playoutu.
 
-import { h, btn, panel, pill, cmd, pl, pad2, cmdNote } from '../core.js';
+import { h, btn, panel, pill, cmd, pl, pad2, cmdNote, raw } from '../core.js';
 import { form } from '../form.js';
 import { itemsEditor, dayBar, minutesOf, hhmm } from '../parts.js';
 import { fromWhen, newWhen, whenEditor, pickFor, daysText, rangeText, monthsText, dateRangeText, DAYS } from '../when.js';
@@ -146,7 +146,7 @@ export function calendarPanels(p, ctx) {
         const s = { ...s0, start: Math.max(s0.start, r0) };
         const hpx = ((s.end - s.start) / 60) * px, tall = hpx >= 28;
         const b = h('div', { class: `gblk c${(s.id ?? 0) % 4}` + (hpx < 18 ? ' short' : ''), title: `${hhmm(s.start)}–${hhmm(s.end)} ${s.label}${s.more || ''}` },
-          h('b', null, s.label), tall ? h('span', null, `${hhmm(s.start)}–${hhmm(s.end)}`) : null);
+          h('b', null, raw(s.label)), tall ? h('span', null, `${hhmm(s.start)}–${hhmm(s.end)}`) : null);
         b.tabIndex = 0;
         b.setAttribute('role', 'button');
         const open = () => showBlock(s0, `${DAYS[i][1]} ${pad2(x.d.getDate())}.${pad2(x.d.getMonth() + 1)}`, dsegs[i]);
@@ -205,13 +205,13 @@ export function calendarPanels(p, ctx) {
       [(t) => daysText(t.DaysOfWeek), 'Dni tygodnia'], [(t) => rangeText(t.DaysOfMonth, 31), 'Dni miesiąca'], [(t) => monthsText(t.MonthsOfYear), 'Miesiące'], [dateRangeText, 'Zakres dat']],
     newItem: () => ({ Id: 0, TemplateId: c.templates[0]?.Id ?? null, DecoTemplateId: null, ...newWhen() }),
     edit: (t) => whenEditor(t, [
-      { key: 'TemplateId', label: 'Szablon dnia', options: c.templates.map((x) => [x.Id, `${x.GroupName} / ${x.Name}`]), optional: false,
+      { key: 'TemplateId', label: 'Szablon dnia', options: c.templates.map((x) => [x.Id, raw(`${x.GroupName} / ${x.Name}`)]), optional: false,
         hint: c.templates.length ? null : 'Najpierw załóż szablon dnia (Bloki i szablony → Szablony dnia).' },
-      { key: 'DecoTemplateId', label: 'Szablon deco', kind: 'pick', options: c.dts.map((x) => [x.Id, `${x.GroupName} / ${x.Name}`]), none: 'bez szablonu deco (deco domyślne)' },
+      { key: 'DecoTemplateId', label: 'Szablon deco', kind: 'pick', options: c.dts.map((x) => [x.Id, raw(`${x.GroupName} / ${x.Name}`)]), none: 'bez szablonu deco (deco domyślne)' },
     ], 'pt-'),
   });
   const decoForm = form('UpdateDefaultDeco', [
-    { key: 'DecoId', label: 'Deco domyślne', kind: 'pick', options: c.decos.map((d) => [d.Id, `${d.DecoGroupName} / ${d.Name}`]), none: 'bez deco',
+    { key: 'DecoId', label: 'Deco domyślne', kind: 'pick', options: c.decos.map((d) => [d.Id, raw(`${d.DecoGroupName} / ${d.Name}`)]), none: 'bez deco',
       hint: 'Obowiązuje w godzinach, których nie pokrywa szablon deco dnia.' },
   ], { DecoId: c.defaultDeco }, { idPrefix: 'cal-' });
   ctx.calDeco = decoForm;

@@ -6,7 +6,7 @@
 // ok. „teraz” – podgląd grający dokładnie „teraz” stawałby co segment. Opóźnienie to najgorsze z ostatniej
 // minuty spóźnienie końca najnowszego segmentu względem zegara plus zapas (zwykle 3–5 s).
 
-import { h, btn, cmd } from './core.js';
+import { h, btn, cmd, raw } from './core.js';
 import { windowFullscreen } from './desktop.js';
 import { Transmuxer } from './mux.js';
 
@@ -324,7 +324,7 @@ export async function openMonitor(number) {
   let channels = [];
   try { channels = await cmd('GetAllChannels', { ShowDisabled: false }); } catch { /* lista zostaje pusta */ }
   if (!channels.length) { dock.sel.replaceChildren(); dock.preview.stop(); dock.preview.report('Brak włączonych kanałów.', 'none'); return; }
-  dock.sel.replaceChildren(...channels.map((c) => h('option', { value: c.Number }, `${c.Number} · ${c.Name}`)));
+  dock.sel.replaceChildren(...channels.map((c) => h('option', { value: c.Number }, raw(`${c.Number} · ${c.Name}`))));
   const want = [number, storage('vizrs-live-monitor')].map((n) => n == null ? null : String(n)).find((n) => n && channels.some((c) => c.Number === n));
   dock.sel.value = want || channels[0].Number;
   storage('vizrs-live-monitor', dock.sel.value);

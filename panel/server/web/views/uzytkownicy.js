@@ -1,6 +1,6 @@
 // Ekran System → Użytkownicy: konta operatorów panelu (tylko administrator). API: /api/users (DOKUMENTACJA §11).
 
-import { S, h, btn, head, panel, table, pill, api, dialog, confirmDlg, toast, route, VIEWS, cmdNote } from '../core.js';
+import { S, h, btn, head, panel, table, pill, api, dialog, confirmDlg, toast, route, VIEWS, cmdNote, raw } from '../core.js';
 
 const ROLES = { admin: 'administrator', operator: 'operator' };
 const when = (t) => (t ? new Date(t * 1000).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' }) : '—');
@@ -76,7 +76,7 @@ VIEWS.uzytkownicy = async () => {
   const users = (await api('/api/users')).result;
   const me = S.auth.user?.name;
   const rows = table(users, [
-    [(u) => h('span', null, h('b', null, u.name), u.name === me ? ' (to Ty)' : ''), 'Login'],
+    [(u) => h('span', null, h('b', null, raw(u.name)), u.name === me ? ' (to Ty)' : ''), 'Login'],
     [(u) => { const s = roleSelect(`role-${u.name}`, u.role); s.setAttribute('aria-label', `Rola konta ${u.name}`); s.addEventListener('change', () => setRole(u, s)); return s; }, 'Rola'],
     [(u) => when(u.created), 'Utworzone'],
     [(u) => when(u.lastSeen), 'Ostatnio w panelu'],

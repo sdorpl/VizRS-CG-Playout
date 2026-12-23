@@ -2,7 +2,7 @@
 // przeniesiona do panelu. Logika (odbiór sygnału, przejęcie kanału, pliki audycji) zostaje w CG Playout;
 // panel rozmawia z nim przez pośrednika serwera /api/cg/live/… (token CG zostaje w serwerze).
 
-import { VIEWS, S, h, head, panel, pill, btn, table, toast, cmd, cmdNote, confirmDlg, dialog, has, route, pad2, hm, pl, operatorName, onChannel } from '../core.js';
+import { VIEWS, S, h, head, panel, pill, btn, table, toast, cmd, cmdNote, confirmDlg, dialog, has, route, pad2, hm, pl, operatorName, onChannel, raw } from '../core.js';
 import { cg, allPages, graphicsChoices } from './grafika.js';
 import { cmdEditor } from '../cmdedit.js';
 import { watermarkPicker } from './znaki.js';
@@ -339,13 +339,13 @@ function nowLine(c, signal) {
   const now = cgNow();
   const next = c.next_live;
   if (c.now?.live && !signal) {
-    return [true, h('span', null, '⚠ ', h('b', null, c.now.title), ' trwa – brak studia'), h('span', null, `do ${at(c.now.stop)}`)];
+    return [true, h('span', null, '⚠ ', h('b', null, raw(c.now.title)), ' trwa – brak studia'), h('span', null, `do ${at(c.now.stop)}`)];
   }
   if (next && next.start > now && next.start - now < 10 * 60000 && !signal) {
-    return [true, h('span', null, '⚠ ', h('b', null, next.title), ' za ', h('span', { class: 'mono', 'data-until': next.start }, short((next.start - now) / 1000))), h('span', null, 'brak studia')];
+    return [true, h('span', null, '⚠ ', h('b', null, raw(next.title)), ' za ', h('span', { class: 'mono', 'data-until': next.start }, short((next.start - now) / 1000))), h('span', null, 'brak studia')];
   }
-  if (c.now) return [false, h('span', null, 'Teraz: ', c.now.live ? [h('b', null, c.now.title), ' ', pill('LIVE', 'on')] : c.now.title), h('span', null, `do ${at(c.now.stop)}`)];
-  if (next) return [false, h('span', null, 'Następna LIVE: ', h('b', null, next.title)), h('span', null, `${day(next.start)} ${at(next.start)}`)];
+  if (c.now) return [false, h('span', null, 'Teraz: ', c.now.live ? [h('b', null, raw(c.now.title)), ' ', pill('LIVE', 'on')] : raw(c.now.title)), h('span', null, `do ${at(c.now.stop)}`)];
+  if (next) return [false, h('span', null, 'Następna LIVE: ', h('b', null, raw(next.title))), h('span', null, `${day(next.start)} ${at(next.start)}`)];
   return [false, h('span', { class: 'dim' }, 'Brak ramówki z ErsatzTV.'), h('span')];
 }
 
@@ -385,7 +385,7 @@ function channelCard(c, receivedAt) {
   how.open = opened.has(c.number);
   how.addEventListener('toggle', () => { if (how.open) opened.add(c.number); else opened.delete(c.number); });
   return h('div', { class: 'panel live-ch' + (c.on_air ? ' onair' : warn ? ' warn' : ''), 'data-live-channel': c.number },
-    h('div', { class: 'live-h' }, h('span', { class: 'num' }, c.number), h('span', { class: 'name', title: c.name || '' }, c.name || `kanał ${c.number}`), tally),
+    h('div', { class: 'live-h' }, h('span', { class: 'num' }, c.number), h('span', { class: 'name', title: c.name || '' }, raw(c.name) || `kanał ${c.number}`), tally),
     thumb,
     h('dl', { class: 'kv' },
       h('dt', null, 'Sygnał studia'), h('dd', null, src ? `${src.video || '?'}${src.audio ? ' + dźwięk' : ' bez dźwięku'}` : 'brak'),
@@ -555,7 +555,7 @@ async function emergencyDialog(c) {
     }
     preview.replaceChildren(items == null ? 'nie da się sprawdzić ramówki (most bez komend albo kanał bez playoutu)'
       : !items.length ? 'w tym czasie ramówka nie ma pozycji (albo nie jest jeszcze zbudowana)'
-        : h('ul', null, items.map((it) => h('li', null, h('span', { class: 'mono' }, `${hm(new Date(it.Start))}–${hm(new Date(it.Finish))}`), ' ', it.Title || '(bez tytułu)'))));
+        : h('ul', null, items.map((it) => h('li', null, h('span', { class: 'mono' }, `${hm(new Date(it.Start))}–${hm(new Date(it.Finish))}`), ' ', raw(it.Title) || '(bez tytułu)'))));
   };
   for (const el of [f.date, f.from, f.to]) el.addEventListener('change', look);
   look();
@@ -610,7 +610,7 @@ function windowsBox(c) {
   return h('div', { class: 'windows', 'data-windows': c.number },
     list.map((w) => h('div', { class: 'win' + (w.active ? ' on' : ''), 'data-window': w.id },
       w.over ? pill('po emisji – sprzątanie harmonogramu', 'warn') : w.active ? pill(w.held ? 'NAGŁA EMISJA – wstrzymana' : 'NAGŁA EMISJA – trwa', w.held ? 'warn' : 'on') : h('span', { class: 'mono' }, `${day(w.start)} ${at(w.start)}–${at(w.end)}`),
-      h('b', null, w.title), w.active ? h('span', { class: 'mono dim' }, `do ${at(w.end)}`) : null,
+      h('b', null, raw(w.title)), w.active ? h('span', { class: 'mono dim' }, `do ${at(w.end)}`) : null,
       h('span', { class: 'dim' }, w.under === 'keep' ? 'zachowaj odcinek' : 'zastąp'),
       btn('🗑', () => deleteWindow(c, w), 'danger'))));
 }
@@ -650,7 +650,7 @@ function inputAddr(i) {
 function inputsTable(list) {
   const rows = list.flatMap((c) => (c.inputs || []).map((i, n) => ({ c, i, n })));
   return table(rows, [
-    [({ c }) => h('span', null, h('span', { class: 'num' }, c.number), ' ', c.name || ''), 'Kanał'],
+    [({ c }) => h('span', null, h('span', { class: 'num' }, c.number), ' ', raw(c.name)), 'Kanał'],
     [({ i }) => ({ rtmp: 'RTMP', srt: 'SRT', youtube: 'YouTube', link: 'Link' })[i.kind] || i.kind, 'Wejście'],
     [({ i }) => { const [a, extra] = inputAddr(i); return h('span', null, h('span', { class: 'mono' }, a), h('span', { class: 'dim' }, extra)); }, 'Adres'],
     [({ c, i }) => {
@@ -682,7 +682,7 @@ function guideBox(state) {
       ? h('div', { class: 'guide', 'data-guide': ch }, items.map((p) => {
         const cur = p.start <= now && now < p.stop;
         return h('div', { class: 'slot' + (cur ? ' cur' : '') }, h('span', { class: 'mono' }, at(p.start)),
-          h('span', null, p.live ? h('b', null, p.title) : p.title),
+          h('span', null, p.live ? h('b', null, raw(p.title)) : raw(p.title)),
           p.live ? pill(cur ? 'LIVE' : `LIVE ${at(p.start)}`, cur ? 'on' : 'warn') : h('span'));
       }))
       : h('div', { class: 'empty' }, state.etv?.configured === false ? 'CG Playout bez VIZRS_ETV_URL – nie zna ramówki.' : 'Brak ramówki z ErsatzTV.'),
@@ -1052,7 +1052,7 @@ const findShow = async (id) => ((await cg('live/shows').catch(() => null))?.show
  */
 async function showDialog(channels, show) {
   const f = {
-    channel: h('select', { id: 'ls-channel' }, channels.map((c) => h('option', { value: c.number, selected: show?.channel === c.number }, `${c.number} · ${c.name || ''}`))),
+    channel: h('select', { id: 'ls-channel' }, channels.map((c) => h('option', { value: c.number, selected: show?.channel === c.number }, raw(`${c.number} · ${c.name || ''}`)))),
     title: h('input', { id: 'ls-title', value: show?.title || '', maxlength: 200 }),
     duration: h('input', { id: 'ls-duration', value: show?.duration || '01:00:00', placeholder: 'gg:mm:ss', class: 'mono' }),
     rating: h('input', { id: 'ls-rating', value: show?.content_rating || '', maxlength: 20, list: 'ls-ratings', placeholder: 'brak' }),
@@ -1092,7 +1092,7 @@ async function showDialog(channels, show) {
           h('td', null, sel(ch.schedules.map((sc) => [sc.id, `${sc.when} · ${sc.name}`]), r.schedule, `Harmonogram emisji ${n + 1}`, (v) => { r.schedule = Number(v); })),
           h('td', null, sel(BEHAVIOR_OPTS, r.behavior, `Start emisji ${n + 1}`, (v) => { r.behavior = v; })),
           h('td', null, title),
-          h('td', null, sel([['', '— brak —'], ...watermarks.map((w) => [w.Id, w.Name])], r.watermark, `Znak wodny emisji ${n + 1}`, (v) => { r.watermark = v; })),
+          h('td', null, sel([['', '— brak —'], ...watermarks.map((w) => [w.Id, raw(w.Name)])], r.watermark, `Znak wodny emisji ${n + 1}`, (v) => { r.watermark = v; })),
           h('td', null, sel([['', '— brak —'], ...graphicOpts()], r.graphic, `Element graficzny emisji ${n + 1}`, (v) => { r.graphic = v; })),
           h('td', null, btn('✕', () => { rows.splice(n, 1); drawAirings(); }, 'danger')));
       })))
@@ -1306,7 +1306,7 @@ VIEWS.audycje = async () => {
         shows.error ? h('div', { class: 'note err' }, 'shows.json: ' + shows.error) : null,
         table(shows.shows || [], [
           ['channel', 'Kanał', { class: 'num' }],
-          [(s) => h('span', { class: 'air-cell', title: s.plot || '' }, s.title, h('small', { class: 'dim mono' }, s.collection === true ? s.collection_name : 'kolekcja: ⟳ Odśwież'),
+          [(s) => h('span', { class: 'air-cell', title: s.plot || '' }, raw(s.title), h('small', { class: 'dim mono' }, s.collection === true ? raw(s.collection_name) : 'kolekcja: ⟳ Odśwież'),
             s.content_rating ? h('small', { class: 'dim' }, 'kategoria ' + s.content_rating) : null), 'Tytuł (EPG)'],
           ['duration', 'Długość', { class: 'num' }],
           [(s) => statusCell(s, shows), 'W ErsatzTV'],

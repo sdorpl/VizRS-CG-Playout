@@ -7,7 +7,7 @@
 // Ograniczenia bloków legacy (TemplateEditor.razor, ReplaceBlockItemsHandler): długość – wielokrotność 5 min (5–1440),
 // start – co 5 min, blok w szablonie kończy się najpóźniej o 24:00; nazwy do 50 znaków, unikalne w grupie.
 
-import { h, btn, cmd, dialog, toast, has } from '../core.js';
+import { h, btn, cmd, dialog, toast, has, raw } from '../core.js';
 import { parseTimeSpan } from '../form.js';
 import { cards, countQuery } from './listy.js';
 import { contentPicker, emptyContent, dayBar, minutesOf, hhmm, span } from '../parts.js';
@@ -159,7 +159,7 @@ function wizardRow(b, tails, onRemove) {
   const order = h('select', { id: `kw${k}-order`, 'aria-label': 'Kolejność' }, WIZ_ORDERS.map(([v, t]) => h('option', { value: v }, t)));
   order.value = b?.order || 'Shuffle';
   const tail = h('select', { id: `kw${k}-tail`, class: 'kw-tail', 'aria-label': 'Wypełniacz ogona' }, h('option', { value: '' }, 'brak – plansza offline'),
-    tails.map((x) => h('option', { value: String(x.Id) }, x.Name)));
+    tails.map((x) => h('option', { value: String(x.Id) }, raw(x.Name))));
   tail.value = b?.tail != null && tails.some((x) => x.Id === b.tail) ? String(b.tail) : (b ? '' : tails[0] ? String(tails[0].Id) : '');
   const del = h('button', { type: 'button', class: 'danger', title: 'Usuń blok', 'aria-label': 'Usuń blok', onclick: () => onRemove(row) }, '✕');
   const el = h('div', { class: 'kw-row' }, h('span', { class: 'kw-n dim' }), start, dur, cp.el, order, tail, del);
@@ -184,12 +184,12 @@ async function loadBlockData() {
 
 /** Pola zapisu K26: grupy, koniec bloku, przypisanie w kalendarzu. */
 function blockFields(bd) {
-  const groupSel = (id, groups) => h('select', { id }, h('option', { value: '' }, 'nowa grupa o nazwie szablonu'), groups.map((g) => h('option', { value: String(g.Id) }, g.Name)));
+  const groupSel = (id, groups) => h('select', { id }, h('option', { value: '' }, 'nowa grupa o nazwie szablonu'), groups.map((g) => h('option', { value: String(g.Id) }, raw(g.Name))));
   const bgroup = groupSel('kw-bgroup', bd.bgroups), tgroup = groupSel('kw-tgroup', bd.tgroups);
   const stop = h('select', { id: 'kw-stop' }, [['BeforeDurationEnd', 'nie przekraczaj długości (pozycja, która się nie zmieści, nie wchodzi)'], ['AfterDurationEnd', 'ostatnia pozycja może wyjść poza koniec']]
     .map(([v, t]) => h('option', { value: v }, t)));
   const playout = h('select', { id: 'kw-playout' }, h('option', { value: '' }, bd.cal ? 'nie przypisuj (szablon tylko w Bloki i szablony)' : 'niedostępne w tej wersji mostu'),
-    bd.playouts.map((p) => h('option', { value: String(p.PlayoutId) }, `${p.ChannelNumber} · ${p.ChannelName}`)));
+    bd.playouts.map((p) => h('option', { value: String(p.PlayoutId) }, raw(`${p.ChannelNumber} · ${p.ChannelName}`))));
   const days = h('div', { class: 'multi', id: 'kw-days', role: 'group', 'aria-label': 'Dni tygodnia' }, DAYS.map(([d, t]) => h('label', { class: 'chk' }, h('input', { type: 'checkbox', value: d, checked: true }), t)));
   const build = h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'kw-build' }), 'przebuduj playout po zapisie (Refresh – postęp seriali zostaje)');
   const calOnly = [h('label', { for: 'kw-days' }, 'Dni tygodnia'), days, h('span'), build];

@@ -2,7 +2,7 @@
 // Odpowiednik Playlists + Playlist Editor w legacy. Pojedyncze pozycje (film, inne wideo…) dodaje się
 // w Przeglądarce mediów („Dodaj do…”); w edytorze można zmienić ich kolejność i ustawienia.
 
-import { VIEWS, h, btn, panel, cmd, pl, pill, table, toast, dialog, route, cmdNote } from '../core.js';
+import { VIEWS, h, btn, panel, cmd, pl, pill, table, toast, dialog, route, cmdNote, raw } from '../core.js';
 import { form } from '../form.js';
 import { importSchedule } from './import.js';
 import { crudView, itemsEditor, contentPicker } from '../parts.js';
@@ -42,7 +42,7 @@ function itemEdit(it) {
   let f;
   const box = h('div');
   const build = (v) => form('ReplacePlaylistItems', [
-    single ? { key: '_single', label: 'Pozycja', render: () => ({ el: h('div', null, `${pl(it.CollectionType)}: `, h('b', null, it.Name || `id ${it.MediaItemId}`)), read: () => undefined }) } : null,
+    single ? { key: '_single', label: 'Pozycja', render: () => ({ el: h('div', null, `${pl(it.CollectionType)}: `, h('b', null, raw(it.Name) || `id ${it.MediaItemId}`)), read: () => undefined }) } : null,
     single ? null : { key: 'PlaybackOrder', label: 'Kolejność', optional: false, options: orders(v.CollectionType).map((o) => [o, pl(o)]) },
     { key: 'PlayAll', label: 'Ile', kind: 'check', text: 'odtwórz wszystkie pozycje' },
     { key: 'Count', label: 'Liczba pozycji', kind: 'number', optional: true, placeholder: '1', show: (x) => !x.PlayAll, hint: 'Puste = 1.' },
@@ -126,7 +126,7 @@ VIEWS.playlisty = crudView({
     ctx.current = p;
     const groups = ctx.groups.filter((g) => !g.IsSystem);
     const f = form('CreatePlaylist', [
-      p ? null : { key: 'PlaylistGroupId', label: 'Grupa', options: groups.map((g) => [g.Id, g.Name]), hint: groups.length ? null : 'Najpierw załóż grupę („+ Grupa”).' },
+      p ? null : { key: 'PlaylistGroupId', label: 'Grupa', options: groups.map((g) => [g.Id, raw(g.Name)]), hint: groups.length ? null : 'Najpierw załóż grupę („+ Grupa”).' },
       { key: 'Name', label: 'Nazwa', required: true, placeholder: 'np. Poranek' },
     ].filter(Boolean), { Name: p?.Name || '', PlaylistGroupId: groups[0]?.Id ?? null }, { idPrefix: 'pls-' });
     return { el: h('div', null, p?.IsSystem ? h('div', { class: 'note' }, 'Playlista systemowa (np. z listy Trakt) – legacy nie pozwala jej edytować.') : null, f.el), read: f.read };
@@ -142,7 +142,7 @@ VIEWS.playlisty = crudView({
       items: ctx.items,
       copy: true,
       empty: 'Playlista jest pusta. Dodaj kolekcję albo serial tutaj, a pojedyncze pliki w Przeglądarce mediów.',
-      cols: [[(i) => pl(i.CollectionType), 'Rodzaj'], [(i) => i.Name || '—', 'Treść', { class: 'w' }],
+      cols: [[(i) => pl(i.CollectionType), 'Rodzaj'], [(i) => raw(i.Name) || '—', 'Treść', { class: 'w' }],
         [(i) => (SINGLE.includes(i.CollectionType) ? '—' : pl(i.PlaybackOrder)), 'Kolejność'], [howMany, 'Ile', { class: 'num' }],
         [(i) => (i.IncludeInProgramGuide ? 'tak' : 'nie'), 'EPG']],
       newItem: () => ({ CollectionType: 'Collection', CollectionId: null, MultiCollectionId: null, SmartCollectionId: null, MediaItemId: null, Name: '', PlaybackOrder: 'Chronological', Count: null, PlayAll: false, IncludeInProgramGuide: true }),

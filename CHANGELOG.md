@@ -6,6 +6,7 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+- **Names from ErsatzTV are never translated (sdorpl/VizRS PLAN-i18n I5b):** in the English panel a schedule, group, collection or channel named like an interface text (e.g. "Harmonogramy", "Kolekcja") showed up translated in lists, messages and dialogs outside tables. User names now stay exactly as typed everywhere; the e2e test checks it in English.
 - **Security:** `serde_json` 1.0.157 in the panel window – fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 (among others a stack overflow when parsing deeply nested JSON); the dependency audit is green again.
 - **Weekly release check:** `tools/check-release.sh` (shared by the suite, run by `audit.yml`) fails when the newest version tag has no published GitHub release.
 

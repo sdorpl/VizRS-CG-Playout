@@ -2,7 +2,7 @@
 // Edytor na ekranie Grafika kanału, oś pozycji (gdzie zdarzenia wchodzą względem startu i końca) i karta pozycji w EPG.
 // Panel nie zna show_title pozycji legacy – w EPG wzorce sprawdza na tytule pozycji (przybliżenie, opisane w karcie).
 
-import { S, h, panel, pill, btn, toast, api, route, cmdNote, dialog } from '../core.js';
+import { S, h, panel, pill, btn, toast, api, route, cmdNote, dialog, raw } from '../core.js';
 
 const cgPut = async (doc) => (await api('/api/cg/live/graphics', { method: 'PUT', body: JSON.stringify(doc) })).result;
 
@@ -94,7 +94,7 @@ export async function itemCard(it, channel) {
   const list = feat && doc ? eventsFor(doc.rules?.secondary, channel, it.Title || '', localDay(new Date(s)), s) : [];
   const hm = (t) => new Date(t).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
   const body = h('div', { 'data-item-card': '' },
-    h('p', null, h('b', null, it.Title || '—'), ` · kanał ${channel} · ${hm(s)}–${hm(e)} (${Math.round((e - s) / 60e3)} min)`),
+    h('p', null, h('b', null, raw(it.Title) || '—'), ` · kanał ${channel} · ${hm(s)}–${hm(e)} (${Math.round((e - s) / 60e3)} min)`),
     !feat ? h('div', { class: 'note' }, 'Zdarzenia wtórne: ta wersja VizRS CG Playout ich nie ma (brak „events” w features) albo CG Playout nie jest podłączony.')
       : list.length ? [axis(list, (e - s) / 1000),
         h('ul', { class: 'se-list' }, list.map((x) => h('li', null, h('b', null, `strona ${x.ev.page}`), ` – ${when(x.ev)} · ${x.rule.name || 'reguła bez nazwy'}`, x.on ? null : [' ', pill('nie wchodzi', 'warn')])))]

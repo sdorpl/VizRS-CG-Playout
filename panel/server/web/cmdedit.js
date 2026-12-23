@@ -3,7 +3,7 @@
 // Zapis i odczyt w tej samej składni tekstowej co config.json CG Playout (DOKUMENTACJA CG §3); linia, której
 // edytor nie rozumie (komentarz, @N, inna komenda), zostaje krokiem „komenda tekstowa” bez zmian.
 
-import { h } from './core.js';
+import { h, raw } from './core.js';
 
 /** Symbole ramówki wstawiane w wartości pól (CG Playout, DOKUMENTACJA §11). */
 export const SYMBOLS = [
@@ -128,7 +128,7 @@ export function cmdEditor(opts) {
   };
 
   const pageOpts = (taken) => [h('option', { value: '' }, taken.length ? '+ strona…' : 'wybierz stronę…'),
-    ...[...pages].filter(([n]) => !taken.includes(n)).map(([n, p]) => h('option', { value: n }, `${n} · ${p.name}`))];
+    ...[...pages].filter(([n]) => !taken.includes(n)).map(([n, p]) => h('option', { value: n }, raw(`${n} · ${p.name}`)))];
   const knownFields = (s) => [...new Set(s.pages.flatMap((n) => [...(pages.get(n)?.fields || []), ...(used.get(n) || [])]))];
 
   function stepEl(s, i) {

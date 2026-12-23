@@ -3,7 +3,7 @@
 // zapis istniejącymi komendami CreatePlaylist + ReplacePlaylistItems. Godziny z pliku są tylko informacją –
 // emisję o stałej godzinie ustawia pozycja harmonogramu („stała godzina”). Opis: DOKUMENTACJA §12 „Import ramówki”.
 
-import { h, cmd, has, dialog, toast, table, pill, route } from '../core.js';
+import { h, cmd, has, dialog, toast, table, pill, route, raw } from '../core.js';
 
 /** Rodzaje pozycji do dopasowania: zapytanie legacy → CollectionType pozycji playlisty. */
 const KINDS = [
@@ -110,7 +110,7 @@ export async function importSchedule(groups) {
   if (!groups.length) return toast('Najpierw załóż grupę playlist („+ Grupa”).', 'bad');
   const file = h('input', { type: 'file', id: 'imp-file', accept: '.csv,.txt,.tsv,.xml,text/csv,text/plain,application/xml,text/xml', 'aria-label': 'Plik ramówki' });
   const name = h('input', { id: 'imp-name', placeholder: 'np. Ramówka 12.11', 'aria-label': 'Nazwa playlisty' });
-  const group = h('select', { id: 'imp-group', 'aria-label': 'Grupa playlist' }, groups.map((g) => h('option', { value: g.Id }, g.Name)));
+  const group = h('select', { id: 'imp-group', 'aria-label': 'Grupa playlist' }, groups.map((g) => h('option', { value: g.Id }, raw(g.Name))));
   const go = await dialog('Import ramówki z pliku', h('div', { class: 'form imp' },
     h('p', { class: 'dim' }, 'CSV (start; tytuł albo ścieżka pliku; długość – z nagłówkiem po polsku lub angielsku albo w tej kolejności; separator ; , albo tabulator) albo XML (elementy z title/path). Panel dopasuje pozycje do mediów legacy i założy z nich playlistę – do użycia w harmonogramie. Godziny z pliku są tylko informacją.'),
     h('label', { for: 'imp-file' }, 'Plik'), file, h('label', { for: 'imp-name' }, 'Nazwa playlisty'), name, h('label', { for: 'imp-group' }, 'Grupa'), group),
@@ -142,7 +142,7 @@ export async function importSchedule(groups) {
   const count = (k) => rows.filter((r) => (k === 'ok' ? r.cands.length === 1 && !r.cands[0].loose : k === 'none' ? !r.cands.length : r.cands.length && (r.cands.length > 1 || r.cands[0].loose))).length;
   const ok = await dialog(`Podgląd importu · ${f.name}`, h('div', { class: 'imp-prev' },
     h('div', { class: 'bar' }, pill(`dopasowane ${count('ok')}`, 'ok'), pill(`do wyboru ${count('amb')}`, 'warn'), pill(`brak ${count('none')}`, 'bad')),
-    table(rows, [[(r) => r.start || '—', 'Start', { class: 'num' }], [(r) => r.title || r.path, 'Z pliku', { class: 'w' }], [(r) => r.duration || '—', 'Długość', { class: 'num' }],
+    table(rows, [[(r) => r.start || '—', 'Start', { class: 'num' }], [(r) => raw(r.title || r.path), 'Z pliku', { class: 'w' }], [(r) => r.duration || '—', 'Długość', { class: 'num' }],
       [state, 'Stan'], [(r) => sels[rows.indexOf(r)], 'Pozycja legacy']]),
     h('p', { class: 'dim' }, 'Niedopasowane pozycje są pomijane. Kolejność playlisty = kolejność w pliku.')),
   [['Anuluj', false], ['Utwórz playlistę', true, 'acc']]);

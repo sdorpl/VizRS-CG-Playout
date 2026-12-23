@@ -1,6 +1,6 @@
 // Panel VizRS CG Playout – wspólne części ekranów: „lista + edytor”, edytor listy pozycji, wybór treści.
 
-import { h, btn, head, panel, cmdNote, table, toast, dialog, confirmDlg, cmd, argsFor, missing, missingNote, route, pl } from './core.js';
+import { h, btn, head, panel, cmdNote, table, toast, dialog, confirmDlg, cmd, argsFor, missing, missingNote, route, pl, raw } from './core.js';
 
 // ---------- wzorzec ekranu „lista + edytor” ----------
 /**
@@ -88,7 +88,7 @@ export function crudView(cfg) {
     const list = panel(noun.list, h('span', { class: 'dim' }, String(rows.length)),
       table(rows, typeof cfg.cols === 'function' ? cfg.cols(ctx) : cfg.cols, { onRow: (r) => { sel = cfg.id(r); route(true); }, selected: (r) => cfg.id(r) === sel, empty: cfg.empty }));
     const lock = !isNew && cfg.locked ? cfg.locked(current, ctx) : null;
-    const editor = panel(isNew ? noun.new : noun.title(current),
+    const editor = panel(isNew ? noun.new : raw(noun.title(current)),
       lock ? [] : [!isNew && c.copy ? btn('Kopiuj', copy) : null, !isNew ? btn('Usuń', remove, 'danger') : null, btn(isNew ? noun.create : 'Zapisz', save, 'acc')],
       lock, ed.el, cfg.footer ? cfg.footer(current, ctx) : null, cmdNote(...[isNew ? c.create : c.update, c.copy, c.delete].filter(Boolean)));
     return [
@@ -269,7 +269,7 @@ export function contentPicker(value, opts = {}) {
   const el = h('div', { class: 'picker', id: prefix.replace(/-$/, '') }, kindSel, body);
 
   let seq = 0, timer = null;
-  const showPicked = () => picked.replaceChildren(chosen ? h('span', null, 'Wybrano: ', h('b', null, chosen[1])) : h('span', { class: 'dim' }, 'Nic nie wybrano.'));
+  const showPicked = () => picked.replaceChildren(chosen ? h('span', null, 'Wybrano: ', h('b', null, raw(chosen[1]))) : h('span', { class: 'dim' }, 'Nic nie wybrano.'));
   const search = async () => {
     clearTimeout(timer);
     const d = CONTENT_KINDS[kind];
@@ -288,7 +288,7 @@ export function contentPicker(value, opts = {}) {
       results.replaceChildren(...(rows.length ? rows.map(([id, name]) => h('button', {
         type: 'button', role: 'option', class: chosen && chosen[0] === id ? 'on' : null, 'aria-selected': String(!!(chosen && chosen[0] === id)),
         onclick: () => { chosen = [id, name]; showPicked(); search(); el.dispatchEvent(new Event('change', { bubbles: true })); },
-      }, name)) : [h('span', { class: 'dim' }, 'Nic nie znaleziono.')]));
+      }, raw(name))) : [h('span', { class: 'dim' }, 'Nic nie znaleziono.')]));
     } catch (e) {
       if (my === seq) results.replaceChildren(h('span', { class: 'err' }, e.message));
     }
@@ -349,7 +349,7 @@ export function groupActions(cfg) {
   };
   const del = async () => {
     if (!cfg.groups.length) return toast('Nie ma grup do usunięcia.', 'bad');
-    const sel = h('select', { id: cfg.prefix + '-del' }, cfg.groups.map((g) => h('option', { value: String(g.Id) }, cfg.count ? `${g.Name} (${cfg.count(g)})` : g.Name)));
+    const sel = h('select', { id: cfg.prefix + '-del' }, cfg.groups.map((g) => h('option', { value: String(g.Id) }, cfg.count ? raw(`${g.Name} (${cfg.count(g)})`) : raw(g.Name))));
     const ok = await dialog(`Usuń grupę ${cfg.what}`, h('div', { class: 'form' }, h('label', { for: cfg.prefix + '-del' }, 'Grupa'), sel,
       h('div', { class: 'hint' }, 'Usunięcie grupy usuwa też wszystko, co w niej jest. Tego nie da się cofnąć.')), [['Anuluj', false], ['Usuń', true, 'danger']]);
     if (!ok) return;

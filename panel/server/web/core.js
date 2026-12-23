@@ -19,6 +19,9 @@ export const S = {
 export const onChannel = (num) => !S.channel || String(num) === S.channel;
 
 // ---------- narzędzia DOM ----------
+/** Treść użytkownika (nazwa, tytuł z ErsatzTV albo CG Playout) – h() i table() pokazują ją bez przekładu interfejsu. */
+class Raw extends String {}
+export const raw = (text) => (text == null || text === '' ? text : new Raw(text));
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -29,9 +32,15 @@ export function h(tag, attrs, ...kids) {
     else if (k === 'checked') el.checked = !!v;
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const kid of kids.flat(Infinity)) {
-    if (kid == null || kid === false) continue;
-    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  const list = kids.flat(Infinity).filter((kid) => kid != null && kid !== false);
+  for (const kid of list) {
+    let node = kid instanceof Node ? kid : document.createTextNode(String(kid));
+    if (kid instanceof Raw) {
+      // sama treść użytkownika – znacznik na elemencie (<option> nie może mieć dzieci); obok tekstu interfejsu – w <span>
+      if (list.length === 1) el.setAttribute('translate', 'no');
+      else { const box = document.createElement('span'); box.setAttribute('translate', 'no'); box.append(node); node = box; }
+    }
+    el.append(node);
   }
   return el;
 }
@@ -53,6 +62,7 @@ export function fmt(v) {
   if (v === true) return 'tak';
   if (v === false) return 'nie';
   if (typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v)) return dateTime(v);
+  if (v instanceof Raw) return String(v);
   if (typeof v === 'object') return Array.isArray(v) ? `${v.length} poz.` : (v.Name ?? JSON.stringify(v));
   return String(v);
 }
@@ -83,7 +93,7 @@ export function table(rows, cols, opts = {}) {
       cols.map(([k, , o]) => {
         const v = typeof k === 'function' ? k(r) : get(r, k);
         // surowy napis z danych (pole rekordu legacy: nazwa kanału, tytuł) – bez przekładu interfejsu (i18n.js: translate="no")
-        const data = typeof k !== 'function' && typeof v === 'string' && v !== '' && !/^\d{4}-\d\d-\d\dT/.test(v);
+        const data = v instanceof Raw || (typeof k !== 'function' && typeof v === 'string' && v !== '' && !/^\d{4}-\d\d-\d\dT/.test(v));
         return h('td', { class: o && o.class, translate: data ? 'no' : null }, v instanceof Node ? v : fmt(v));
       }));
     if (opts.onRow) tr.addEventListener('click', (e) => { if (!e.target.closest('button,a,input,label')) opts.onRow(r, tr); });

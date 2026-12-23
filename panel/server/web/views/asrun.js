@@ -8,7 +8,7 @@
 //   wszystko          – powyższe na jednej osi czasu
 // Dni w UTC (jak zapisuje CG Playout). Eksport CSV w przeglądarce. Kontrakt: DOKUMENTACJA §11 „Kontrakt CG Playout”.
 
-import { VIEWS, S, h, head, panel, pill, btn, table, toast, api, cmd, has, hms, pad2, cmdNote, onChannel } from '../core.js';
+import { VIEWS, S, h, head, panel, pill, btn, table, toast, api, cmd, has, hms, pad2, cmdNote, onChannel, raw } from '../core.js';
 
 const KIND = {
   item_start: ['start pozycji', 'on'], item_end: ['koniec pozycji', ''], take: ['TAKE strony', 'info'], continue: ['CONTINUE', 'info'], out: ['OUT strony', 'warn'],
@@ -88,7 +88,7 @@ VIEWS.asrun = async () => {
 
   const src = h('select', { id: 'asrun-src', 'aria-label': 'Źródło' }, available.map((k) => h('option', { value: k }, SOURCES[k][0])));
   src.value = AS.src;
-  const sel = h('select', { id: 'asrun-ch', 'aria-label': 'Kanał' }, channels.map((c) => h('option', { value: c.number }, `${c.number} · ${c.name || ''}`)));
+  const sel = h('select', { id: 'asrun-ch', 'aria-label': 'Kanał' }, channels.map((c) => h('option', { value: c.number }, raw(`${c.number} · ${c.name || ''}`))));
   sel.value = AS.channel;
   const day = h('input', { id: 'asrun-day', type: 'date', value: AS.day, 'aria-label': 'Dzień (UTC)', title: 'Dzień w UTC' });
   const lvl = h('select', { id: 'asrun-level', 'aria-label': 'Poziom' },
@@ -110,9 +110,9 @@ VIEWS.asrun = async () => {
       box.replaceChildren(table(shown, [
         [(e) => hms(new Date(e.t)), 'Czas', { class: 'num' }],
         [(e) => { const [t, k] = KIND[e.kind] || [e.kind, '']; return pill(t, k); }, 'Zdarzenie'],
-        [(e) => e.title || '', 'Pozycja', { class: 'w' }],
+        [(e) => raw(e.title) || '', 'Pozycja', { class: 'w' }],
         [(e) => (e.page ? `${e.page}${e.layer != null ? ' · W' + e.layer : ''}` : ''), 'Strona'],
-        [(e) => e.operator || '', 'Operator'], [(e) => e.detail || '', 'Szczegóły'],
+        [(e) => raw(e.operator) || '', 'Operator'], [(e) => e.detail || '', 'Szczegóły'],
       ], { empty: 'Brak wpisów w tym dniu.' }));
       return;
     }

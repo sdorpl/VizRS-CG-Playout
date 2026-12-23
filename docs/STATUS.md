@@ -2,7 +2,7 @@
 
 > Aktualizuj w tym samym commicie, który zmienia stan. Plan: [plany/PLAN-mcr.md](plany/PLAN-mcr.md), znane braki: [LUKI.md](LUKI.md), opis działania: [DOKUMENTACJA.md](DOKUMENTACJA.md), specyfikacja API: [API.md](API.md), zmiany wydań: [CHANGELOG.md](../CHANGELOG.md).
 >
-> **Ostatnia aktualizacja:** 2026-12-22
+> **Ostatnia aktualizacja:** 2026-12-23
 
 ## Bieżący etap
 
@@ -10,7 +10,7 @@
 
 **Stosy s1, s2, s3** (Portainer, obrazy `:latest`): `stack-refresh` wpisał do `.release` `vizrs-cg` 26.12.9 i `vizrs` 26.12.9 (2026-12-08), co przeładowuje stosy.
 
-**W `main`, niewydane:** `serde_json` 1.0.157 w oknie panelu (RUSTSEC-2026-0649, -0650, -0659).
+**W `main`, niewydane:** nazwy z ErsatzTV bez tłumaczenia w całym panelu (I5b) i `serde_json` 1.0.157 w oknie panelu (RUSTSEC-2026-0649, -0650, -0659).
 
 **Plany:** [PLAN-mcr](plany/PLAN-mcr.md) (K1–K28) i [PLAN-strefy](plany/PLAN-strefy.md) (S0–S6) wykonane. Próba ErsatzTV Next odrzucona ([archiwum/PLAN-mcr-zrobione.md §8.7](plany/archiwum/PLAN-mcr-zrobione.md)). Nowe punkty panelu – tylko po decyzji użytkownika.
 
@@ -19,8 +19,7 @@
 Kolejność prac całego pakietu – sdorpl/VizRS [PLAN-domkniecie.md](https://github.com/sdorpl/VizRS/blob/main/PLAN-domkniecie.md). W tym repo:
 
 1. wydanie z `serde_json` 1.0.157 i nowszym `VIZRS_REF` w `Dockerfile` (dziś v26.11.13). **Nie v26.12.9** – w tym znaczniku `source/render/Cargo.lock` jest niezgodny i budowa `--locked` pada; potrzebne następne wydanie VizRS CG System;
-2. pomiar na Ampere A1 razem z VizRS CG System: koszt renderera natywnego i Chromium, strefy na s1 i s2 (PLAN-strefy „Wdrożenie S6” pkt 3);
-3. `translate="no"` w listach z nazwami z ErsatzTV poza `table()` (sdorpl/VizRS PLAN-i18n I5b).
+2. pomiar na Ampere A1 razem z VizRS CG System: koszt renderera natywnego i Chromium, strefy na s1 i s2 (PLAN-strefy „Wdrożenie S6” pkt 3).
 
 ## Panel – zrobione (wg planu)
 
