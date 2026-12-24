@@ -6,6 +6,10 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+## 26.12.11 (2026-12-24)
+
+- **Native renderer from VizRS CG System 26.12.11** (`VIZRS_REF`): pages with 3D flips, text effects, attention loops, background effects, glitch, RGB split or animated WebP no longer need Chromium with `renderer: auto`. Moving elements with a shadow cost up to 5 times less CPU, also on ARM (Ampere A1).
+
 ## 26.12.10 (2026-12-23)
 
 - **Live takeovers and live shows work with ffmpeg 9.1:** the current `ghcr.io/ersatztv/legacy:latest` image ships ffmpeg 9.1-etv.2, which rejects `-thread_queue_size` on an input, so a live takeover or a live show ended with "Invalid argument" before the first frame. The option is gone; images built earlier with ffmpeg 8.1 were not affected.
