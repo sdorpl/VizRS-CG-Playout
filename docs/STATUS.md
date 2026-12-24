@@ -6,7 +6,7 @@
 
 ## Bieżący etap
 
-**Wydanie 26.12.11** (2026-12-24): renderer natywny z VizRS CG System 26.12.11 – cały ruch `node.motion` i animowany WebP bez Chromium, mniejszy koszt na x86 i ARM. Sidecar i panel wychodzą razem, z jedną wersją (`vizrs-cg` = `vizrs-live`); historia wydań – [CHANGELOG.md](../CHANGELOG.md), wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md).
+**Wydanie 26.12.12** (2026-12-24): mała strefa grafiki na pustej antenie, wejście strony widoczne od pierwszej klatki także w kawałku bez elementu VizRS (PLAN-strefy, „Poprawki 2026-12-24”) i renderer natywny z VizRS CG System 26.12.12 (tańsze tło `glow`). Sidecar i panel wychodzą razem, z jedną wersją (`vizrs-cg` = `vizrs-live`); historia wydań – [CHANGELOG.md](../CHANGELOG.md), wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md).
 
 **Stosy s1, s2, s3** (Portainer) biorą obrazy `:latest`; po wydaniu `stack-refresh` wpisuje nowe wersje do `.release`, co przeładowuje stosy.
 

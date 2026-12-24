@@ -6,8 +6,11 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+## 26.12.12 (2026-12-24)
+
 - **Small graphics zone on an empty antenna (`area: auto`):** a piece starting with nothing on air overlaid the whole channel until its end. It now gets a 64x64 zone, and the first page taken in widens it to the page's own zone with one new ffmpeg run, not counted towards the limit of a second widening within 10 s.
 - **Entrances of graphics taken in during a piece without a VizRS element are shown whole:** the frame stream that only sets the session up left its end, `lead_seconds` ahead of the clock, as the channel's timeline, so the first run with graphics started up to 5 s late in them, past the page's entrance animation. That run also takes the zones of what is on air at that moment instead of the whole channel.
+- **Native renderer from VizRS CG System 26.12.12** (`VIZRS_REF`): the `glow` background costs about 40% less CPU, with the same picture.
 
 ## 26.12.11 (2026-12-24)
 
