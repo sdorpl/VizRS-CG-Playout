@@ -2,11 +2,11 @@
 
 > Aktualizuj w tym samym commicie, który zmienia stan. Plan: [plany/PLAN-mcr.md](plany/PLAN-mcr.md), znane braki: [LUKI.md](LUKI.md), opis działania: [DOKUMENTACJA.md](DOKUMENTACJA.md), specyfikacja API: [API.md](API.md), zmiany wydań: [CHANGELOG.md](../CHANGELOG.md).
 >
-> **Ostatnia aktualizacja:** 2026-12-24
+> **Ostatnia aktualizacja:** 2026-12-25
 
 ## Bieżący etap
 
-**Wydanie 26.12.12** (2026-12-24): mała strefa grafiki na pustej antenie, wejście strony widoczne od pierwszej klatki także w kawałku bez elementu VizRS (PLAN-strefy, „Poprawki 2026-12-24”) i renderer natywny z VizRS CG System 26.12.12 (tańsze tło `glow`). Sidecar i panel wychodzą razem, z jedną wersją (`vizrs-cg` = `vizrs-live`); historia wydań – [CHANGELOG.md](../CHANGELOG.md), wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md).
+**Wydanie 26.12.13** (2026-12-25; znacznik v26.12.12 nie ma wydania – ta sama treść, budowa stanęła na clippy z Rusta 1.101 i teście): mała strefa grafiki na pustej antenie, wejście strony widoczne od pierwszej klatki także w kawałku bez elementu VizRS (PLAN-strefy, „Poprawki 2026-12-24”) i renderer natywny z VizRS CG System 26.12.12 (tańsze tło `glow`). Sidecar i panel wychodzą razem, z jedną wersją (`vizrs-cg` = `vizrs-live`); historia wydań – [CHANGELOG.md](../CHANGELOG.md), wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md).
 
 **Stosy s1, s2, s3** (Portainer) biorą obrazy `:latest`; po wydaniu `stack-refresh` wpisuje nowe wersje do `.release`, co przeładowuje stosy.
 

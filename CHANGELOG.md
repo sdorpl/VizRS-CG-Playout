@@ -6,6 +6,10 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+## 26.12.13 (2026-12-25)
+
+- **First published release with the changes of 26.12.12**, whose tag has no release: its build stopped on a new lint of Rust 1.101 in the panel and on a contract test failing on a reset socket. No other changes to the programs.
+
 ## 26.12.12 (2026-12-24)
 
 - **Small graphics zone on an empty antenna (`area: auto`):** a piece starting with nothing on air overlaid the whole channel until its end. It now gets a 64x64 zone, and the first page taken in widens it to the page's own zone with one new ffmpeg run, not counted towards the limit of a second widening within 10 s.
