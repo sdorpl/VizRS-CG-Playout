@@ -361,6 +361,9 @@ impl LiveGraphics {
     /// place, so the graphics go on where the run before left them – not again
     /// from `lead_seconds` before now (a crawl jumping back on a restart).
     pub(crate) fn follow(&mut self, settings: &Settings, elapsed: f64) {
+        if let (None, Some(watch)) = (self.at, self.watch.as_ref()) {
+            watch.refresh();
+        }
         let moved = self.at.is_none_or(|at| (at - elapsed).abs() > 0.001);
         if follow_zones(settings, self.watch.as_ref(), &mut self.feed, elapsed, true)
             || (moved && reopen_at(settings, &mut self.feed, elapsed))

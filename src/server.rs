@@ -164,6 +164,20 @@ struct Script {
     live: bool,
 }
 
+impl Script {
+    /// The zones are those of an empty antenna.
+    fn is_idle(&self) -> bool {
+        let idle = footprint::idle_zone((self.ctx.width, self.ctx.height));
+        self.zones.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(&[idle])
+    }
+
+    /// The overlay's live session has no run with graphics yet: its first stream
+    /// is only there to set it up, each run opens one of its own (`at`).
+    fn is_waiting(&self) -> bool {
+        self.live && self.streams.load(Ordering::Relaxed) <= 1
+    }
+}
+
 /// Keys of the overlay's own live sessions (`carriers`): each its own, never a piece of ErsatzTV.
 static LIVE_SESSIONS: AtomicU64 = AtomicU64::new(0);
 
@@ -623,9 +637,10 @@ impl Server {
         let running: Vec<Arc<Script>> =
             lock(&self.sessions).scripts.values().filter(|s| s.claimed.load(Ordering::Relaxed)).cloned().collect();
         for script in running {
-            if script.capture.is_none() {
+            if script.capture.is_none() || script.is_waiting() {
                 continue;
             }
+            let rev = script.zones_rev.load(Ordering::Relaxed);
             let zones = script.zones.lock().unwrap_or_else(|e| e.into_inner()).clone();
             let Some(zones) = zones.filter(|z| !z.is_empty()) else { continue };
             let Some(rects) = drawn.get(&script.channel) else { continue };
@@ -640,7 +655,7 @@ impl Server {
                 script.outside.fetch_add(1, Ordering::Relaxed);
             }
             if script.follows.load(Ordering::Relaxed) {
-                self.widen(&script, pages, rects, &reason);
+                self.widen(&script, rev, pages, rects, &reason);
             } else if !footprint::covered(&zones, rects) && script.outside.load(Ordering::Relaxed) == 1 {
                 crate::warn!("channel {}: graphics outside the zones of this run, cut off until the next run", script.channel);
             }
@@ -649,15 +664,24 @@ impl Server {
 
     /// New zones of a run: those of a run starting now, if they hold what is on
     /// air and drawn; else, or a second time within `WIDEN_WINDOW`, the whole channel.
-    fn widen(&self, script: &Script, pages: &[footprint::OnAir], rects: &[(u32, u32, u32, u32)], reason: &str) {
+    /// The first graphics on an empty antenna (`idle_zone`) are no such time.
+    /// Nothing to do if the zones are no longer those of revision `rev`: a second
+    /// revision for the same graphics would cost another run.
+    fn widen(&self, script: &Script, rev: u64, pages: &[footprint::OnAir], rects: &[(u32, u32, u32, u32)], reason: &str) {
         let size = (script.ctx.width, script.ctx.height);
         let mut widened_at = script.widened_at.lock().unwrap_or_else(|e| e.into_inner());
-        let again = widened_at.is_some_and(|at| at.elapsed() < WIDEN_WINDOW);
+        if script.zones_rev.load(Ordering::Relaxed) != rev {
+            return;
+        }
+        let idle = script.is_idle();
+        let again = !idle && widened_at.is_some_and(|at| at.elapsed() < WIDEN_WINDOW);
         let zones = if again { None } else { self.zones_for(&script.channel, size, true) }.filter(|z| {
             let footprints = self.footprints.lock().unwrap_or_else(|e| e.into_inner());
             footprint::widen_reason(&footprints, z, pages, rects, size).is_none()
         });
-        *widened_at = Some(Instant::now());
+        if !idle {
+            *widened_at = Some(Instant::now());
+        }
         match &zones {
             Some(z) => crate::info!("channel {}: graphics zones widened to {} ({reason})", script.channel, geometries(z)),
             None if again => crate::info!(
@@ -668,6 +692,24 @@ impl Server {
         }
         *script.zones.lock().unwrap_or_else(|e| e.into_inner()) = zones;
         script.widenings.fetch_add(1, Ordering::Relaxed);
+        script.zones_rev.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// Before the overlay's first run with graphics (`fresh=1`): a session set up
+    /// earlier gets the zones of what is on air now – set up on an empty antenna,
+    /// that run would start in `idle_zone` and stop at once for the next one.
+    fn refresh(&self, script: &Script) {
+        let _one = script.widened_at.lock().unwrap_or_else(|e| e.into_inner());
+        if !script.is_waiting() {
+            return;
+        }
+        let zones = self.zones_for(&script.channel, (script.ctx.width, script.ctx.height), true);
+        if zones == *script.zones.lock().unwrap_or_else(|e| e.into_inner()) {
+            return;
+        }
+        let shown = zones.as_deref().map_or_else(|| "the whole channel".to_owned(), geometries);
+        crate::info!("channel {}: graphics zones {shown} for the first run with graphics", script.channel);
+        *script.zones.lock().unwrap_or_else(|e| e.into_inner()) = zones;
         script.zones_rev.fetch_add(1, Ordering::Relaxed);
     }
 
@@ -690,8 +732,9 @@ impl Server {
     /// leave them: zones newer than that holding it are enough (the overlay is
     /// on its way to them), else they widen now, not at the next learning step.
     fn widen_for(&self, script: &Script, rev: u64, cells: &footprint::Cells) {
-        let newer = script.zones_rev.load(Ordering::Relaxed) > rev
-            && script.zones.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_none_or(|z| z.is_empty() || cells.within(z));
+        let now = script.zones_rev.load(Ordering::Relaxed);
+        let newer =
+            now > rev && script.zones.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_none_or(|z| z.is_empty() || cells.within(z));
         if newer {
             crate::debug!("channel {}: frames held for the graphics zones widened already", script.channel);
             return;
@@ -702,7 +745,7 @@ impl Server {
             .and_then(|reply| footprint::on_air(&reply))
             .unwrap_or_default();
         script.outside.fetch_add(1, Ordering::Relaxed);
-        self.widen(script, &pages, &cells.boxes(), "graphics outside the zones, frames held");
+        self.widen(script, now, &pages, &cells.boxes(), "graphics outside the zones, frames held");
     }
 
     fn events_for(&self, channel: &str) -> Arc<ChannelEvents> {
@@ -1058,6 +1101,9 @@ impl Server {
             return http::respond(&mut stream, 404, None, b"");
         };
         script.follows.store(true, Ordering::Relaxed);
+        if request.param("fresh") == Some("1") {
+            self.refresh(&script);
+        }
         let layout = frame_layout(&script, true);
         let zones = script.zones.lock().unwrap_or_else(|e| e.into_inner()).clone().filter(|z| !z.is_empty());
         let reply = json::object([
@@ -1118,6 +1164,11 @@ impl Server {
             (frame_layout(&script, placed), script.ctx.air_ms())
         };
         let number = script.streams.fetch_add(1, Ordering::Relaxed) + 1;
+        // Nobody sees the stream that sets a live session up: `lead_seconds` ahead of
+        // the clock, it must not leave its end as the channel's timeline – the first
+        // run with graphics started that much late in them, past the entrance of the
+        // page it started for (S1, 2026-12-24).
+        let waiting = script.live && !further;
         let reader = capture.acquire(fps);
         let control = Control::new(false);
         watch_close(&stream, &control);
@@ -1139,6 +1190,7 @@ impl Server {
                     // A picture leaving the zones of this run (PLAN-strefy S3b): the run
                     // stops before it, so no frame is cut off, and the next one shows it.
                     if held
+                        || waiting
                         || zones.is_empty()
                         || cells.within(&zones)
                         || !script.follows.load(Ordering::Relaxed)
@@ -1150,7 +1202,7 @@ impl Server {
                     self.widen_for(&script, rev, &cells);
                     true
                 },
-                Some(&carry),
+                (!waiting).then_some(&*carry),
             );
         }
         capture.release(reader);

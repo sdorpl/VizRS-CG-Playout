@@ -205,9 +205,26 @@ wzięta przez operatora w trakcie przebiegu nie była ucięta. Nakładka dostaje
 strefy tak jak stały `area` (`areas`, atlas), a `resume` niesie wyliczone
 strefy, nie `auto` (nakładka po restarcie sidecara dostaje ten sam atlas, co
 jej graf ffmpeg). Cały kanał, gdy którakolwiek z tych stron nie ma jeszcze
-śladu, gdy nic nie jest znane (z `follow=1`: także gdy nic nie ma na antenie,
-nie schodzi z niej ani nie ma w regułach) albo gdy strefy zajmują ponad 60% kanału. Log: `graphics zones
-<strefy> (N% of the channel)` albo `graphics zones: the whole channel`.
+śladu, gdy nic nie jest znane (nakładka bez `follow=1`) albo gdy strefy
+zajmują ponad 60% kanału. Log: `graphics zones <strefy> (N% of the channel)`
+albo `graphics zones: the whole channel`.
+
+**Pusta antena** (`follow=1`; nic nie ma na antenie, nie schodzi z niej ani nie
+ma w regułach): mała strefa 64×64 w lewym górnym rogu, a nie cały kanał. ffmpeg
+nie nakłada wtedy pustego obrazu całego kanału, a pierwszy TAKE poszerza strefę
+do śladu strony jednym nowym przebiegiem (niżej). To poszerzenie nie liczy się
+do limitu „drugie w ciągu 10 s”. Nieudane `STATE` albo schodząca strona bez
+śladu dają nadal cały kanał.
+
+Kawałek **bez elementu VizRS** ma sesję grafiki założoną z góry (`live=1`),
+często na pustej antenie. Jej pierwszego strumienia nikt nie ogląda, więc nie
+poszerza on stref ani nie zostawia osi czasu kanału następnemu przebiegowi.
+Przed pierwszym przebiegiem z grafiką nakładka pyta o strefy z `fresh=1`, a
+sidecar liczy je z tego, co jest na antenie w tej chwili – przebieg od razu ma
+właściwą strefę i pokazuje wejście strony od pierwszej klatki. Do 26.12.11
+dostawał cały kanał do końca kawałka i zaczynał od obrazu o ok. `lead_seconds`
+za późno (log: `the air time is … off the end of the run before`), więc wejście
+przepadało.
 
 Strefy są stałe przez przebieg ffmpeg (jego graf się nie zmienia). Gdy
 grafika wychodzi poza nie w środku kawałka, **strefy się poszerzają**
@@ -222,7 +239,7 @@ kanał do końca kawałka (bez „mrugania” przebiegów). Log: `graphics zones
 widened to <strefy> (<powód>)` albo `graphics zones: the whole channel
 (<powód>)`.
 
-Nakładka, która dostała w `/ffmpeg` pole `zones_rev`, co 250 ms pyta o
+Nakładka, która dostała w `/ffmpeg` pole `zones_rev`, co 100 ms pyta o
 strefy swojej sesji (`GET /ffmpeg/zones?session=N`: `rev`, `zones`, rozmiar i
 `areas` klatek, `resume`). Gdy `rev` rośnie, kończy bieżący przebieg kawałka
 (`SIGINT`, jak przy przejęciu live, z eskalacją `SIGTERM`/`SIGKILL`) i startuje
@@ -464,7 +481,7 @@ Sidecar to jeden plik binarny `vizrs-cg` (Rust) obok bezgłowego Chromium:
 | `GET /ffmpeg/frames?session=N[&fps=25/1][&area=1]` | surowe klatki `yuva420p` przejętej sesji dla ffmpeg, z `area=1` w rozmiarze obszaru grafiki (Nakładka ffmpeg, niżej) |
 | `GET /etv/pages[?channel=1]` | strony VizRS kanału (lista elementów, §3) |
 | `GET /ffmpeg/resume?channel=1&width=…&height=…&fps=…` | klatki dla nakładki po restarcie sidecara, bez sesji elementu; parametry z pola `resume` odpowiedzi `/ffmpeg` |
-| `GET /ffmpeg/zones?session=N` | przy `area: auto`: bieżące strefy przejętej sesji (`rev` rośnie z każdym poszerzeniem w środku kawałka), dla następnego przebiegu nakładki (§1, Obszar grafiki) |
+| `GET /ffmpeg/zones?session=N` | przy `area: auto`: bieżące strefy przejętej sesji (`rev` rośnie z każdym poszerzeniem w środku kawałka), dla następnego przebiegu nakładki (§1, Obszar grafiki); `fresh=1` – przed pierwszym przebiegiem z grafiką sesji `live=1`: strefy policzone od nowa |
 | `GET /ffmpeg/frames?session=N&rev=R&zones=…&at=S&area=1` | kolejny strumień klatek tej sesji w podanych strefach (puste = cały kanał), klatka 0 w sekundzie S kawałka; zastępuje poprzedni |
 | `GET /health` | liczba sesji, stan przechwytywania (`size` kanału, `render`, `area`, `fps`, `mode`: `screencast` albo `frames`, `status`: `capturing`, `paused`, `restarting`…, `seq`) i kanały z nakładką ffmpeg (`overlay`) |
 

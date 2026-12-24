@@ -221,3 +221,125 @@ test(live
   }
 });
 }
+
+// Nothing drawn until the file `on` is there, then a red bar growing by 2 px
+// every frame drawn, 60 frames long: the output says which frame it shows.
+const ENTRANCE = RENDERER.replace(/box\(px, 40[\s\S]*?\n    if .*\n/, `if (fs.existsSync(process.env.FAKE_DIR + "/on")) {
+      global.n = Math.min((global.n || 0) + 1, 60);
+      box(px, 40, 100, 40 + 2 * global.n, 120, [255, 0, 0, 255]);
+    }
+`);
+
+/** Length (px) of the red bar in every frame of the segments, in order. */
+function bars(files) {
+  const raw = execFileSync(FFMPEG, ["-v", "error", "-i", `concat:${files.join("|")}`, "-vf", "crop=160:2:40:108,scale=160:1", "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 28 });
+  const lengths = [];
+  for (let at = 0; at + 480 <= raw.length; at += 480) {
+    let length = 0;
+    while (length < 160 && raw[at + length * 3] > 128) length++;
+    lengths.push(length);
+  }
+  return lengths;
+}
+
+for (const element of [true, false]) {
+test(`area auto, an empty antenna: a small zone, the first page taken in costs one new run and comes in whole (${element ? "a piece with" : "a piece without"} a VizRS element)`, { skip: !FFMPEG && "no ffmpeg", timeout: 90000 }, async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "vizrs-entrance-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, "vizrs-render");
+  writeFileSync(bin, ENTRANCE);
+  chmodSync(bin, 0o755);
+  mkdirSync(path.join(dir, "vizrs-live"));
+  writeFileSync(path.join(dir, "vizrs-live", "footprints.json"), JSON.stringify({ version: 2, pages: { "p9:4001@320x180": ["160x64+16+80"] } }));
+  const on = path.join(dir, "on");
+  const vizrs = net.createServer((socket) => {
+    let rest = "";
+    socket.on("error", () => {});
+    socket.on("data", (d) => {
+      rest += d;
+      let i;
+      while ((i = rest.indexOf("\n")) >= 0) {
+        const line = rest.slice(0, i);
+        rest = rest.slice(i + 1);
+        const layers = existsSync(on) ? '{"layer":"main","page":{"id":"p9","number":4001},"since":1}' : "";
+        socket.write(line.endsWith("STATE") ? `OK {"layers":[${layers}]}\n` : "OK\n");
+      }
+    });
+  });
+  await listen(vizrs);
+  t.after(() => vizrs.close());
+  const media = path.join(dir, "news.mp4");
+  execFileSync(FFMPEG, [
+    "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=320x180:r=25", "-f", "lavfi", "-i", "sine=f=440:sample_rate=48000",
+    "-t", "30", "-c:v", "libx264", "-preset", "ultrafast", "-g", "25", "-c:a", "aac", "-shortest", media,
+  ]);
+  const out = path.join(dir, "transcode", "1");
+  mkdirSync(out, { recursive: true });
+  const cg = await startSidecar(
+    {
+      vizrs: { address: `127.0.0.1:${vizrs.address().port}`, token: "" }, output_url: "http://127.0.0.1:9/output",
+      lead_seconds: 5, in_seconds: 0, out_seconds: -1, renderer: "native", renderer_bin: bin, area: "auto", etv_config: dir,
+      ...(element ? {} : { ingest_token: "ing", ingest_anytime: true, panel_token: "panel-test" }),
+    },
+    { FAKE_DIR: dir, ...(element ? {} : { VIZRS_INGEST: "1=rtmp://127.0.0.1:9/live/key" }) },
+  );
+  t.after(cg.stop);
+  const etv = http.createServer((request, response) => {
+    const child = spawn(CLIENT, [`${cg.url}/etv?channel=1`]);
+    child.stdout.resume();
+    child.stdin.end(JSON.stringify({ Resolution: { Width: 320, Height: 180 }, FrameRate: 25, MediaItem_Path: media, MediaItem_Title: "News" }));
+    response.writeHead(200);
+    response.flushHeaders();
+    response.on("close", () => child.kill());
+  });
+  const etvPort = await listen(etv);
+  t.after(() => etv.close());
+
+  const started = Date.now();
+  writeFileSync(path.join(out, "live.m3u8"), `#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:4\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:4.000000,\n#EXT-X-PROGRAM-DATE-TIME:${new Date(started - 4000).toISOString()}\nseed000000.ts\n`);
+  const canvas = ["-headers", "x-etv-channel:1\r\nx-etv-offset-ms:0\r\nx-etv-duration-ms:20000\r\nx-etv-frame-rate:25/1\r\n", "-i", `http://127.0.0.1:${etvPort}/internal/graphics/1/7?exp=1&sig=x`];
+  const piece = spawn(WRAPPER, [
+    "-nostdin", "-hide_banner", "-loglevel", "error", "-readrate", "1.0", "-i", media, ...(element ? canvas : []),
+    "-filter_complex", element ? "[0:0]fps=25,setsar=1[v_m0];[1:0]format=yuva420p[v_s0];[v_m0][v_s0]overlay=x=0:y=0:format=auto[v_o0]" : "[0:0]fps=25,scale=320:180,setsar=1[v_o0]",
+    "-map", "[v_o0]", "-map", "0:1", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-ac", "2", "-t", "20000ms", "-g", "50",
+    "-f", "hls", "-hls_time", "2", "-hls_list_size", "0", "-hls_segment_filename", path.join(out, "live%06d.ts"), "-hls_segment_type", "mpegts",
+    "-hls_flags", "program_date_time+omit_endlist+append_list+independent_segments", "-hls_segment_options", "mpegts_flags=+initial_discontinuity",
+    path.join(out, "live.m3u8"),
+  ], { env: { PATH: process.env.PATH, VIZRS_FFMPEG: FFMPEG, VIZRS_CG_URL: cg.url, VIZRS_FFMPEG_INGEST: "1" }, stdio: ["ignore", "ignore", "pipe"] });
+  const pieceLog = [];
+  piece.stderr.on("data", (chunk) => pieceLog.push(chunk));
+  t.after(() => piece.kill("SIGKILL"));
+  const pieceExit = new Promise((resolve) => piece.once("exit", resolve));
+
+  await sleep(5000);
+  if (element) {
+    const { zones } = await (await fetch(`${cg.url}/health`)).json();
+    assert.deepEqual(zones.runs.map((r) => r.zones), ["64x64+0+0"], `a small zone on an empty antenna\n${cg.logs()}`);
+  }
+  writeFileSync(on, "1");
+  const taken = Date.now();
+  const code = await pieceExit;
+  const log = Buffer.concat(pieceLog).toString();
+  const all = `${log}\n${cg.logs()}`;
+  assert.equal(code, 0, all);
+  assert.equal([...log.matchAll(element ? /piece restarted for new graphics zones/g : /VizRS graphics over the piece from/g)].length, 1, `one new run\n${all}`);
+  assert.doesNotMatch(log, /gave no picture/, all);
+  assert.match(cg.logs(), /graphics zones (widened to )?160x64\+16\+80/, all);
+  assert.doesNotMatch(cg.logs(), /off the end of the run before/, all);
+  assert.doesNotMatch(cg.logs(), /the whole channel/, all);
+
+  const playlist = readFileSync(path.join(out, "live.m3u8"), "utf8");
+  const files = [...playlist.matchAll(/^(live\d+\.ts)$/gm)].map((m) => path.join(out, m[1]));
+  const seen = bars(files);
+  assert.ok(Math.abs(seen.length - 500) <= 3, `no frame of the piece lost or repeated by the switch: ${seen.length}\n${all}`);
+  const first = seen.findIndex((l) => l > 0);
+  // Frame n of the piece shows the graphics of `lead_seconds` before its air time.
+  const late = first / 25 - 5 - (taken - started) / 1000;
+  t.diagnostic(`frames ${seen.length}, the entrance ${late.toFixed(2)} s off its place, the bar: ${seen.filter((l) => l > 0 && l < 120).join(" ")}`);
+  assert.ok(Math.abs(late) < 1, `the entrance at its place on the timeline: ${late}\n${all}`);
+  assert.ok(first > 0 && seen[first] <= 6, `the entrance from its first frames: ${seen[first]}\n${all}`);
+  const steps = seen.slice(first, seen.indexOf(120, first) + 1).map((l, i, a) => (i ? l - a[i - 1] : 2));
+  assert.ok(steps.every((s) => s >= 0 && s <= 6), `the entrance without a jump: ${steps.join(" ")}\n${all}`);
+  assert.ok(seen.slice(first + steps.length).every((l) => l === 120), `the graphics stay on air\n${all}`);
+});
+}

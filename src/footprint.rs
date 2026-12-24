@@ -567,7 +567,9 @@ pub const WHOLE_SHARE: f64 = 0.6;
 /// footprints of all the pages known on a channel of `size` too, so a known
 /// page the operator takes is not cut off; one that can widens when that
 /// happens, and a full-screen page seen once (a wipe) does not cost every
-/// run the whole channel. `None` = the whole channel: a page on air or of the
+/// run the whole channel. Nothing on air nor coming: such an overlay gets
+/// `idle_zone`, so the first graphics taken in widen it (one new run) and a run
+/// without them does not overlay the whole channel. `None` = the whole channel: a page on air or of the
 /// rules without a footprint yet, no footprint at all, or zones over
 /// `WHOLE_SHARE` of the channel.
 pub fn zones(
@@ -597,12 +599,20 @@ pub fn zones(
         areas.extend(footprints.known("", size).into_iter().flatten());
     }
     if areas.is_empty() {
-        return None;
+        // A page still leaving that nobody knows may draw anywhere.
+        let nothing = follows && leaving.iter().all(|page| footprints.get(page, size).is_some());
+        return nothing.then(|| vec![idle_zone(size)]);
     }
     let areas = merge(areas, size);
     let pixels: u64 = areas.iter().map(|a| u64::from(a.w) * u64::from(a.h)).sum();
     let share = pixels as f64 / (f64::from(size.0) * f64::from(size.1));
     (share <= WHOLE_SHARE).then_some(areas)
+}
+
+/// The zone of a run with no graphics on air nor coming: small, but no smaller
+/// than hardware overlays take.
+pub fn idle_zone(size: (u32, u32)) -> Area {
+    Area { x: 0, y: 0, w: size.0.min(64), h: size.1.min(64) }
 }
 
 /// Whether every rectangle (x, y, w, h) lies inside one of the zones.
@@ -943,7 +953,7 @@ mod tests {
         assert_eq!(zones(&f, &[page("logo:3001", 1)], &[], &["4001".into()], HD, false).unwrap().len(), 3);
         assert_eq!(zones(&f, &[], &[], &[], HD, false).unwrap().len(), 3);
         // following, nothing on air and no rules: the whole channel
-        assert_eq!(zones(&f, &[], &[], &[], HD, true), None);
+        assert_eq!(zones(&f, &[], &[], &[], HD, true), Some(vec![idle_zone(HD)]));
         assert!(covered(&z, &[(1700, 40, 160, 160), (100, 850, 800, 120)]));
         assert!(!covered(&z, &[(900, 400, 50, 50)]));
         // a page with no footprint: the whole channel

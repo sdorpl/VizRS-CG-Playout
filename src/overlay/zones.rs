@@ -81,27 +81,24 @@ pub fn parse_zones(body: &str) -> io::Result<Zones> {
 /// newest revision waits for the next run.
 pub(crate) struct ZoneWatch {
     latest: Arc<Mutex<Option<Zones>>>,
+    sidecar: String,
+    path: String,
     used: AtomicU64,
     stop: Arc<AtomicBool>,
 }
 
 impl ZoneWatch {
     pub(crate) fn start(sidecar: &str, session: &str, rev: u64) -> ZoneWatch {
-        let watch = ZoneWatch { latest: Arc::default(), used: AtomicU64::new(rev), stop: Arc::default() };
+        let path = format!("/ffmpeg/zones?session={}", quote_plus(session));
+        let watch =
+            ZoneWatch { latest: Arc::default(), sidecar: sidecar.to_owned(), path, used: AtomicU64::new(rev), stop: Arc::default() };
         let (latest, stop) = (Arc::clone(&watch.latest), Arc::clone(&watch.stop));
-        let (sidecar, path) = (sidecar.to_owned(), format!("/ffmpeg/zones?session={}", quote_plus(session)));
+        let (sidecar, path) = (watch.sidecar.clone(), watch.path.clone());
         std::thread::spawn(move || {
             while !stop.load(Ordering::Relaxed) {
                 std::thread::sleep(ZONES_POLL);
                 match sidecar_get(&sidecar, &path) {
-                    Ok((status, body)) if status == "200" => {
-                        if let Ok(zones) = parse_zones(&String::from_utf8_lossy(&body)) {
-                            let mut latest = latest.lock().unwrap_or_else(|e| e.into_inner());
-                            if latest.as_ref().is_none_or(|l| zones.rev > l.rev) {
-                                *latest = Some(zones);
-                            }
-                        }
-                    }
+                    Ok((status, body)) if status == "200" => keep_newest(&latest, &body),
                     // The session is over (a restarted sidecar too): the zones stay.
                     Ok(_) => return,
                     Err(_) => {}
@@ -109,6 +106,17 @@ impl ZoneWatch {
             }
         });
         watch
+    }
+
+    /// The zones asked now, before the first run with graphics (`fresh=1`): those
+    /// of what came on air since the session was set up. An older sidecar gives
+    /// the zones it has; no answer: those known so far.
+    pub(crate) fn refresh(&self) {
+        if let Ok((status, body)) = sidecar_get(&self.sidecar, &format!("{}&fresh=1", self.path)) {
+            if status == "200" {
+                keep_newest(&self.latest, &body);
+            }
+        }
     }
 
     /// Zones newer than those of the runs so far.
@@ -121,6 +129,16 @@ impl ZoneWatch {
     pub(crate) fn take(&self) -> Option<Zones> {
         let latest = self.latest.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
         (latest.rev > self.used.swap(latest.rev, Ordering::Relaxed)).then_some(latest)
+    }
+}
+
+/// Keeps the zones of a reply when their revision is newer.
+fn keep_newest(latest: &Mutex<Option<Zones>>, body: &[u8]) {
+    if let Ok(zones) = parse_zones(&String::from_utf8_lossy(body)) {
+        let mut latest = latest.lock().unwrap_or_else(|e| e.into_inner());
+        if latest.as_ref().is_none_or(|l| zones.rev > l.rev) {
+            *latest = Some(zones);
+        }
     }
 }
 
