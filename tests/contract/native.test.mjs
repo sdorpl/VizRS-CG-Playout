@@ -190,6 +190,8 @@ test("area auto: footprints of the page on air become the zones of the overlay's
   // A fake VizRS: page 4001 on air (STATE), every other command OK.
   const { createServer } = await import("node:net");
   const vizrs = createServer((socket) => {
+    // the sidecar stopped at the end of the test may reset it
+    socket.on("error", () => {});
     let rest = "";
     socket.on("data", (d) => {
       rest += d;
@@ -242,6 +244,8 @@ test("area auto: rules count only where a general element runs; elements of sing
   // A fake VizRS: page 4001 on air (STATE), every other command OK.
   const { createServer } = await import("node:net");
   const vizrs = createServer((socket) => {
+    // the sidecar stopped at the end of the test may reset it
+    socket.on("error", () => {});
     let rest = "";
     socket.on("data", (d) => {
       rest += d;
@@ -316,6 +320,8 @@ require(process.env.FAKE_DIR + "/stream.js");
   // A fake VizRS: 4001 and 7001 taken in the same instant (nothing is learnt from that), show rev 7.
   const { createServer } = await import("node:net");
   const vizrs = createServer((socket) => {
+    // the sidecar stopped at the end of the test may reset it
+    socket.on("error", () => {});
     let rest = "";
     socket.on("data", (d) => {
       rest += d;
@@ -399,6 +405,8 @@ test("area auto: zones widen in the middle of the piece, a further frame stream 
   let state = '{"layers":[{"layer":"main","page":{"id":"p9","number":4001},"since":1}]}';
   const { createServer } = await import("node:net");
   const vizrs = createServer((socket) => {
+    // the sidecar stopped at the end of the test may reset it
+    socket.on("error", () => {});
     let rest = "";
     socket.on("data", (d) => {
       rest += d;

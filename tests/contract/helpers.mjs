@@ -129,6 +129,8 @@ export async function fakeVizrs(layers = []) {
   const received = [];
   const sockets = new Set();
   const server = net.createServer((socket) => {
+    // the sidecar stopped at the end of the test may reset it
+    socket.on("error", () => {});
     sockets.add(socket);
     socket.on("close", () => sockets.delete(socket));
     socket.setEncoding("utf8");

@@ -94,6 +94,8 @@ test(live
   mkdirSync(path.join(dir, "vizrs-live"));
   writeFileSync(path.join(dir, "vizrs-live", "footprints.json"), JSON.stringify({ version: 2, pages: { "p9:4001@320x180": ["160x64+16+80"] } }));
   const vizrs = net.createServer((socket) => {
+    // the sidecar stopped at the end of the test may reset it
+    socket.on("error", () => {});
     let rest = "";
     socket.on("data", (d) => {
       rest += d;

@@ -420,12 +420,12 @@ pub fn approvals_kept(old: &[json::Value], new: &[json::Value]) -> Result<(), St
         let key = strip(rule).canon();
         let twin = old.iter().find(|o| strip(o).canon() == key);
         let events = rule.get("events").map(json::Value::arr).unwrap_or(&[]);
-        let mut wanted = vec![(approved(rule), twin.and_then(&approved))];
+        let mut wanted = vec![(approved(rule), twin.and_then(approved))];
         for (i, e) in events.iter().enumerate() {
             let before = twin
                 .and_then(|t| t.get("events"))
                 .and_then(|ev| ev.arr().get(i))
-                .and_then(&approved);
+                .and_then(approved);
             wanted.push((approved(e), before));
         }
         if wanted
