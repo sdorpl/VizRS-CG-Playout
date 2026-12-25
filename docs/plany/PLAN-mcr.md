@@ -63,10 +63,10 @@ Przebieg łączy [LUKI.md](../LUKI.md) i punkty z §2–§3 w jedną kolejkę: n
 | LUKI | Dlaczego nie w przebiegu |
 |---|---|
 | #1 TLS | zamierzone: serwer bez zależności, TLS w zewnętrznym proxy (RUNBOOK) |
-| #5 blokada biblioteki, #8 test odtwarzania, #9 postęp skanu, #12 stan Plex | poza MediatR – wymagałyby nowego kodu C# w moście; korzyść mała |
-| #14 pliki YAML/skrypty, #20 elementy graficzne, walidator YAML z #25 | decyzja R2 (panel nie zapisuje na `/config`); zmiana tylko decyzją użytkownika – wtedy także Scripted Schedule (§6, C2) |
-| #15, #17 | zamierzone albo ograniczenie legacy |
-| #16 Trakt, #19 głęboki skan | pominięte świadomie (klucz API Trakt; rzadko potrzebny) |
+| ~~#5 blokada biblioteki, #9 postęp skanu, #12 stan Plex, walidator YAML z #25~~ | zrobione 2026-12-25 na polecenie użytkownika: most czyta usługi legacy z DI (`GET /scans`, `POST /schedule-check`); #8 test odtwarzania z profilem był już w karcie pozycji |
+| #14 pliki YAML/skrypty, #20 elementy graficzne | decyzja R2 (panel nie zapisuje na `/config`); zmiana tylko decyzją użytkownika – wtedy także Scripted Schedule (§6, C2) |
+| #15 (~~#17~~ – własna kolejność kolekcji filmów, zrobione 2026-12-25) | zamierzone |
+| #16 Trakt (~~#19~~ – głęboka synchronizacja, zrobione 2026-12-25) | pominięte świadomie (klucz API Trakt) |
 | Vizrt F (dane w stronach) | praca w VizRS CG System i CG Playout, nie w panelu |
 
 ## 5. Punkty

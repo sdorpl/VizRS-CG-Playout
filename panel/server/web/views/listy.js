@@ -2,7 +2,7 @@
 // i powtórki. Odpowiednik Collections, Smart Collections, Multi Collections i Rerun Collections w legacy.
 // Playlisty: views/playlisty.js. Pozycje do kolekcji zwykłej dodaje się w Przeglądarce mediów.
 
-import { VIEWS, S, h, btn, head, panel, pill, cmd, api, pl, table, toast, confirmDlg, route, cmdNote, raw } from '../core.js';
+import { VIEWS, S, has, h, btn, head, panel, pill, cmd, api, pl, table, toast, confirmDlg, route, cmdNote, raw } from '../core.js';
 import { form } from '../form.js';
 import { crudView, itemsEditor, contentPicker } from '../parts.js';
 
@@ -16,6 +16,31 @@ const CARD_KINDS = [
   ['ImageCards', 'Image'], ['RemoteStreamCards', 'RemoteStream'],
 ];
 export const cards = (r) => CARD_KINDS.flatMap(([k, kind]) => (r?.[k] || []).map((c) => ({ ...c, Kind: kind })));
+
+/** Własna kolejność kolekcji z samych filmów (jak przeciąganie w Collection Items legacy). */
+function orderEditor(col, ctx) {
+  if (!ctx.custom || !has('UpdateCollectionCustomOrder')) return null;
+  const on = ctx.custom.on;
+  const toggle = async () => {
+    try {
+      await cmd('UpdateCollection', { CollectionId: col.Id, Name: col.Name, UseCustomPlaybackOrder: !on });
+      toast(on ? 'Kolekcja gra chronologicznie.' : 'Kolekcja gra we własnej kolejności.', 'ok');
+      route(true);
+    } catch (e) { toast('Legacy odrzucił zmianę kolejności: ' + e.message, 'bad'); }
+  };
+  const ed = on ? itemsEditor({ items: ctx.items.map((c) => ({ ...c })), cols: [[(c) => raw(c.Title), 'Tytuł', { class: 'w' }], [(c) => raw(c.Subtitle), 'Opis / plik']], fixed: true }) : null;
+  const save = async () => {
+    try {
+      await cmd('UpdateCollectionCustomOrder', { CollectionId: col.Id, MediaItemCustomOrders: ed.value().map((c, i) => ({ MediaItemId: c.MediaItemId, CustomIndex: i })) });
+      toast('Zapisano kolejność. Legacy odświeży playouty z tą kolekcją.', 'ok');
+      route(true);
+    } catch (e) { toast('Legacy odrzucił kolejność: ' + e.message, 'bad'); }
+  };
+  return panel('Kolejność odtwarzania', h('span', { class: 'dim' }, on ? 'własna' : 'chronologiczna'),
+    h('div', { id: 'col-order' }, ed ? ed.el : null),
+    h('div', { class: 'bar pad' }, on ? btn('Zapisz kolejność', save, 'acc') : null, btn(on ? 'Wróć do chronologicznej' : 'Włącz własną kolejność', toggle)),
+    cmdNote('UpdateCollection', 'UpdateCollectionCustomOrder'));
+}
 
 function collectionItems(col, items) {
   const picked = new Set();
@@ -50,7 +75,14 @@ const plain = crudView({
     rows.forEach((c, i) => (c.Count = counts[i]));
     return { rows };
   },
-  loadOne: async (c) => ({ items: c ? cards(await cmd('GetCollectionCards', { Id: c.Id })) : [] }),
+  loadOne: async (c) => {
+    if (!c) return { items: [], custom: null };
+    const r = await cmd('GetCollectionCards', { Id: c.Id }), on = !!r.UseCustomPlaybackOrder;
+    const items = cards(r);
+    if (on) items.sort((a, b) => (a.CustomIndex ?? 0) - (b.CustomIndex ?? 0));
+    // legacy: własna kolejność tylko w kolekcji z samych filmów; włączoną można zawsze wyłączyć
+    return { items, custom: r.SupportsCustomOrdering || on ? { on } : null };
+  },
   id: (c) => c.Id,
   cols: [['Name', 'Nazwa', { class: 'w' }], [(c) => c.Count ?? '?', 'Pozycje', { class: 'num' }]],
   editor: (c) => form('CreateCollection', [{ key: 'Name', label: 'Nazwa', required: true, placeholder: 'np. Reportaże' }], { Name: c?.Name || '' }, { idPrefix: 'col-' }),
@@ -59,7 +91,7 @@ const plain = crudView({
   update: (d, c) => ({ CollectionId: c.Id, Name: d.Name.trim() }),
   del: (c) => ({ CollectionId: c.Id }),
   confirmDelete: (c) => `Usunąć kolekcję „${c.Name}”? Pozycje w bibliotece zostają, ale ramówki korzystające z tej kolekcji stracą treść. Tego nie da się cofnąć.`,
-  below: (c, ctx) => (c ? collectionItems(c, ctx.items) : null),
+  below: (c, ctx) => (c ? [collectionItems(c, ctx.items), orderEditor(c, ctx)] : null),
 });
 
 // ---------- inteligentne ----------

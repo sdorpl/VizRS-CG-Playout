@@ -8,6 +8,12 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 - **No false warning after a short item without graphics:** a bumper without a VizRS element between two programmes logged `the air time is +4.2 s off the end of the run before` at every programme, although the graphics went on without a jump. It is now an info line; the warning stays for air times going back.
 - **The head start of the media (`ahead` in `/ffmpeg`) matches the graphics after such an item:** it was counted from the air time, not from where the graphics go on, so the overlay let the media run up to `lead_seconds` ahead of the first graphics frames.
+- **CI runs the live ingest and graphics zone tests on the ffmpeg of the ErsatzTV image** (`tests/contract/legacy-ffmpeg.sh`), not only on the one of Ubuntu: an option rejected by its newer version stops the release (gap 28).
+- **Panel – library scans:** progress in Libraries and External sources (gap 9); a synchronization of Jellyfin, Emby or Plex takes the library lock of legacy like its own screens, so a second one is refused while it runs (gap 5); **Deep…** synchronizes with all metadata read again (gap 19).
+- **Panel – collections:** custom playback order of a collection of movies (gap 17).
+- **Panel – playouts:** **Check a YAML file…** validates a sequential schedule with the schema of legacy (gap 25).
+- **Panel – Plex:** the account shows whether it is signed in (gap 12).
+- **Bridge:** `GET /scans/{ids}`, `POST /schedule-check`, command `UpdateCollectionCustomOrder`; with an older bridge the panel works as before.
 
 ## 26.12.13 (2026-12-25)
 

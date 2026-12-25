@@ -3,10 +3,10 @@
 // Odpowiednik Local Libraries, Library Editor, Search i Trash w legacy.
 //
 // Ścieżki bibliotek to ścieżki w kontenerze legacy (np. /config/media/…, /media/…), nie na komputerze operatora.
-// Postępu skanu legacy nie udostępnia zapytaniem (idzie przez zdarzenia Blazora) – panel odświeża liczbę pozycji.
+// Postęp skanu: GET /api/scans (most czyta usługi legacy); ze starszym mostem panel tylko odświeża liczbę pozycji.
 
 import { VIEWS, h, btn, head, panel, pill, cmd, pl, table, toast, dialog, confirmDlg, route, cmdNote, missing, missingNote, S, legacyUrl, has, raw } from '../core.js';
-import { followTask } from '../tasks.js';
+import { followTask, scans, scanLabel, followScans } from '../tasks.js';
 import { playSection, seconds } from '../clip.js';
 import { form } from '../form.js';
 import { crudView } from '../parts.js';
@@ -67,14 +67,30 @@ async function movePath(p, others) {
   } catch (e) { toast('Legacy odrzucił przeniesienie: ' + e.message, 'bad'); }
 }
 
+/** Biblioteki ze skanem zleconym na tym ekranie: krótki skan bywa skończony, zanim ekran o niego zapyta. */
+const ordered = new Set();
 async function scan(lib) {
   try {
     await cmd('QueueLibraryScanByLibraryId', { LibraryId: lib.Id });
     toast(`${lib.Name}: zlecono skan. Liczba pozycji odświeża się co kilka sekund.`, 'ok');
+    if (await scans([lib.Id])) { ordered.add(lib.Id); route(true); return; } // postęp pokazuje i kończy ekran (scanState)
     let n = 0;
     const t = setInterval(() => { if (++n > 6) clearInterval(t); route(true); }, 5000);
     S.timers.push(t);
   } catch (e) { toast('Legacy odrzucił skan: ' + e.message, 'bad'); }
+}
+
+/** Postęp skanu otwartej biblioteki; po końcu ekran wczytuje nowe liczby pozycji. */
+function scanState(lib) {
+  const el = h('span', { id: 'scan-state', class: 'dim', role: 'status' });
+  scans([lib.Id]).then((r) => {
+    if (!r || !el.isConnected) return;
+    const mine = ordered.delete(lib.Id);
+    if (!r.libraries[lib.Id]?.running) { if (mine) route(true); return; }
+    el.textContent = scanLabel(r.libraries[lib.Id]);
+    followScans(new Map([[lib.Id, el]]), () => route(true));
+  });
+  return el;
 }
 
 VIEWS.media = crudView({
@@ -118,7 +134,7 @@ VIEWS.media = crudView({
   createdId: (r) => r?.Id,
   update: (d, l) => ({ Id: l.Id, Name: d.Name.trim(), Paths: d.Paths }),
   afterSave: async (id, ctx) => { if (!ctx.current) await scan({ Id: id, Name: 'Nowa biblioteka' }); },
-  footer: (l) => (l ? h('div', { class: 'maint' }, h('div', { class: 'sec' }, 'Skan'), h('div', { class: 'bar' }, btn('Skanuj teraz', () => scan(l), 'acc'),
+  footer: (l) => (l ? h('div', { class: 'maint' }, h('div', { class: 'sec' }, 'Skan'), h('div', { class: 'bar' }, btn('Skanuj teraz', () => scan(l), 'acc'), scanState(l),
     h('span', { class: 'dim' }, 'Legacy skanuje też sam co kilka godzin (Ustawienia → skaner).'))) : null),
   below: (l, ctx) => (ctx.rows.some((x) => x.MediaKind === 'Images') ? imageFoldersPanel() : null),
   del: (l) => ({ LocalLibraryId: l.Id }),

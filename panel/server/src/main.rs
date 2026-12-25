@@ -411,6 +411,24 @@ mod tests {
     }
 
     #[test]
+    fn library_ids_guards() {
+        assert!(library_ids("") && library_ids("7") && library_ids("1,2,30"));
+        for bad in [
+            "1,",
+            ",1",
+            "1,,2",
+            "0",
+            "a",
+            "1/2",
+            "../health",
+            "1 ,2",
+            "1%2C2",
+        ] {
+            assert!(!library_ids(bad), "{bad}");
+        }
+    }
+
+    #[test]
     fn profile_id_guards() {
         assert!(profile_id("1") && profile_id("42") && profile_id("999999999"));
         for bad in ["", "0", "01", "-1", "1/2", "../x", "1a", "1234567890"] {

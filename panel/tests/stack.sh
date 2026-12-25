@@ -103,7 +103,9 @@ case "${1:-}" in
       echo "seed: kanał 24 już jest – dane testowe gotowe (od zera: tests/stack.sh reset && tests/stack.sh up && tests/stack.sh seed)"
       exit 0
     fi
-    docker exec "$NAME" sh -c 'mkdir -p /config/media/info24 && cd /config/media/info24 && for t in Wiadomosci Pogoda Reportaz; do [ -f "$t.mp4" ] || ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1280x720:rate=25" -f lavfi -i "sine=frequency=440:sample_rate=48000" -t 120 -c:v libx264 -preset ultrafast -c:a aac "$t.mp4"; done'
+    docker exec "$NAME" sh -c 'mkdir -p /config/media/info24 && cd /config/media/info24 && for t in Wiadomosci Pogoda Reportaz; do [ -f "$t.mp4" ] || ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1280x720:rate=25" -f lavfi -i "sine=frequency=440:sample_rate=48000" -t 120 -c:v libx264 -preset ultrafast -c:a aac "$t.mp4"; done
+      # filmy do testu własnej kolejności kolekcji i postępu skanu (bibliotekę zakłada e2e)
+      for t in "Alfa (2001)" "Beta (2002)" "Gamma (2003)"; do mkdir -p "/config/media/filmy-e2e/$t"; cp Pogoda.mp4 "/config/media/filmy-e2e/$t/$t.mp4"; done'
     cmd CreateChannel '{"Name":"INFO24","Number":"24","Group":"Informacje","Categories":"wiadomości","FFmpegProfileId":1,"Logo":{"Path":"","ContentType":""},"StreamingEngine":"Next","StreamingMode":"HttpLiveStreamingSegmenter","PlayoutSource":"Generated","PlayoutMode":"Continuous","StreamSelectorMode":"Default","IdleBehavior":"StopOnDisconnect","SubtitleMode":"None","IsEnabled":true,"ShowInEpg":true}'
     lib=$(cmd CreateLocalLibrary '{"Name":"Archiwum INFO24","MediaKind":"OtherVideos","Paths":["/config/media/info24"]}' | sed -n 's/.*"Id":\([0-9]*\).*/\1/p')
     cmd QueueLibraryScanByLibraryId "{\"LibraryId\":$lib}"

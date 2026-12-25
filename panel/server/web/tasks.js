@@ -2,7 +2,7 @@
 // legacy zapisuje go tylko w swoim logu. Panel po zleceniu czyta GetRecentLogEntries (≤ 60 s) i pokazuje
 // wpisy z czasem po zleceniu, pasujące do zadania. Wzorce komunikatów legacy: DOKUMENTACJA §12 „Wyniki zadań w tle”.
 
-import { h, cmd, has, dialog, toast, table, pill, hms } from './core.js';
+import { S, h, api, cmd, has, dialog, toast, table, pill, hms } from './core.js';
 
 /** Komunikat legacy przy nakładaniu (CheckForOverlappingPlayoutItemsHandler; legacy loguje tylko, gdy znajdzie nakładanie). */
 export const OVERLAP_RE = /Playout for channel (.+) has overlapping playout items/;
@@ -58,4 +58,26 @@ export async function followTask(opts) {
     : h('div', { class: 'task-result' }, h('p', null, opts.empty || 'Legacy nie zapisał w logu nic o tym zadaniu – szczegóły (także wpisy Debug) w System → Logi.'));
   await dialog(`${opts.label} – wynik`, body, [['Zamknij', true, 'acc']]);
   return rows;
+}
+
+/** Trwające skany bibliotek legacy i konto Plex (most: /scans); null = starszy most albo legacy bez tych usług. */
+export async function scans(ids) {
+  try { return (await api('/api/scans/' + ids.join(','))).result; } catch { return null; }
+}
+/** Stan skanu jednej biblioteki do pokazania; pusty = nic nie trwa. */
+export const scanLabel = (s) => (!s?.running ? '' : s.percent == null ? 'skan czeka w kolejce' : `skan: ${s.percent}%`);
+/** Odświeża `marks` (id biblioteki → element) co 2 s, aż skany się skończą; wtedy `done`. */
+export function followScans(marks, done) {
+  let misses = 0, busy = false;
+  const t = setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    const r = await scans([...marks.keys()]);
+    busy = false;
+    if (!r) { if (++misses > 5) clearInterval(t); return; }
+    misses = 0;
+    for (const [id, el] of marks) el.textContent = scanLabel(r.libraries[id]);
+    if (!Object.values(r.libraries).some((s) => s.running)) { clearInterval(t); done(); }
+  }, 2000);
+  S.timers.push(t);
 }

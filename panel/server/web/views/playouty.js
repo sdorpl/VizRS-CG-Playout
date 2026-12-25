@@ -6,7 +6,7 @@
 // ostatnią pozycję (Id = −1, najwyższy Index); ReplacePlayoutAlternateScheduleItems zapisuje pozycję
 // o najwyższym Index jako harmonogram główny. Panel pokazuje harmonogram główny jako osobne pole edytora.
 
-import { VIEWS, h, btn, panel, pill, cmd, pl, table, toast, confirmDlg, route, dateTime, isFiller, cmdNote, onChannel, S, api, has, raw } from '../core.js';
+import { VIEWS, h, btn, panel, pill, cmd, pl, table, toast, dialog, confirmDlg, route, dateTime, isFiller, cmdNote, onChannel, S, api, has, raw } from '../core.js';
 import { itemCard } from './zdarzenia.js';
 import { followTask } from '../tasks.js';
 import { checkItems, itemKey, missingTitles } from '../check.js';
@@ -122,6 +122,25 @@ async function extractSubtitles(p) {
     empty: 'Legacy wyodrębnia napisy osadzone z pozycji playoutu w tle; wpis w logu zwykle tylko przy błędzie albo na poziomie Debug.' });
 }
 
+/** YAML harmonogramu sekwencyjnego przez walidator legacy (POST /api/schedule-check); plik z komputera albo wklejony. */
+async function checkYaml() {
+  const text = h('textarea', { id: 'yaml-text', class: 'mono', rows: 14, spellcheck: 'false' });
+  const file = h('input', { type: 'file', id: 'yaml-file', accept: '.yml,.yaml' });
+  file.addEventListener('change', async () => { if (file.files[0]) text.value = await file.files[0].text(); });
+  const ok = await dialog('Sprawdź harmonogram sekwencyjny', h('div', { class: 'form' },
+    h('label', { for: 'yaml-file' }, 'Plik z komputera'), file,
+    h('label', { for: 'yaml-text' }, 'Treść YAML'), text,
+    h('div', { class: 'hint' }, 'Panel sprawdza treść schematem legacy i nigdzie jej nie zapisuje.')), [['Anuluj', false], ['Sprawdź', true, 'acc']]);
+  if (!ok) return;
+  if (!text.value.trim()) return toast('Wybierz plik albo wklej treść YAML.', 'bad');
+  try {
+    const r = (await api('/api/schedule-check', { method: 'POST', body: text.value, type: 'text/yaml' })).result;
+    await dialog('Wynik sprawdzenia', h('div', { id: 'yaml-result' }, r.valid
+      ? h('p', null, 'Harmonogram jest poprawny.')
+      : [h('p', null, 'Harmonogram ma błędy:'), h('ul', { translate: 'no' }, r.messages.map((m) => h('li', { class: 'mono' }, m)))]), [['Zamknij', true, 'acc']]);
+  } catch (e) { toast('Nie sprawdzono harmonogramu: ' + e.message, 'bad'); }
+}
+
 const KIND_PILL = { Block: 'info', Sequential: 'warn', Scripted: 'warn', ExternalJson: 'warn' };
 const FILLER_PL = { PreRoll: 'przed (pre-roll)', MidRoll: 'w trakcie (mid-roll)', PostRoll: 'po (post-roll)', Tail: 'ogon', Fallback: 'zapasowy', GuideMode: 'ukryty w EPG' };
 
@@ -233,7 +252,7 @@ VIEWS.playouty = crudView({
     return { el: h('div', null, info, err, f.el), read: f.read, peek: f.peek };
   },
   footer: (p) => {
-    if (!p) return null;
+    if (!p) return h('div', { class: 'maint' }, h('div', { class: 'bar' }, btn('Sprawdź plik YAML…', checkYaml), h('span', { class: 'dim' }, 'Harmonogram sekwencyjny, przed założeniem playoutu.')));
     const k = p.ScheduleKind;
     return h('div', { class: 'maint' },
       h('div', { class: 'sec' }, 'Budowa i konserwacja'),
@@ -244,6 +263,7 @@ VIEWS.playouty = crudView({
           `Usunąć przyszłe pozycje playoutu kanału ${chanName(p)}? Historia odtwarzania do teraz zostaje; kanał będzie bez ramówki do przebudowy.`, 'wyczyszczono pozycje'), 'danger') : null,
         k !== 'ExternalJson' ? btn('Wyczyść pozycje i historię', () => maintenance(p, 'ErasePlayoutHistory', 'Wyczyść pozycje i historię',
           `Usunąć pozycje i całą historię playoutu kanału ${chanName(p)}? Następna budowa ułoży ramówkę od zera (nowe losowanie).`, 'wyczyszczono pozycje i historię'), 'danger') : null,
+        k === 'Sequential' ? btn('Sprawdź plik YAML…', checkYaml) : null,
         btn('Sprawdź nakładanie pozycji', () => checkOverlap(p)),
         has('ExtractEmbeddedSubtitles') ? btn('Wyodrębnij napisy', () => extractSubtitles(p)) : null));
   },

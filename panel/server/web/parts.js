@@ -136,6 +136,7 @@ export function listView(title, desc, sources, footer) {
  *
  * cfg = { items, cols: [[funkcja(pozycja, nr), nagłówek, {class}]], newItem: () => pozycja,
  *         edit: (pozycja, nr) => { el, read() }, title?, addText?, empty?, onChange?(pozycje), copy?: true }
+ * fixed: true – tylko zmiana kolejności (bez dodawania, usuwania i edycji; `newItem` i `edit` zbędne).
  * commit() zatwierdza otwarty panel boczny (przed zapisem całej listy); rzuca Error, gdy pole jest złe.
  */
 export function itemsEditor(cfg) {
@@ -173,15 +174,15 @@ export function itemsEditor(cfg) {
 
   function render() {
     const rows = items.map((it, i) => {
-      const tr = h('tr', { class: 'click' + (i === open ? ' sel' : '') },
+      const tr = h('tr', { class: cfg.fixed ? null : 'click' + (i === open ? ' sel' : '') },
         h('td', { class: 'num dim', 'data-label': '#' }, String(i + 1)),
         cfg.cols.map(([f, t, o]) => { const v = f(it, i); return h('td', { class: o && o.class, 'data-label': typeof t === 'string' ? t : null }, v instanceof Node ? v : v == null || v === '' ? '—' : String(v)); }),
         h('td', { class: 'act' }, h('span', { class: 'bar' },
           cfg.copy ? h('button', { type: 'button', title: 'Kopiuj pozycję', 'aria-label': `Kopiuj pozycję ${i + 1}`, onclick: () => dup(i) }, '⧉') : null,
           h('button', { type: 'button', title: 'W górę', 'aria-label': `Pozycja ${i + 1} w górę`, disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
           h('button', { type: 'button', title: 'W dół', 'aria-label': `Pozycja ${i + 1} w dół`, disabled: i === items.length - 1, onclick: () => move(i, 1) }, '↓'),
-          h('button', { type: 'button', class: 'danger', title: 'Usuń pozycję', 'aria-label': `Usuń pozycję ${i + 1}`, onclick: () => del(i) }, '✕'))));
-      tr.addEventListener('click', (e) => { if (!e.target.closest('button')) { open = open === i ? -1 : i; render(); } });
+          cfg.fixed ? null : h('button', { type: 'button', class: 'danger', title: 'Usuń pozycję', 'aria-label': `Usuń pozycję ${i + 1}`, onclick: () => del(i) }, '✕'))));
+      if (!cfg.fixed) tr.addEventListener('click', (e) => { if (!e.target.closest('button')) { open = open === i ? -1 : i; render(); } });
       return tr;
     });
     const list = items.length
@@ -191,7 +192,7 @@ export function itemsEditor(cfg) {
       : h('div', { class: 'empty' }, cfg.empty || 'Brak pozycji. Dodaj pierwszą.');
     editor = open >= 0 ? cfg.edit(items[open], open) : null;
     el.replaceChildren(
-      h('div', { class: 'items-list' }, list, h('div', { class: 'bar pad' }, btn(cfg.addText || '+ Dodaj pozycję', add))),
+      h('div', { class: 'items-list' }, list, cfg.fixed ? null : h('div', { class: 'bar pad' }, btn(cfg.addText || '+ Dodaj pozycję', add))),
       editor ? h('div', { class: 'items-side' },
         h('header', null, h('h3', null, `Pozycja ${open + 1}`), h('span', { class: 'grow' }), btn('Anuluj', () => { open = -1; render(); }), btn('Zastosuj', apply, 'acc')),
         editor.el) : '');

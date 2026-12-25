@@ -13,12 +13,15 @@
 //   POST /vizrs-bridge/upload/{Rodzaj}    obraz (Logo|Watermark, treść = bajty pliku) -> SaveArtworkToDisk -> {"ok":true,"result":"<nazwa w pamięci legacy>"}
 //   GET  /vizrs-bridge/framerates        klatkaż wyjściowy profili kodowania -> {"ok":true,"result":{"active":…,"problem":…,"rates":{"<IdProfilu>":"25"}}}
 //   POST /vizrs-bridge/framerate/{IdProfilu}  {"rate":"25"|"30000/1001"|null} – ustawienie albo powrót do wyliczenia legacy
+//   GET  /vizrs-bridge/scans/{Id,Id…}    trwające skany bibliotek (IEntityLocker, IScannerProxyService) i konto Plex (IPlexSecretStore)
+//   POST /vizrs-bridge/schedule-check    treść = YAML harmonogramu sekwencyjnego -> {"valid":…,"messages":[…]} (ISequentialScheduleValidator)
 //   GET  /vizrs-bridge/watermarks/{Kanał}/{IdPozycji}  znaki wodne, które legacy rysuje w płótnie grafiki pozycji (dla vizrs-ffmpeg)
 //   GET  /vizrs-bridge/watermarks/{Kanał}?ids=3,5  wybrane znaki wodne (ID) w kadrze kanału – na przejęcie przez live ingest (dla vizrs-ffmpeg)
 //
 // Biała lista: plik VIZRS_BRIDGE_COMMANDS (domyślnie commands.txt obok DLL). Komendy spoza listy -> 403.
 
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
@@ -76,6 +79,69 @@ namespace VizRS.Bridge
             app.UseMiddleware<BridgeMiddleware>();
             next(app);
         };
+    }
+
+    /// <summary>Usługi legacy spoza MediatR, szukane po nazwie typu – most nie odwołuje się do zestawów legacy.</summary>
+    internal static class Legacy
+    {
+        public const string Locker = "ErsatzTV.Core.Interfaces.Locking.IEntityLocker";
+        public const string Scanner = "ErsatzTV.Core.Interfaces.Metadata.IScannerProxyService";
+        public const string PlexSecrets = "ErsatzTV.Core.Interfaces.Plex.IPlexSecretStore";
+        public const string ScheduleValidator = "ErsatzTV.Core.Interfaces.Scheduling.ISequentialScheduleValidator";
+
+        public static object? Service(IServiceProvider services, string name)
+        {
+            Type? type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(name, false)).FirstOrDefault(t => t is not null);
+            return type is null ? null : services.GetService(type);
+        }
+
+        /// <summary>Metoda usługi po nazwie i typach argumentów; brak metody w tej wersji legacy = null.</summary>
+        public static object? Call(object service, string method, params object[] args) =>
+            service.GetType().GetMethod(method, args.Select(a => a.GetType()).ToArray())?.Invoke(service, args);
+    }
+
+    /// <summary>
+    /// Blokada biblioteki (kolekcji) przed zleceniem synchronizacji, jak w Libraries.razor legacy: drugie zlecenie
+    /// w trakcie jest odrzucane, a ekrany legacy i panelu widzą trwający skan.
+    /// </summary>
+    internal static class ScanLock
+    {
+        /// <summary>false = już trwa. `release` cofa blokadę, gdy zlecenie nie trafiło do kolejki (null = nic nie blokowano).</summary>
+        public static bool Take(IServiceProvider services, string command, object request, out Action? release)
+        {
+            release = null;
+            string? kind = new[] { "Jellyfin", "Emby", "Plex" }.FirstOrDefault(k => command.Contains(k, StringComparison.Ordinal));
+            if (kind is null)
+            {
+                return true;
+            }
+
+            bool library = command == $"ForceSynchronize{kind}LibraryById" || command == $"Synchronize{kind}LibraryByIdIfNeeded";
+            if (!library && command != $"Synchronize{kind}Collections")
+            {
+                return true;
+            }
+
+            if (Legacy.Service(services, Legacy.Locker) is not { } locker)
+            {
+                return true;
+            }
+
+            object[] args = library && request.GetType().GetProperty($"{kind}LibraryId")?.GetValue(request) is int id ? [id] : [];
+            if (library && args.Length == 0)
+            {
+                return true;
+            }
+
+            string what = library ? "Library" : $"{kind}Collections";
+            object? taken = Legacy.Call(locker, "Lock" + what, args);
+            if (taken is true)
+            {
+                release = () => Legacy.Call(locker, "Unlock" + what, args);
+            }
+
+            return taken is not false;
+        }
     }
 
     internal sealed class BridgeMiddleware
@@ -159,6 +225,14 @@ namespace VizRS.Bridge
                 else if (r.StartsWith("/framerate/", StringComparison.Ordinal) && HttpMethods.IsPost(ctx.Request.Method))
                 {
                     await SetFrameRate(ctx, r["/framerate/".Length..]);
+                }
+                else if ((r == "/scans" || r.StartsWith("/scans/", StringComparison.Ordinal)) && HttpMethods.IsGet(ctx.Request.Method))
+                {
+                    await Scans(ctx, r.Length > "/scans/".Length ? r["/scans/".Length..] : string.Empty);
+                }
+                else if (r == "/schedule-check" && HttpMethods.IsPost(ctx.Request.Method))
+                {
+                    await ScheduleCheck(ctx);
                 }
                 else if (r.StartsWith("/watermarks/", StringComparison.Ordinal) && HttpMethods.IsGet(ctx.Request.Method))
                 {
@@ -257,14 +331,34 @@ namespace VizRS.Bridge
                 return;
             }
 
+            // Skan biblioteki: legacy zakłada blokadę przed zleceniem, a zdejmuje ją jego ScannerService po skanie.
+            if (!ScanLock.Take(ctx.RequestServices, name, request, out Action? release))
+            {
+                await Json(ctx, 409, new { ok = false, error = "ta synchronizacja już trwa – poczekaj na jej koniec" });
+                return;
+            }
+
             // Zadania w tle (np. BuildPlayout) legacy wysyła do kolejki, nie przez MediatR – robimy tak samo.
-            if (TryQueue(ctx.RequestServices, request, out string? queue))
+            bool sent;
+            string? queue;
+            try
+            {
+                sent = TryQueue(ctx.RequestServices, request, out queue);
+            }
+            catch
+            {
+                release?.Invoke();
+                throw;
+            }
+
+            if (sent)
             {
                 Console.WriteLine($"[vizrs-bridge] {name} -> kolejka {queue}");
                 await Json(ctx, 202, new { ok = true, queued = queue });
                 return;
             }
 
+            release?.Invoke(); // nie trafiło do kolejki skanera, więc nikt inny blokady nie zdejmie
             var sender = ctx.RequestServices.GetRequiredService<ISender>();
             object? result = await sender.Send(request, ctx.RequestAborted);
             Console.WriteLine($"[vizrs-bridge] {name}");
@@ -398,6 +492,103 @@ namespace VizRS.Bridge
             FrameRates.Set(id, rate);
             Console.WriteLine($"[vizrs-bridge] profil {id}: klatkaż {rate ?? "jak wylicza legacy"}");
             await Json(ctx, 200, new { ok = true, result = FrameRates.Describe() });
+        }
+
+        /// <summary>Trwające skany podanych bibliotek z postępem, synchronizacje kolekcji i stan konta Plex (bez tokenów).</summary>
+        private static async Task Scans(HttpContext ctx, string list)
+        {
+            var ids = new List<int>();
+            foreach (string part in list.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (ids.Count >= 200 || !int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out int id))
+                {
+                    await Json(ctx, 400, new { ok = false, error = "zła lista bibliotek (do 200 identyfikatorów po przecinku)" });
+                    return;
+                }
+
+                ids.Add(id);
+            }
+
+            object? locker = Legacy.Service(ctx.RequestServices, Legacy.Locker);
+            if (locker is null)
+            {
+                await Json(ctx, 501, new { ok = false, error = "legacy bez usługi blokad (IEntityLocker)" });
+                return;
+            }
+
+            object? scanner = Legacy.Service(ctx.RequestServices, Legacy.Scanner);
+            var libraries = new Dictionary<string, object>();
+            foreach (int id in ids.Distinct())
+            {
+                bool running = Legacy.Call(locker, "IsLibraryLocked", id) is true;
+                // Option<decimal> 0–1; brak = skan jeszcze czeka w kolejce
+                object? option = running && scanner is not null ? Legacy.Call(scanner, "GetProgress", id) : null;
+                object? progress = option?.GetType().GetProperty("Case")?.GetValue(option);
+                libraries[id.ToString(CultureInfo.InvariantCulture)] = new
+                {
+                    running,
+                    percent = progress is decimal d ? (int?)Math.Clamp((int)(d * 100), 0, 100) : null,
+                };
+            }
+
+            // tylko „jest / nie ma” – tokeny konta nie wychodzą z legacy; null = ta wersja legacy tego nie podaje
+            bool? signedIn = null;
+            object? secrets = Legacy.Service(ctx.RequestServices, Legacy.PlexSecrets);
+            if (secrets is not null && Legacy.Call(secrets, "GetUserAuthTokens") is Task task)
+            {
+                await task;
+                signedIn = task.GetType().GetProperty("Result")?.GetValue(task) is System.Collections.IEnumerable tokens && tokens.Cast<object>().Any();
+            }
+
+            await Json(ctx, 200, new
+            {
+                ok = true,
+                result = new
+                {
+                    libraries,
+                    collections = new Dictionary<string, bool>
+                    {
+                        ["Jellyfin"] = Legacy.Call(locker, "AreJellyfinCollectionsLocked") is true,
+                        ["Emby"] = Legacy.Call(locker, "AreEmbyCollectionsLocked") is true,
+                        ["Plex"] = Legacy.Call(locker, "ArePlexCollectionsLocked") is true,
+                    },
+                    plex = new { signedIn },
+                },
+            });
+        }
+
+        /// <summary>Sprawdzenie YAML harmonogramu sekwencyjnego schematem legacy (jak Troubleshooting → Sequential Schedule).</summary>
+        private static async Task ScheduleCheck(HttpContext ctx)
+        {
+            using var ms = new MemoryStream();
+            if (ctx.Request.ContentLength is not > MaxBody)
+            {
+                await ctx.Request.Body.CopyToAsync(ms);
+            }
+
+            if (ctx.Request.ContentLength is > MaxBody || ms.Length > MaxBody)
+            {
+                await Json(ctx, 413, new { ok = false, error = "za duży plik (do 1 MB)" });
+                return;
+            }
+
+            string yaml = Encoding.UTF8.GetString(ms.ToArray());
+            if (string.IsNullOrWhiteSpace(yaml))
+            {
+                await Json(ctx, 400, new { ok = false, error = "pusty harmonogram" });
+                return;
+            }
+
+            object? validator = Legacy.Service(ctx.RequestServices, Legacy.ScheduleValidator);
+            if (validator is null || Legacy.Call(validator, "ValidateSchedule", yaml, false) is not Task<bool> check)
+            {
+                await Json(ctx, 501, new { ok = false, error = "legacy bez walidatora harmonogramu (ISequentialScheduleValidator)" });
+                return;
+            }
+
+            bool valid = await check;
+            IList<string> messages = !valid && Legacy.Call(validator, "GetValidationMessages", yaml, false) is Task<IList<string>> why ? await why : [];
+            await Json(ctx, 200, new { ok = true, result = new { valid, messages = messages.Take(50) } });
         }
 
         /// <summary>Usługa sesji nadawania legacy (singleton z DI), szukana po nazwie typu – most nie odwołuje się do zestawów legacy.</summary>

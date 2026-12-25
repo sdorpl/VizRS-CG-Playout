@@ -345,6 +345,18 @@ pub(crate) fn route(app: &App, req: &Request) -> Response {
                 "framerate",
             )
         }
+        ("GET", p) if p.starts_with("/api/scans/") => {
+            let ids = &p["/api/scans/".len()..];
+            if !library_ids(ids) {
+                return Response::error(400, "zła lista bibliotek");
+            }
+            forward(app.bridge.get(&format!("/scans/{ids}")), "scans")
+        }
+        ("POST", "/api/schedule-check") => forward(
+            app.bridge
+                .post_as("/schedule-check", &req.body, "text/yaml; charset=utf-8"),
+            "schedule-check",
+        ),
         ("POST", p) if p.starts_with("/api/session/") => session(app, &p["/api/session/".len()..]),
         ("POST", p) if p.starts_with(http::UPLOAD_PREFIX) => {
             upload(app, req, &p[http::UPLOAD_PREFIX.len()..])

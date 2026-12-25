@@ -344,6 +344,11 @@ http.createServer((req, res) => {
     if (p === '/commands') return reply(res, 200, { ok: true, result: META });
     if (p === '/sessions') return reply(res, 200, { ok: true, result: [{ ChannelNumber: '24', State: 'Running', TranscodedUntil: iso(now + 60e3), LastAccess: iso(now), StartedAt: iso(now - 3600e3) }] });
     if (p.startsWith('/session/')) return reply(res, 200, { ok: true, result: true });
+    if (p === '/scans' || p.startsWith('/scans/')) {
+      const libraries = Object.fromEntries(p.slice('/scans/'.length).split(',').filter(Boolean).map((i) => [i, { running: false, percent: null }]));
+      return reply(res, 200, { ok: true, result: { libraries, collections: { Jellyfin: false, Emby: false, Plex: false }, plex: { signedIn: false } } });
+    }
+    if (p === '/schedule-check') return reply(res, 200, { ok: true, result: { valid: /^playout:/m.test(body), messages: /^playout:/m.test(body) ? [] : ['atrapa: brak „playout”'] } });
     if (p === '/framerates') return reply(res, 200, { ok: true, result: { active: true, problem: null, rates: FRAME_RATES } });
     if (p.startsWith('/framerate/')) {
       let rate = null;

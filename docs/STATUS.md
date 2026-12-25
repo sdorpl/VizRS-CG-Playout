@@ -8,6 +8,8 @@
 
 **Wydanie 26.12.13** (2026-12-25; znacznik v26.12.12 nie ma wydania – ta sama treść, budowa stanęła na clippy z Rusta 1.101 i teście): mała strefa grafiki na pustej antenie, wejście strony widoczne od pierwszej klatki także w kawałku bez elementu VizRS (PLAN-strefy, „Poprawki 2026-12-24”) i renderer natywny z VizRS CG System 26.12.12 (tańsze tło `glow`). Sidecar i panel wychodzą razem, z jedną wersją (`vizrs-cg` = `vizrs-live`); historia wydań – [CHANGELOG.md](../CHANGELOG.md), wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md).
 
+**Niewydane (2026-12-25):** luki panelu #5, #9, #12, #17, #19, #25 i sidecara #28 zamknięte (skany z blokadą i postępem, stan konta Plex, własna kolejność kolekcji filmów, głęboka synchronizacja, walidator YAML, CI na ffmpeg z obrazu ErsatzTV); #4 i #8 były nieaktualne. Nowe funkcje panelu wymagają nowego obrazu `vizrs-live-legacy` (most); ze starszym panel działa jak dotąd.
+
 **Stosy s1, s2, s3** (Portainer) biorą obrazy `:latest`; po wydaniu `stack-refresh` wpisuje nowe wersje do `.release`, co przeładowuje stosy.
 
 **Plany:** [PLAN-mcr](plany/PLAN-mcr.md) (K1–K28) i [PLAN-strefy](plany/PLAN-strefy.md) (S0–S6) wykonane. Próba ErsatzTV Next odrzucona ([archiwum/PLAN-mcr-zrobione.md §8.7](plany/archiwum/PLAN-mcr-zrobione.md)). Nowe punkty panelu – tylko po decyzji użytkownika.

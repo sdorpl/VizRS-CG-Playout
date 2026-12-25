@@ -762,6 +762,19 @@ function check(cond, msg) {
   await page.click('button:has-text("Załóż playout")');
   await page.waitForSelector('#toast.bad');
   check(/Sequential schedule does not exist/.test(await page.textContent('#toast')), 'playout: brak pliku YAML – błąd legacy pokazany');
+  // walidator YAML legacy przez most (dawna LUKI #25): poprawny i z błędem
+  const checkYaml = async (text) => {
+    await page.click('button:has-text("Sprawdź plik YAML…")');
+    await page.fill('#yaml-text', text);
+    await page.click('#dlg-buttons button:text-is("Sprawdź")');
+    await page.waitForSelector('#yaml-result');
+    const out = await page.textContent('#yaml-result');
+    await page.click('#dlg-buttons button:has-text("Zamknij")');
+    return out;
+  };
+  const goodYaml = 'content:\n  - search:\n    key: FILMY\n    query: "type:movie"\n    order: shuffle\nplayout:\n  - count: 1\n    content: FILMY\n';
+  const yamlOk = await checkYaml(goodYaml), yamlBad = await checkYaml(goodYaml.replace('order: shuffle', 'order: losowo'));
+  check(/jest poprawny/.test(yamlOk) && /ma błędy/.test(yamlBad) && /content/.test(yamlBad), `playout: YAML sekwencyjny sprawdzony schematem legacy (${yamlOk} / ${yamlBad.slice(0, 120)})`);
   await page.selectOption('#f-Kind', 'Classic');
   await page.selectOption('#f-ProgramScheduleId', String(psId));
   await rerender(() => page.click('button:has-text("Załóż playout")'));
@@ -1179,6 +1192,39 @@ function check(cond, msg) {
   await rerender(() => page.click('#dlg-buttons button:has-text("Usuń")'));
   check((await page.$$('#col-items tbody tr')).length === 1, 'kolekcja zwykła: pozycja usunięta z kolekcji');
   const colId = (await api('GetAllCollections')).result.find((c) => c.Name === colName)?.Id;
+  check(!(await page.isVisible('#col-order')), 'kolekcja z innym wideo: bez własnej kolejności (legacy: tylko filmy)');
+
+  // własna kolejność kolekcji z samych filmów i postęp skanu (dawne LUKI #17, #9, #5)
+  const movieLib = (await api('CreateLocalLibrary', { Name: 'E2E filmy ' + tag, MediaKind: 'Movies', Paths: ['/config/media/filmy-e2e'] })).result.Id;
+  const scansOf = (id) => page.evaluate(async (i) => (await (await fetch('/api/scans/' + i)).json()).result.libraries[i], id);
+  await page.goto(`${BASE}/#media`);
+  await page.waitForSelector('main[data-view="media"]');
+  await rerender(() => page.click(`td:text-is("E2E filmy ${tag}")`));
+  await page.click('button:has-text("Skanuj teraz")');
+  await page.waitForFunction(() => /skan/.test(document.querySelector('#scan-state')?.textContent || ''), null, { timeout: 15000 });
+  check((await scansOf(movieLib)).running === true, 'biblioteki: trwający skan widoczny na ekranie i w /api/scans');
+  await page.waitForFunction(() => [...document.querySelectorAll('.kv dd')].some((d) => d.textContent === '3'), null, { timeout: 60000 });
+  check((await scansOf(movieLib)).running === false && (await page.textContent('#scan-state')) === '', 'biblioteki: po skanie ekran sam pokazuje 3 pozycje');
+  let movies = [];
+  for (let i = 0; i < 20 && movies.length < 3; i++) { movies = (await api('QuerySearchIndexAllItems', { Query: 'type:movie' })).result.MovieIds; if (movies.length < 3) await page.waitForTimeout(500); }
+  const movCol = (await api('CreateCollection', { Name: 'E2E kolejność ' + tag })).result.Id;
+  await api('AddItemsToCollection', { CollectionId: movCol, MovieIds: movies, ShowIds: [], SeasonIds: [], EpisodeIds: [], ArtistIds: [], MusicVideoIds: [], OtherVideoIds: [], SongIds: [], ImageIds: [], RemoteStreamIds: [] });
+  await page.goto(`${BASE}/#kolekcje`);
+  await page.waitForSelector('main[data-view="kolekcje"]');
+  await rerender(() => page.click('.page-tabs button:has-text("Zwykłe")'));
+  await rerender(() => page.click(`td:text-is("E2E kolejność ${tag}")`));
+  await rerender(() => page.click('button:has-text("Włącz własną kolejność")'));
+  const orderRows = () => page.$$eval('#col-order tbody tr td:nth-child(2)', (t) => t.map((x) => x.textContent));
+  const before = await orderRows();
+  await page.click('#col-order button[aria-label="Pozycja 3 w górę"]');
+  await page.click('#col-order button[aria-label="Pozycja 2 w górę"]');
+  await rerender(() => page.click('button:has-text("Zapisz kolejność")'));
+  const after = await orderRows();
+  check(before.length === 3 && after.join() === [before[2], before[0], before[1]].join(), `kolekcja: własna kolejność zapisana (${before} → ${after})`);
+  await rerender(() => page.click('button:has-text("Wróć do chronologicznej")'));
+  check((await api('GetCollectionCards', { Id: movCol })).result.UseCustomPlaybackOrder === false, 'kolekcja: powrót do kolejności chronologicznej');
+  await api('DeleteCollection', { CollectionId: movCol });
+  await api('DeleteLocalLibrary', { LocalLibraryId: movieLib });
 
   // R4: kolekcja inteligentna z zapytaniem i liczbą wyników
   const scName = 'E2E inteligentna ' + tag;
@@ -1797,6 +1843,15 @@ function check(cond, msg) {
   await rerender(() => page.click('button:has-text("Zapisz wybór bibliotek")'));
   const jl = (await api('GetJellyfinLibrariesBySourceId', { JellyfinMediaSourceId: jsrc.Id })).result;
   check(jl.length === 1 && jl[0].ShouldSyncItems === true, 'źródła: biblioteka Jellyfin włączona do synchronizacji');
+  // głęboka synchronizacja (dawna LUKI #19) i blokada biblioteki: po skanie blokada schodzi
+  const jscan = () => page.evaluate(async (i) => (await (await fetch('/api/scans/' + i)).json()).result.libraries[i].running, jl[0].Id);
+  const scanIdle = async () => { for (let i = 0; i < 40 && (await jscan()); i++) await page.waitForTimeout(500); return !(await jscan()); };
+  check(await scanIdle(), 'źródła: synchronizacja po włączeniu biblioteki skończona, blokada zdjęta');
+  await rerender(() => page.click('.page-tabs button:has-text("Jellyfin")'));
+  const deep = page.waitForRequest((r) => /ForceSynchronizeJellyfinLibraryById$/.test(r.url()));
+  await page.click(`[data-source="Jellyfin-${jsrc.Id}"] button:has-text("Głęboko…")`);
+  await page.click('#dlg-buttons button:has-text("Synchronizuj głęboko")');
+  check(JSON.parse((await deep).postData()).DeepScan === true && await scanIdle(), 'źródła: głęboka synchronizacja biblioteki (DeepScan)');
   // widok może się jeszcze przerysować po zapisie bibliotek – klik ponawiany, aż wiersz się pojawi
   const addPath = `[data-source="Jellyfin-${jsrc.Id}"] button:has-text("+ Dodaj zamianę")`;
   for (let i = 0; i < 10 && !(await page.isVisible('input[aria-label="Ścieżka w Jellyfin 1"]')); i++) {
@@ -1818,6 +1873,7 @@ function check(cond, msg) {
   // Plex: PIN – legacy daje adres app.plex.tv; w teście podstawiony, żeby nie zależeć od plex.tv
   await tab('zrodla', 'Plex');
   check(!(await page.isVisible('button:has-text("Wyloguj z Plex")')), 'Plex: bez serwerów nie ma „Wyloguj”');
+  check(/niezalogowane/.test(await page.textContent('main .panel header')), 'Plex: stan konta z legacy (dawna LUKI #12)');
   const PIN = 'https://app.plex.tv/auth#?clientID=e2e&code=e2e-pin';
   await page.route('**/api/cmd/StartPlexPinFlow', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, result: PIN }) }));
   await page.evaluate(() => { window.open = (u) => { window.__opened = u; return null; }; });

@@ -105,7 +105,8 @@ CreateRerunCollection
 UpdateRerunCollection
 DeleteRerunCollection
 # Add{Movie,Show,…}ToCollection – zbędne: AddItemsToCollection przyjmuje listy id wszystkich rodzajów
-# UpdateCollectionCustomOrder (własna kolejność – legacy pozwala tylko w kolekcjach z samych filmów) – nie wdrożone
+# własna kolejność (legacy: tylko kolekcje z samych filmów)
+UpdateCollectionCustomOrder
 # Trakt (AddTraktList…) – opcjonalne, nie wdrożone (wymaga klucza API Trakt)
 # playlisty (R4)
 GetAllPlaylistGroups

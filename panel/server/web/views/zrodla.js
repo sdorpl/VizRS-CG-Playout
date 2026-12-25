@@ -3,9 +3,10 @@
 //
 // Klucz API serwera mediów jest w panelu tylko do zapisu: serwer panelu maskuje go w każdej odpowiedzi
 // (mask_secrets w server/src/main.rs), więc przy każdej zmianie połączenia trzeba wpisać go ponownie.
-// Synchronizacje idą do kolejki skanera legacy (wynik `queued`); postęp i błędy – w Logach.
+// Synchronizacje idą do kolejki skanera legacy (wynik `queued`); postęp – kolumna „Skan” (GET /api/scans), błędy – w Logach.
 
 import { VIEWS, h, btn, head, panel, pill, cmd, pl, table, toast, confirmDlg, route, cmdNote, missing, missingNote, S, dateTime, raw } from '../core.js';
+import { scans, scanLabel, followScans } from '../tasks.js';
 
 const MASK = '********';
 const TAB = { i: 0 };
@@ -33,10 +34,18 @@ async function librariesPanel(K, src, n) {
   libs.sort((a, b) => String(a.MediaKind).localeCompare(String(b.MediaKind)) || a.Name.localeCompare(b.Name, 'pl'));
   const was = new Map(libs.map((l) => [l.Id, l.ShouldSyncItems]));
   const id = (l) => `src-${K}-${src.Id}-lib-${l.Id}`;
-  const sync = async (l) => {
+  const state = await scans(libs.map((l) => l.Id)); // null = starszy most: bez postępu
+  const marks = new Map(libs.map((l) => [l.Id, h('span', { class: 'dim scan-state', 'data-library': String(l.Id) }, scanLabel(state?.libraries[l.Id]))]));
+  let following = false;
+  const follow = () => { if (!following) { following = true; followScans(marks, () => route(true)); } };
+  if (libs.some((l) => state?.libraries[l.Id]?.running)) follow();
+  const sync = async (l, deep) => {
+    if (deep && !(await confirmDlg('Głęboka synchronizacja', `Zsynchronizować głęboko bibliotekę „${l.Name}”? Legacy odczyta od nowa metadane każdej pozycji, także niezmienionych – przy dużej bibliotece trwa to długo.`, 'Synchronizuj głęboko'))) return;
     await run(n.syncLibs, { [`${K}MediaSourceId`]: src.Id }, queuedMsg('Lista bibliotek'), 'Legacy odrzucił odświeżenie');
-    if (await run(n.force, { [`${K}LibraryId`]: l.Id, DeepScan: false }, queuedMsg(`${l.Name}: synchronizacja`), 'Legacy odrzucił synchronizację')
-      && K === 'Plex') await run('SynchronizePlexNetworks', { PlexLibraryId: l.Id, ForceScan: true }, queuedMsg(`${l.Name}: synchronizacja`), 'Legacy odrzucił synchronizację sieci');
+    if (await run(n.force, { [`${K}LibraryId`]: l.Id, DeepScan: !!deep }, queuedMsg(`${l.Name}: synchronizacja`), 'Legacy odrzucił synchronizację')) {
+      if (K === 'Plex') await run('SynchronizePlexNetworks', { PlexLibraryId: l.Id, ForceScan: true }, queuedMsg(`${l.Name}: synchronizacja`), 'Legacy odrzucił synchronizację sieci');
+      if (state) follow();
+    }
   };
   const save = async () => {
     const prefs = libs.map((l) => ({ Id: l.Id, ShouldSyncItems: document.getElementById(id(l)).checked }));
@@ -53,7 +62,8 @@ async function librariesPanel(K, src, n) {
       [(l) => h('input', { type: 'checkbox', id: id(l), checked: l.ShouldSyncItems, 'aria-label': `Synchronizuj ${l.Name}` }), 'Synchr.'],
       [(l) => h('label', { for: id(l) }, raw(l.Name)), 'Nazwa', { class: 'w' }],
       [(l) => pl(l.MediaKind), 'Rodzaj'],
-      [(l) => (was.get(l.Id) ? btn('Synchronizuj', () => sync(l)) : h('span', { class: 'dim' }, '—')), '', { class: 'act' }],
+      [(l) => marks.get(l.Id), 'Skan'],
+      [(l) => (was.get(l.Id) ? h('span', null, btn('Synchronizuj', () => sync(l)), ' ', btn('Głęboko…', () => sync(l, true))) : h('span', { class: 'dim' }, '—')), '', { class: 'act' }],
     ], { empty: 'Legacy nie zna jeszcze bibliotek tego serwera – „Odśwież listę bibliotek”.' }),
     h('div', { class: 'bar' }, btn('Zapisz wybór bibliotek', save, 'acc'),
       btn('Odśwież listę bibliotek', async () => { await run(n.syncLibs, { [`${K}MediaSourceId`]: src.Id }, queuedMsg('Lista bibliotek'), 'Legacy odrzucił odświeżenie'); setTimeout(() => route(true), 3000); }),
@@ -133,6 +143,7 @@ async function plex() {
   const miss = missing(need);
   if (miss.length) return [missingNote(miss)];
   const sources = await cmd(n.all);
+  const signedIn = (await scans([]))?.plex.signedIn ?? null; // null = starszy most albo legacy tego nie podaje
   const link = h('div', { id: 'plex-pin' });
   if (plexPoll) link.append(plexPoll.note);
   const signIn = async (force) => {
@@ -162,13 +173,13 @@ async function plex() {
     if (!(await confirmDlg('Usuń serwer Plex', `Usunąć serwer „${s.Name}”? Legacy usunie jego biblioteki i pozycje z bazy. Tego nie da się cofnąć.`, 'Usuń'))) return;
     if (await run('DeletePlexMediaSource', { PlexMediaSourceId: s.Id }, `Usunięto serwer ${s.Name}.`, 'Legacy odrzucił usunięcie')) route();
   };
-  const conn = panel('Konto Plex', null,
+  const conn = panel('Konto Plex', signedIn == null ? null : pill(signedIn ? 'zalogowane' : 'niezalogowane', signedIn ? 'ok' : 'warn'),
     h('p', { class: 'pad' }, 'Logowanie kodem PIN: panel otwiera stronę Plex, tam logujesz się swoim kontem. Legacy dostaje token i sam dodaje serwery tego konta; token nie trafia do panelu.'),
     link,
     h('div', { class: 'bar maint' }, btn(sources.length ? 'Dodaj serwery (zaloguj ponownie)' : 'Zaloguj do Plex', () => signIn(false), 'acc'),
       btn('Zaloguj innym kontem', () => signIn(true)),
       sources.length ? btn('Odśwież serwery', () => run('SynchronizePlexMediaSources', {}, 'Plex: odświeżanie serwerów zlecone.', 'Legacy odrzucił odświeżenie')) : null,
-      h('span', { class: 'grow' }), sources.length ? btn('Wyloguj z Plex…', signOut, 'danger') : null));
+      h('span', { class: 'grow' }), (signedIn ?? sources.length > 0) ? btn('Wyloguj z Plex…', signOut, 'danger') : null));
   const panels = await Promise.all(sources.map((s) => sourcePanel('Plex', s, n, btn('Usuń serwer…', del(s), 'danger'))));
   return [conn, ...panels, cmdNote(...need)];
 }

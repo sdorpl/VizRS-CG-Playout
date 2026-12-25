@@ -21,6 +21,11 @@ pub(crate) fn profile_id(s: &str) -> bool {
     (1..=9).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit()) && !s.starts_with('0')
 }
 
+/// Lista bibliotek w adresie `/api/scans/{id,id…}`: identyfikatory po przecinku; pusta = sam stan konta Plex.
+pub(crate) fn library_ids(s: &str) -> bool {
+    s.is_empty() || (s.len() <= 2000 && s.split(',').all(profile_id))
+}
+
 /// `POST /api/upload/{Logo|Watermark}`: obraz do pamięci obrazów legacy przez most; wynik = nazwa pliku.
 pub(crate) fn upload(app: &App, req: &Request, kind: &str) -> Response {
     if !UPLOAD_KINDS.contains(&kind) {
