@@ -6,6 +6,9 @@ Wydania VizRS CG Playout w numeracji rok.miesiąc.rewizja od wersji 26.11.1, pub
 
 ## Unreleased
 
+- **No false warning after a short item without graphics:** a bumper without a VizRS element between two programmes logged `the air time is +4.2 s off the end of the run before` at every programme, although the graphics went on without a jump. It is now an info line; the warning stays for air times going back.
+- **The head start of the media (`ahead` in `/ffmpeg`) matches the graphics after such an item:** it was counted from the air time, not from where the graphics go on, so the overlay let the media run up to `lead_seconds` ahead of the first graphics frames.
+
 ## 26.12.13 (2026-12-25)
 
 - **First published release with the changes of 26.12.12**, whose tag has no release: its build stopped on a new lint of Rust 1.101 in the panel and on a contract test failing on a reset socket. No other changes to the programs.

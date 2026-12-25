@@ -327,7 +327,7 @@ test(`area auto, an empty antenna: a small zone, the first page taken in costs o
   assert.equal([...log.matchAll(element ? /piece restarted for new graphics zones/g : /VizRS graphics over the piece from/g)].length, 1, `one new run\n${all}`);
   assert.doesNotMatch(log, /gave no picture/, all);
   assert.match(cg.logs(), /graphics zones (widened to )?160x64\+16\+80/, all);
-  assert.doesNotMatch(cg.logs(), /off the end of the run before/, all);
+  assert.doesNotMatch(cg.logs(), /off the end of the run before|without graphics since the run before/, all);
   assert.doesNotMatch(cg.logs(), /the whole channel/, all);
 
   const playlist = readFileSync(path.join(out, "live.m3u8"), "utf8");

@@ -107,10 +107,27 @@ struct Kept {
 /// of the run before. Within it: frames the overlay's ffmpeg read ahead.
 const CARRY_SLIP: f64 = 3.0;
 
+/// Items without graphics between two runs last less than this (s); more is a wrong air time.
+const BARE_FOR: f64 = 600.0;
+
 /// A timeline older than this is not carried: the channel stood (no viewers).
 const CARRY_FOR: Duration = Duration::from_secs(10);
 
+impl Kept {
+    /// Where the next run starts, its air time `air` s from `now`: seconds from
+    /// `now`, and how far the air time is off the end of the run before when it
+    /// goes on from that end instead (`CARRY_SLIP`).
+    fn start(&self, air: f64, now: Instant) -> (f64, Option<f64>) {
+        let by_air = air + self.offset;
+        match self.end.map(|end| seconds_between(end, now)) {
+            Some(end) if (by_air - end).abs() > CARRY_SLIP => (end, Some(by_air - end)),
+            _ => (by_air, None),
+        }
+    }
+}
+
 impl Carry {
+    #[cfg(test)]
     fn take(&self) -> Option<f64> {
         self.taken().map(|kept| kept.offset)
     }
@@ -136,9 +153,10 @@ impl Carry {
 /// (`-readrate_initial_burst`), so a piece makes up a slow start and the
 /// channel keeps to the clock.
 pub fn carried_ahead(carry: &Carry, air_ms: f64, now_ms: f64, lead_s: f64) -> Option<f64> {
-    let offset = carry.take()?;
+    let kept = carry.taken()?;
     let lead_s = lead_s.max(0.0);
-    let start = air_ms / 1000.0 + offset;
+    let (from_now, _) = kept.start((air_ms - now_ms) / 1000.0, Instant::now());
+    let start = now_ms / 1000.0 + from_now;
     // As the stream: no timeline whose first picture is not drawn yet.
     if start > now_ms / 1000.0 + lead_s + 0.5 {
         return None;
@@ -286,19 +304,19 @@ pub fn stream_carried(
     // The run before ended where this one starts: on with its timeline – placed by
     // the air time, or from its end when the air times do not follow one another.
     let carried = carry.and_then(Carry::taken).and_then(|kept| {
-        let by_air = moved(given?, kept.offset);
-        let start = match kept.end {
-            Some(end) if seconds_between(by_air, end).abs() > CARRY_SLIP => {
-                crate::warn!(
-                    "graphics stream: the air time is {:+.1} s off the end of the run before; going on from its end",
-                    seconds_between(by_air, end)
-                );
-                end
+        let (start, off) = kept.start(seconds_between(given?, now), now);
+        match off {
+            // The usual case with short items between the programmes (S1: 4.3 s, no VizRS element).
+            Some(off) if off > 0.0 && off < BARE_FOR => crate::info!(
+                "graphics stream: {off:.1} s of the channel without graphics since the run before; the graphics go on where it ended"
+            ),
+            Some(off) => {
+                crate::warn!("graphics stream: the air time is {off:+.1} s off the end of the run before; going on from its end");
             }
-            _ => by_air,
-        };
+            None => {}
+        }
         // Not a timeline whose first picture is not drawn yet (a jump in the schedule): the reader would wait for it.
-        (seconds_between(start, now) <= lead_s + 0.5).then_some(start)
+        (start <= lead_s + 0.5).then(|| moved(now, start))
     });
     let air = options.air.filter(|&air| air_is_timeline(air, crate::time::now_ms() as f64, lead_s)).and_then(instant_of);
     let mut base = carried.unwrap_or_else(|| air.unwrap_or(now));
@@ -770,6 +788,10 @@ mod tests {
         // Further back than the history: what it holds.
         carry.keep(-30.0);
         assert!((carried_ahead(&carry, now, now, 4.0).unwrap() - (4.0 + 12.0 - 0.3)).abs() < 1e-6);
+        // A piece without graphics in between: the run goes on from the end of the
+        // one before (2 s from now), not from its air time 4.3 s later.
+        carry.keep_end(0.0, Some(Instant::now() + Duration::from_secs(2)));
+        assert!((carried_ahead(&carry, now + 6_300.0, now, 4.0).unwrap() - 2.1).abs() < 0.05);
         // A timeline far ahead (a jump in the schedule): not carried.
         carry.keep(10.0);
         assert_eq!(carried_ahead(&carry, now, now, 4.0), None);
@@ -859,6 +881,12 @@ mod tests {
         // The next piece of the item, its air time 30 s behind where the run before ended.
         let (next, _, _) = run(&carry, air - 30_000.0);
         assert!(next.abs_diff(last) <= 2, "the next run goes on from the last picture: last {last}, next {next}");
+        // A piece without graphics in between: no picture skipped either.
+        let carry = Carry::default();
+        let (_, last, _) = run(&carry, air);
+        // That run reached 6 s past its air time (the lead ahead of now); 4.3 s without graphics follow.
+        let (next, _, _) = run(&carry, air + 6_000.0 + 4_300.0);
+        assert!(next.abs_diff(last) <= 2, "after a piece without graphics: last {last}, next {next}");
     }
 
     /// A source that remembers the pictures it gave.

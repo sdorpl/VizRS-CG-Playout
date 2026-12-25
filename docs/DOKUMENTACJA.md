@@ -590,7 +590,14 @@ do siebie nie pasują, a przebieg idzie dalej od końca poprzedniego
 (`graphics stream: the air time is … s off the end of the run before`).
 Tak było po restarcie ErsatzTV na S2 (2026-11-13): dwa kawałki jednej
 pozycji miały czasy emisji przesunięte o 34 s, a grafika czytana 35 s po
-swojej chwili przeskoczyła o 18 s. Margines 3 s pokrywa klatki, które
+swojej chwili przeskoczyła o 18 s. Czas emisji **późniejszy** niż koniec
+poprzedniego przebiegu to zwykle odcinek bez grafiki pomiędzy nimi: na s1 przed
+każdą pozycją kanału 2 idzie wstawka 4,3 s bez elementu VizRS. Grafika rusza
+wtedy tam, gdzie skończyła, bez pominiętych obrazów, a w logu jest tylko
+informacja (`… s of the channel without graphics since the run before`; do
+26.12.13 to samo ostrzeżenie co wyżej, dziś tylko przy przerwie od 10 minut). Strumień nie czeka na czas emisji, więc
+zapas ErsatzTV rośnie o długość wstawki, aż ErsatzTV sam wstrzyma transkodowanie
+(na s1 ok. 55 s przed ramówką). Margines 3 s pokrywa klatki, które
 ffmpeg nakładki przeczytał z wyprzedzeniem.
 
 ### Nakładka ffmpeg
@@ -874,8 +881,8 @@ grafiki nakładanej na karcie (`overlay_cuda`, klatki z `pipe:N`) czyta
 materiał (pierwsze wejście) z `-readrate 1`, gdy ErsatzTV nie dał własnego
 tempa, oraz z `-readrate_initial_burst` równym grafice, którą sidecar ma od
 razu gotową: pole `ahead` w odpowiedzi `/ffmpeg` to `lead_seconds` plus
-spóźnienie kawałka względem czasu emisji (zaległe klatki grafiki idą od
-razu), w nakładce powiększone o czas od przejęcia, a dla przebiegu od
+spóźnienie kawałka względem czasu emisji albo końca poprzedniego przebiegu,
+gdy od niego rusza (zaległe klatki grafiki idą od razu), w nakładce powiększone o czas od przejęcia, a dla przebiegu od
 połowy kawałka (strefy poszerzone, live) pomniejszone o jego początek;
 najmniej 0,5 s (domyślny zryw ffmpeg), najwięcej 30 s. Materiał wyprzedza
 więc grafikę najwyżej o ułamek sekundy, a kawałek, który wystartował później

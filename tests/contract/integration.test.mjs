@@ -904,8 +904,9 @@ test("ffmpeg overlay VIZRS_FFMPEG_CUDA=overlay: the media paced at -readrate 1 w
   t.after(vizrs.close);
   const cg = await sidecar(t, { vizrs: { address: vizrs.address, token: "" }, output_url: "http://127.0.0.1:9/output", lead_seconds: 2 });
   let start = "";
+  let channel = "1";
   const etv = http.createServer((request, response) => {
-    const child = spawn(CLIENT, [`${cg.url}/etv?channel=1`]);
+    const child = spawn(CLIENT, [`${cg.url}/etv?channel=${channel}`]);
     child.stdout.resume();
     const stop = new Date(Date.parse(start) + 1800_000).toISOString();
     child.stdin.end(JSON.stringify(item("/m/News.mp4", start, { MediaItem_Stop: stop })));
@@ -926,7 +927,7 @@ test("ffmpeg overlay VIZRS_FFMPEG_CUDA=overlay: the media paced at -readrate 1 w
     return runWrapper([
       "-init_hw_device", "cuda", "-hwaccel", "cuda", "-hwaccel_output_format", "cuda",
       "-i", "/m/News.mp4", "-headers", "x-etv-frame-rate:25/1\r\n", "-t", "44000ms",
-      "-i", `http://127.0.0.1:${etvPort}/internal/graphics/1/7?exp=1&sig=x`,
+      "-i", `http://127.0.0.1:${etvPort}/internal/graphics/${channel}/7?exp=1&sig=x`,
       "-filter_complex", "[0:0]hwupload,scale_cuda=8:4[v_m0];[1:0]format=yuva420p,hwupload_cuda[v_s0];[v_m0][v_s0]overlay_cuda=x=0:y=0[v_o0]",
       "-map", "[v_o0]", "-vcodec", "h264_nvenc", "-f", "hls", "/t/ffmpeg.m3u8",
     ], { ...env, ...extra });
@@ -942,9 +943,15 @@ test("ffmpeg overlay VIZRS_FFMPEG_CUDA=overlay: the media paced at -readrate 1 w
   // An air time out of reach (a wrong clock): the lead only.
   const lead = await burst(Date.parse("2026-10-24T20:00:00+02:00"));
   assert.ok(lead >= 2 && lead <= 2.5, `lead ${lead}`);
-  // A piece started 3 s late: the lead and the 3 s missed.
+  // A piece started 3 s late, the first of its channel: the lead and the 3 s missed.
+  channel = "2";
   const late = await burst(Date.now() - 3000);
   assert.ok(late >= 4.9 && late <= 5.8, `late ${late}`);
+  // The next piece, its air time a minute on (one without graphics in between): the graphics
+  // go on where they ended, `lead_seconds` from now at most – hardly any are ready.
+  const next = await burst(Date.now() + 60_000);
+  assert.ok(next >= 0.5 && next <= 1.5, `next ${next}\n${cg.logs()}`);
+  assert.match(cg.logs(), /s of the channel without graphics since the run before/);
   // VIZRS_FFMPEG_SYNC_RAM=1: the media waits for the graphics in RAM, before its upload.
   const graph = (result) => result.args[result.args.indexOf("-filter_complex") + 1];
   const syncedRun = await transcode(Date.now(), { VIZRS_FFMPEG_SYNC_RAM: "1" });
