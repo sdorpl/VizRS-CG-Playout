@@ -72,3 +72,22 @@ jobs:
       # ffmpeg dla testów live ingest (bez niego są pomijane: odbiornik RTMP, przejęcie, slot live).
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
       - run: npm test
+
+  # Te same testy live ingest i stref na ffmpeg z obrazu ErsatzTV (nowszy niż w Ubuntu): opcja odrzucana przez jego
+  # wersję oblewa CI, a przez workflow_call także wydanie.
+  ffmpeg-legacy:
+    needs: test
+    runs-on: ubuntu-24.04   # ta sama glibc co w obrazie
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: vizrs-cg-linux-x86_64
+          path: target/release
+      - run: chmod +x target/release/vizrs-*
+      - run: docker pull -q ghcr.io/ersatztv/legacy:latest
+      - run: tests/contract/legacy-ffmpeg.sh
