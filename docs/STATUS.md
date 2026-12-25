@@ -6,9 +6,7 @@
 
 ## Bieżący etap
 
-**Wydanie 26.12.13** (2026-12-25; znacznik v26.12.12 nie ma wydania – ta sama treść, budowa stanęła na clippy z Rusta 1.101 i teście): mała strefa grafiki na pustej antenie, wejście strony widoczne od pierwszej klatki także w kawałku bez elementu VizRS (PLAN-strefy, „Poprawki 2026-12-24”) i renderer natywny z VizRS CG System 26.12.12 (tańsze tło `glow`). Sidecar i panel wychodzą razem, z jedną wersją (`vizrs-cg` = `vizrs-live`); historia wydań – [CHANGELOG.md](../CHANGELOG.md), wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md).
-
-**Niewydane (2026-12-25):** luki panelu #5, #9, #12, #17, #19, #25 i sidecara #28 zamknięte (skany z blokadą i postępem, stan konta Plex, własna kolejność kolekcji filmów, głęboka synchronizacja, walidator YAML, CI na ffmpeg z obrazu ErsatzTV); #4 i #8 były nieaktualne. Nowe funkcje panelu wymagają nowego obrazu `vizrs-live-legacy` (most); ze starszym panel działa jak dotąd.
+**Wydanie 26.12.14** (2026-12-25): luki panelu #5, #9, #12, #17, #19, #25 i sidecara #28 zamknięte (skany z blokadą i postępem, stan konta Plex, własna kolejność kolekcji filmów, głęboka synchronizacja, walidator YAML, CI na ffmpeg z obrazu ErsatzTV); #4 i #8 były nieaktualne. Bez fałszywego ostrzeżenia o czasie emisji po krótkiej wstawce bez grafiki. Nowe funkcje panelu wymagają obrazu `vizrs-live-legacy` z tego wydania (most); ze starszym panel działa jak dotąd. Renderer natywny z VizRS CG System 26.12.13. Sidecar i panel wychodzą razem, z jedną wersją (`vizrs-cg` = `vizrs-live`); historia wydań – [CHANGELOG.md](../CHANGELOG.md), wersje sąsiadów – `ZGODNOSC.md` w [sdorpl/VizRS](https://github.com/sdorpl/VizRS/blob/main/ZGODNOSC.md).
 
 **Stosy s1, s2, s3** (Portainer) biorą obrazy `:latest`; po wydaniu `stack-refresh` wpisuje nowe wersje do `.release`, co przeładowuje stosy.
 
